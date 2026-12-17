@@ -1,0 +1,25 @@
+{% extends 'host/base.html.twig' %}
+
+{% block page_title %}{{ 'Paiements'|trans }}{% endblock %}
+
+{% block host_body %}
+<h1>{{ 'Paiements'|trans }}</h1>
+<p class="calendar-help">{{ 'Les voyageurs vous paient directement sur votre compte Stripe. Cityscape ne reçoit pas cet argent et ne prend aucune commission.'|trans }}</p>
+<section class="host-section">
+    {% for owner in owners %}
+        {% set ready = owner.account.canReceivePayments ?? false %}
+        <div class="payout">
+            <div>
+                <strong>{{ owner.profile.publicName }}</strong>
+                <p>{{ ready ? 'Compte prêt : vous pouvez recevoir des paiements.'|trans : (owner.account ? 'Inscription incomplète chez Stripe.'|trans : 'Aucun compte de paiement.'|trans) }}</p>
+            </div>
+            {% if not ready %}
+                <form action="{{ path('app_host_payments_connect', {owner: owner.profile.id}) }}" method="post">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('host') }}">
+                    <button type="submit" class="button-dark">{{ owner.account ? 'Terminer l’inscription'|trans : 'Connecter un compte Stripe'|trans }}</button>
+                </form>
+            {% endif %}
+        </div>
+    {% else %}<p class="host-empty">{{ 'Vous n’avez pas encore d’établissement.'|trans }}</p>{% endfor %}
+</section>
+{% endblock %}

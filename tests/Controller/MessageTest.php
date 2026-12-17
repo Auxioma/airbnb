@@ -1,0 +1,155 @@
+<?php
+
+namespace App\Tests\Controller;
+
+use App\Entity\Account\User;
+use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Console\Tester\CommandTester;
+
+final class MessageTest extends WebTestCase
+{
+    private const GUEST = 'camille.fontarel@example.com';
+    private const OTHER_GUEST = 'sofia.marelli@example.com';
+    /** Établissement de DEMO-02-1. */
+    private const OWNER = 'maison-corvelune@example.com';
+
+    private KernelBrowser $client;
+
+    public static function setUpBeforeClass(): void
+    {
+        self::bootKernel();
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->getConnection()->executeStatement('TRUNCATE users, organizations, locales, currencies, countries, listing_purposes, property_types, amenities, fee_types, roles, media_assets, provider_webhook_events CASCADE');
+        (new CommandTester((new Application(self::$kernel))->find('doctrine:fixtures:load')))->execute(['--append' => true], ['interactive' => false]);
+        self::ensureKernelShutdown();
+    }
+
+    protected function setUp(): void
+    {
+        $this->client = self::createClient();
+        $this->client->setServerParameter('HTTP_ORIGIN', 'http://localhost');
+        $this->db()->executeStatement("DELETE FROM conversations WHERE listing_id = (SELECT id FROM listings WHERE public_reference = 'DEMO-02-1')");
+        self::getContainer()->get('cache.rate_limiter')->clear();
+    }
+
+    public function testGuestAndHostTalk(): void
+    {
+        $this->logIn(self::GUEST);
+        $this->client->request('GET', '/logement/DEMO-02-1');
+        $this->client->clickLink('Contacter l’hôte');
+        $this->send("Bonjour <b>Hélène</b>,\nle jardin est-il clos ?");
+        $thread = $this->client->getResponse()->headers->get('Location');
+        $this->assertMatchesRegularExpression('#^/messages/[0-9a-f-]{36}$#', $thread);
+        $this->client->followRedirect();
+        $this->assertSelectorTextContains('.bubble--mine', 'Bonjour <b>Hélène</b>');
+
+        $this->assertSame(1, $this->countUnread(self::OWNER, '/hote/messages'));
+        $this->client->request('GET', '/hote'.$thread);
+        $this->assertSelectorTextContains('.bubble:not(.bubble--mine)', 'le jardin est-il clos');
+        $this->send('Oui, il est clos.');
+        $this->assertResponseRedirects('/hote'.$thread);
+
+        $this->assertSame(1, $this->countUnread(self::GUEST, '/messages'));
+        $this->client->request('GET', $thread);
+        $this->assertSelectorTextContains('.bubble:not(.bubble--mine)', 'Oui, il est clos.');
+        $this->assertSame(0, $this->countUnread(self::GUEST, '/messages'));
+
+        // Le bouton de l'annonce ouvre la conversation existante.
+        $this->client->request('GET', '/messages/logement/DEMO-02-1');
+        $this->assertResponseRedirects($thread);
+    }
+
+    public function testConversationIsPrivate(): void
+    {
+        $thread = $this->write(self::GUEST, '/messages/logement/DEMO-02-1');
+        $otherOwner = $this->db()->fetchOne("SELECT u.email FROM users u JOIN organization_members m ON m.user_id = u.id JOIN owner_profiles o ON o.organization_id = m.organization_id JOIN listings l ON l.owner_profile_id = o.id WHERE l.public_reference = 'DEMO-01-1'");
+        foreach ([self::OTHER_GUEST => $thread, $otherOwner => '/hote'.$thread] as $email => $url) {
+            $this->logIn($email);
+            $this->client->request('GET', $url);
+            $this->assertResponseStatusCodeSame(404);
+            $this->client->request('POST', $url, ['_csrf_token' => 'csrf-token', 'body' => 'Intrus']);
+            $this->assertResponseStatusCodeSame(404);
+        }
+        // L'hôte passe par son espace.
+        $this->logIn(self::OWNER);
+        $this->client->request('GET', $thread);
+        $this->assertResponseStatusCodeSame(404);
+        $this->client->request('GET', '/messages/logement/DEMO-02-1');
+        $this->assertResponseRedirects('/hote/messages');
+    }
+
+    public function testOneEmailForSeveralUnreadMessages(): void
+    {
+        $thread = $this->write(self::GUEST, '/messages/logement/DEMO-02-1');
+        $this->write(self::GUEST, $thread);
+        self::consumeQueuedMessages();
+
+        $this->assertEmailCount(1);
+        $email = $this->getMailerMessage();
+        $this->assertEmailAddressContains($email, 'To', self::OWNER);
+        $this->assertEmailSubjectContains($email, 'Nouveau message de Camille');
+        $this->assertEmailHtmlBodyContains($email, '/hote'.$thread);
+        $this->assertEmailHtmlBodyNotContains($email, 'Texte privé');
+    }
+
+    public function testHostWritesAboutABooking(): void
+    {
+        $reference = $this->db()->fetchOne("SELECT b.public_reference FROM bookings b JOIN listings l ON l.id = b.listing_id JOIN users u ON u.id = b.guest_user_id WHERE l.public_reference = 'DEMO-02-2' AND u.email = ?", [self::GUEST]);
+        $this->db()->executeStatement('DELETE FROM conversations');
+        $this->write(self::OWNER, '/hote/messages/reservation/'.$reference);
+        $this->assertSame(1, $this->countUnread(self::GUEST, '/messages'));
+
+        $this->logIn(self::OTHER_GUEST);
+        $this->client->request('GET', '/hote/messages/reservation/'.$reference);
+        $this->assertResponseStatusCodeSame(404);
+    }
+
+    public function testTooManyMessagesAreRefused(): void
+    {
+        $url = '/messages/logement/DEMO-02-1';
+        for ($i = 0; $i < 30; ++$i) {
+            $this->write(self::GUEST, $url);
+        }
+        $this->client->request('POST', $url, ['_csrf_token' => 'csrf-token', 'body' => 'De trop']);
+        $this->assertResponseStatusCodeSame(429);
+    }
+
+    /** @return string adresse de la conversation */
+    private function write(string $email, string $url): string
+    {
+        $this->logIn($email);
+        $this->client->request('POST', $url, ['_csrf_token' => 'csrf-token', 'body' => 'Texte privé']);
+        $this->assertResponseStatusCodeSame(303);
+
+        return $this->client->getResponse()->headers->get('Location');
+    }
+
+    /** Le bouton n'a qu'une icône. */
+    private function send(string $body): void
+    {
+        $this->client->submit($this->client->getCrawler()->filter('.inbox__thread form')->form(['body' => $body]));
+    }
+
+    private function countUnread(string $email, string $url): int
+    {
+        $this->logIn($email);
+        $this->client->request('GET', $url);
+        $this->assertResponseIsSuccessful();
+
+        return $this->client->getCrawler()->filter('.inbox__list .is-unread')->count();
+    }
+
+    private function logIn(string $email): void
+    {
+        $this->client->loginUser(self::getContainer()->get(EntityManagerInterface::class)->getRepository(User::class)->findOneBy(['email' => $email]), 'main');
+    }
+
+    private function db(): Connection
+    {
+        return self::getContainer()->get(EntityManagerInterface::class)->getConnection();
+    }
+}

@@ -6,9 +6,10 @@
 {% block host_body %}
 <h1>{{ 'Calendrier'|trans }}</h1>
 
+{% if not listings %}<p class="host-empty">{{ 'Vous n’avez pas encore d’établissement.'|trans }}</p>{% else %}
 <nav class="listing-tabs" aria-label="{{ 'Choisir un logement'|trans }}">
     {% for item in listings %}
-        <a href="{{ path('app_host_calendar', {logement: item.id, mois: month|date('Y-m')}) }}"{% if item.id == listing.id %} aria-current="true"{% endif %}>{{ item.city }}<small>{{ item.title|trans }}</small></a>
+        <a href="{{ path('app_host_calendar', {logement: item.id, mois: month|date('Y-m')}) }}"{% if item.id == listing.id %} aria-current="true"{% endif %}>{{ item.city }}<small>{{ item.title }}</small></a>
     {% endfor %}
 </nav>
 
@@ -24,17 +25,19 @@
 <p class="calendar-help">{{ 'Touchez une nuit libre pour la bloquer, et touchez-la encore pour la rouvrir.'|trans }}</p>
 
 <form method="post" class="calendar">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token('host') }}">
     {# Le 1er janvier 2024 est un lundi. #}
     {% for n in 1..7 %}<span class="calendar__name" aria-hidden="true">{{ date('2024-01-0' ~ n)|local_date('ccc') }}</span>{% endfor %}
     {% for day in days %}
         {% if day is null %}<span></span>
         {% elseif day.state in ['free', 'blocked'] %}
             <button type="submit" name="date" value="{{ day.date|date('Y-m-d') }}" class="day day--{{ day.state }}" aria-label="{{ format.date(day.date) }}, {{ day.state == 'free' ? 'Bloquer cette nuit'|trans : 'Rouvrir cette nuit'|trans }}">
-                <span>{{ day.date|date('j') }}</span><small>{{ day.state == 'free' ? format.euros(listing.price) : 'Bloqué'|trans }}</small>
+                <span>{{ day.date|date('j') }}</span><small>{{ day.state == 'free' ? listing.price|money(listing.currency) : 'Bloqué'|trans }}</small>
             </button>
         {% else %}
             <div class="day day--{{ day.state }}"><span>{{ day.date|date('j') }}</span>{% if day.guest %}<small>{{ day.guest }}{% if day.state == 'pending' %}<em>{{ 'À confirmer'|trans }}</em>{% endif %}</small>{% endif %}</div>
         {% endif %}
     {% endfor %}
 </form>
+{% endif %}
 {% endblock %}

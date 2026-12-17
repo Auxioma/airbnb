@@ -8,3 +8,6 @@ framework:
             - register
             - profile
             - switch_user
+            - booking
+            - host
+            - message

@@ -1,4 +1,12 @@
 <div class="decision">
-    <form action="{{ path('app_host_decide', {id: reservation.id, decision: 'refuser'}) }}" method="post"><button type="submit" class="button-small" aria-label="{{ 'Refuser'|trans }}, {{ reservation.guest }}">{{ 'Refuser'|trans }}</button></form>
-    <form action="{{ path('app_host_decide', {id: reservation.id, decision: 'accepter'}) }}" method="post"><button type="submit" class="button-small button-small--dark" aria-label="{{ 'Accepter'|trans }}, {{ reservation.guest }}">{{ 'Accepter'|trans }}</button></form>
+{% if reservation.state == 'pending' %}
+    <form action="{{ path('app_host_decide', {id: reservation.id, decision: 'refuser'}) }}" method="post"><input type="hidden" name="_csrf_token" value="{{ csrf_token('host') }}"><button type="submit" class="button-small" aria-label="{{ 'Refuser'|trans }}, {{ reservation.guest }}">{{ 'Refuser'|trans }}</button></form>
+    <form action="{{ path('app_host_decide', {id: reservation.id, decision: 'accepter'}) }}" method="post"><input type="hidden" name="_csrf_token" value="{{ csrf_token('host') }}"><button type="submit" class="button-small button-small--dark" aria-label="{{ 'Accepter'|trans }}, {{ reservation.guest }}">{{ 'Accepter'|trans }}</button></form>
+{% elseif reservation.state in ['unpaid', 'upcoming', 'arriving'] %}
+    <details>
+        <summary aria-label="{{ 'Annuler la réservation'|trans }}, {{ reservation.guest }}">{{ 'Annuler la réservation'|trans }}</summary>
+        <p>{{ 'Si le voyageur a payé, il sera remboursé en totalité depuis votre compte Stripe.'|trans }}</p>
+        <form action="{{ path('app_host_decide', {id: reservation.id, decision: 'annuler'}) }}" method="post"><input type="hidden" name="_csrf_token" value="{{ csrf_token('host') }}"><button type="submit" class="button-small button-small--dark">{{ 'Confirmer l’annulation'|trans }}</button></form>
+    </details>
+{% endif %}
 </div>

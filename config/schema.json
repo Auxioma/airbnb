@@ -3344,7 +3344,7 @@
                         "$ref": "#/$defs/types/variable"
                     },
                     "messenger": {
-                        "$ref": "#/$defs/types/variable"
+                        "$ref": "#/$defs/nodes/messenger"
                     },
                     "scheduler": {
                         "$ref": "#/$defs/types/variable"
@@ -3353,7 +3353,7 @@
                         "$ref": "#/$defs/nodes/http_client"
                     },
                     "mailer": {
-                        "$ref": "#/$defs/types/variable"
+                        "$ref": "#/$defs/nodes/mailer"
                     },
                     "notifier": {
                         "$ref": "#/$defs/types/variable"
@@ -4626,6 +4626,1358 @@
                         "redact_except": []
                     },
                     "scoped_clients": []
+                }
+            },
+            "mailer": {
+                "anyOf": [
+                    {
+                        "$ref": "#/$defs/types/object_null",
+                        "properties": {
+                            "enabled": {
+                                "$ref": "#/$defs/types/boolean",
+                                "default": true
+                            },
+                            "message_bus": {
+                                "$ref": "#/$defs/types/scalar",
+                                "default": null,
+                                "description": "The message bus to use. Defaults to the default bus if the Messenger component is installed."
+                            },
+                            "dsn": {
+                                "$ref": "#/$defs/types/scalar",
+                                "default": null
+                            },
+                            "transports": {
+                                "$ref": "#/$defs/types/object_null_or_true",
+                                "additionalProperties": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/$defs/types/object_null_or_true",
+                                            "properties": {
+                                                "dsn": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                },
+                                                "rate_limiter": {
+                                                    "$ref": "#/$defs/types/scalar",
+                                                    "default": null,
+                                                    "description": "Rate limiter name used to limit the number of messages sent through this transport; when the limit is exceeded, sending fails with a RateLimitExceededException."
+                                                }
+                                            },
+                                            "additionalProperties": false
+                                        },
+                                        {
+                                            "type": [
+                                                "string"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            },
+                            "envelope": {
+                                "$ref": "#/$defs/types/object_null_or_true",
+                                "properties": {
+                                    "sender": {
+                                        "$ref": "#/$defs/types/scalar"
+                                    },
+                                    "recipients": {
+                                        "anyOf": [
+                                            {
+                                                "$ref": "#/$defs/types/array_null_or_true",
+                                                "items": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            },
+                                            {
+                                                "$ref": "#/$defs/types/object_null_or_true",
+                                                "additionalProperties": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            },
+                                            {
+                                                "type": [
+                                                    "string"
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    "allowed_recipients": {
+                                        "anyOf": [
+                                            {
+                                                "$ref": "#/$defs/types/array_null_or_true",
+                                                "items": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            },
+                                            {
+                                                "$ref": "#/$defs/types/object_null_or_true",
+                                                "additionalProperties": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            },
+                                            {
+                                                "type": [
+                                                    "string"
+                                                ]
+                                            }
+                                        ],
+                                        "description": "A list of regular expressions that allow recipients when \"recipients\" option is defined.",
+                                        "examples": [
+                                            [
+                                                ".*@example\\.com"
+                                            ]
+                                        ]
+                                    }
+                                },
+                                "patternProperties": {
+                                    "^recipient$": {
+                                        "anyOf": [
+                                            {
+                                                "$ref": "#/$defs/types/scalar"
+                                            },
+                                            {
+                                                "anyOf": [
+                                                    {
+                                                        "$ref": "#/$defs/types/array_null_or_true",
+                                                        "items": {
+                                                            "$ref": "#/$defs/types/scalar"
+                                                        }
+                                                    },
+                                                    {
+                                                        "type": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    "^allowed_recipient$": {
+                                        "anyOf": [
+                                            {
+                                                "$ref": "#/$defs/types/scalar"
+                                            },
+                                            {
+                                                "anyOf": [
+                                                    {
+                                                        "$ref": "#/$defs/types/array_null_or_true",
+                                                        "items": {
+                                                            "$ref": "#/$defs/types/scalar"
+                                                        }
+                                                    },
+                                                    {
+                                                        "type": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                ],
+                                                "description": "A list of regular expressions that allow recipients when \"recipients\" option is defined.",
+                                                "examples": [
+                                                    [
+                                                        ".*@example\\.com"
+                                                    ]
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "description": "Mailer Envelope configuration"
+                            },
+                            "headers": {
+                                "$ref": "#/$defs/types/object_null_or_true",
+                                "additionalProperties": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/$defs/types/object",
+                                            "properties": {
+                                                "value": {
+                                                    "$ref": "#/$defs/types/variable"
+                                                }
+                                            },
+                                            "additionalProperties": false
+                                        },
+                                        {
+                                            "$ref": "#/$defs/types/array"
+                                        },
+                                        {
+                                            "$ref": "#/$defs/types/object",
+                                            "propertyNames": {
+                                                "not": {
+                                                    "enum": [
+                                                        "value"
+                                                    ]
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "type": [
+                                                "string"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            },
+                            "tracking": {
+                                "$ref": "#/$defs/types/object_null_or_true",
+                                "properties": {
+                                    "opens": {
+                                        "anyOf": [
+                                            {
+                                                "enum": [
+                                                    true,
+                                                    false,
+                                                    null
+                                                ]
+                                            },
+                                            {
+                                                "$ref": "#/$defs/types/param"
+                                            }
+                                        ],
+                                        "default": null
+                                    },
+                                    "clicks": {
+                                        "anyOf": [
+                                            {
+                                                "enum": [
+                                                    true,
+                                                    false,
+                                                    null
+                                                ]
+                                            },
+                                            {
+                                                "$ref": "#/$defs/types/param"
+                                            }
+                                        ],
+                                        "default": null
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "default": {
+                                    "opens": null,
+                                    "clicks": null
+                                },
+                                "description": "Default open/click tracking for every message that does not carry an explicit \"X-Track\" header; null keeps each provider's default. An \"X-Track\" entry in the \"headers\" option wins over this one."
+                            },
+                            "dkim_signer": {
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/$defs/types/object_null",
+                                        "properties": {
+                                            "enabled": {
+                                                "$ref": "#/$defs/types/boolean",
+                                                "default": false
+                                            },
+                                            "key": {
+                                                "$ref": "#/$defs/types/scalar",
+                                                "default": "",
+                                                "description": "Key content, or path to key (in PEM format with the `file://` prefix)"
+                                            },
+                                            "domain": {
+                                                "$ref": "#/$defs/types/scalar",
+                                                "default": ""
+                                            },
+                                            "select": {
+                                                "$ref": "#/$defs/types/scalar",
+                                                "default": ""
+                                            },
+                                            "passphrase": {
+                                                "$ref": "#/$defs/types/scalar",
+                                                "default": "",
+                                                "description": "The private key passphrase"
+                                            },
+                                            "options": {
+                                                "$ref": "#/$defs/types/object_null_or_true",
+                                                "additionalProperties": {
+                                                    "$ref": "#/$defs/types/variable"
+                                                }
+                                            }
+                                        },
+                                        "patternProperties": {
+                                            "^option$": {
+                                                "$ref": "#/$defs/types/variable"
+                                            }
+                                        },
+                                        "additionalProperties": false
+                                    },
+                                    {
+                                        "type": [
+                                            "boolean"
+                                        ]
+                                    }
+                                ],
+                                "default": {
+                                    "enabled": false,
+                                    "key": "",
+                                    "domain": "",
+                                    "select": "",
+                                    "passphrase": "",
+                                    "options": []
+                                },
+                                "description": "DKIM signer configuration"
+                            },
+                            "smime_signer": {
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/$defs/types/object_null",
+                                        "properties": {
+                                            "enabled": {
+                                                "$ref": "#/$defs/types/boolean",
+                                                "default": false
+                                            },
+                                            "key": {
+                                                "$ref": "#/$defs/types/scalar",
+                                                "default": "",
+                                                "description": "Path to key (in PEM format)"
+                                            },
+                                            "certificate": {
+                                                "$ref": "#/$defs/types/scalar",
+                                                "default": "",
+                                                "description": "Path to certificate (in PEM format without the `file://` prefix)"
+                                            },
+                                            "passphrase": {
+                                                "$ref": "#/$defs/types/scalar",
+                                                "default": null,
+                                                "description": "The private key passphrase"
+                                            },
+                                            "extra_certificates": {
+                                                "$ref": "#/$defs/types/scalar",
+                                                "default": null
+                                            },
+                                            "sign_options": {
+                                                "$ref": "#/$defs/types/integer_null",
+                                                "default": null
+                                            }
+                                        },
+                                        "additionalProperties": false
+                                    },
+                                    {
+                                        "type": [
+                                            "boolean"
+                                        ]
+                                    }
+                                ],
+                                "default": {
+                                    "enabled": false,
+                                    "key": "",
+                                    "certificate": "",
+                                    "passphrase": null,
+                                    "extra_certificates": null,
+                                    "sign_options": null
+                                },
+                                "description": "S/MIME signer configuration"
+                            },
+                            "smime_encrypter": {
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/$defs/types/object_null",
+                                        "properties": {
+                                            "enabled": {
+                                                "$ref": "#/$defs/types/boolean",
+                                                "default": false
+                                            },
+                                            "repository": {
+                                                "$ref": "#/$defs/types/scalar",
+                                                "default": "",
+                                                "description": "S/MIME certificate repository service. This service shall implement the `Symfony\\Component\\Mailer\\EventListener\\SmimeCertificateRepositoryInterface`."
+                                            },
+                                            "certificates": {
+                                                "$ref": "#/$defs/types/object_null_or_true",
+                                                "additionalProperties": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                },
+                                                "description": "Recipient S/MIME certificates, as a map of email address to certificate file path. Cannot be used together with \"repository\"."
+                                            },
+                                            "on_missing_certificate": {
+                                                "anyOf": [
+                                                    {
+                                                        "enum": [
+                                                            "send_unencrypted",
+                                                            "fail",
+                                                            "encrypt",
+                                                            "skip"
+                                                        ]
+                                                    },
+                                                    {
+                                                        "$ref": "#/$defs/types/param"
+                                                    }
+                                                ],
+                                                "default": "send_unencrypted",
+                                                "description": "Default behavior when a recipient has no S/MIME certificate: \"send_unencrypted\" (send the message unencrypted, deprecated since 8.2), \"fail\" (throw an exception), \"encrypt\" (encrypt for the recipients that have a certificate, the others receive an unreadable message), \"skip\" (encrypt for the recipients that have a certificate and drop the others from the envelope; note that \"mailer.envelope.recipients\" is applied afterwards and overrides that list). Can be overridden per message by setting the \"X-SMime-Encrypt\" header to one of these values."
+                                            },
+                                            "encrypt_for_sender": {
+                                                "$ref": "#/$defs/types/boolean",
+                                                "default": false,
+                                                "description": "Also encrypt for the sender, when a certificate is available for its address, so that the sender can read the messages it sent."
+                                            },
+                                            "cipher": {
+                                                "$ref": "#/$defs/types/integer_null",
+                                                "default": null,
+                                                "description": "A set of algorithms used to encrypt the message"
+                                            }
+                                        },
+                                        "additionalProperties": false
+                                    },
+                                    {
+                                        "type": [
+                                            "boolean"
+                                        ]
+                                    }
+                                ],
+                                "default": {
+                                    "enabled": false,
+                                    "repository": "",
+                                    "certificates": [],
+                                    "on_missing_certificate": "send_unencrypted",
+                                    "encrypt_for_sender": false,
+                                    "cipher": null
+                                },
+                                "description": "S/MIME encrypter configuration"
+                            },
+                            "pgp_signer": {
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/$defs/types/object_null",
+                                        "properties": {
+                                            "enabled": {
+                                                "$ref": "#/$defs/types/boolean",
+                                                "default": false
+                                            },
+                                            "secret_key": {
+                                                "$ref": "#/$defs/types/scalar",
+                                                "default": "",
+                                                "description": "Path to the secret key (ASCII armored format without the `file://` prefix)"
+                                            },
+                                            "public_key": {
+                                                "$ref": "#/$defs/types/scalar",
+                                                "default": null,
+                                                "description": "Path to the public key (ASCII armored format without the `file://` prefix)"
+                                            },
+                                            "passphrase": {
+                                                "$ref": "#/$defs/types/scalar",
+                                                "default": null,
+                                                "description": "The secret key passphrase"
+                                            },
+                                            "binary": {
+                                                "$ref": "#/$defs/types/scalar",
+                                                "default": "gpg",
+                                                "description": "Path to the GnuPG binary"
+                                            },
+                                            "digest_algorithm": {
+                                                "anyOf": [
+                                                    {
+                                                        "enum": [
+                                                            "SHA224",
+                                                            "SHA256",
+                                                            "SHA384",
+                                                            "SHA512"
+                                                        ]
+                                                    },
+                                                    {
+                                                        "$ref": "#/$defs/types/param"
+                                                    }
+                                                ],
+                                                "default": "SHA512",
+                                                "description": "The digest algorithm used to sign the message"
+                                            }
+                                        },
+                                        "additionalProperties": false
+                                    },
+                                    {
+                                        "type": [
+                                            "boolean"
+                                        ]
+                                    }
+                                ],
+                                "default": {
+                                    "enabled": false,
+                                    "secret_key": "",
+                                    "public_key": null,
+                                    "passphrase": null,
+                                    "binary": "gpg",
+                                    "digest_algorithm": "SHA512"
+                                },
+                                "description": "PGP/MIME signer configuration"
+                            },
+                            "pgp_encrypter": {
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/$defs/types/object_null",
+                                        "properties": {
+                                            "enabled": {
+                                                "$ref": "#/$defs/types/boolean",
+                                                "default": false
+                                            },
+                                            "repository": {
+                                                "$ref": "#/$defs/types/scalar",
+                                                "default": "",
+                                                "description": "Service or class implementing `Symfony\\Component\\Mailer\\EventListener\\PgpPublicKeyRepositoryInterface` to provide recipient PGP public keys."
+                                            },
+                                            "keys": {
+                                                "$ref": "#/$defs/types/object_null_or_true",
+                                                "additionalProperties": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                },
+                                                "description": "Recipient PGP public keys, as a map of email address to the path of a file holding exactly one key with a user ID for that address. Cannot be used together with \"repository\"."
+                                            },
+                                            "binary": {
+                                                "$ref": "#/$defs/types/scalar",
+                                                "default": "gpg",
+                                                "description": "Path to the GnuPG binary"
+                                            },
+                                            "cipher_algorithm": {
+                                                "anyOf": [
+                                                    {
+                                                        "enum": [
+                                                            "AES",
+                                                            "AES192",
+                                                            "AES256",
+                                                            "TWOFISH",
+                                                            "CAMELLIA128",
+                                                            "CAMELLIA192",
+                                                            "CAMELLIA256"
+                                                        ]
+                                                    },
+                                                    {
+                                                        "$ref": "#/$defs/types/param"
+                                                    }
+                                                ],
+                                                "default": "AES256",
+                                                "description": "The cipher algorithm used to encrypt the message"
+                                            },
+                                            "timeout": {
+                                                "$ref": "#/$defs/types/number",
+                                                "default": 60,
+                                                "description": "Timeout in seconds for the GPG process (null for no timeout)"
+                                            },
+                                            "hide_recipients": {
+                                                "$ref": "#/$defs/types/boolean",
+                                                "default": false,
+                                                "description": "Hide every recipient's key ID in the encrypted message (gpg --hidden-recipient-file). Recipients listed in the Bcc header are always hidden regardless of this option; set it to true to also hide To and Cc recipients."
+                                            },
+                                            "on_missing_key": {
+                                                "anyOf": [
+                                                    {
+                                                        "enum": [
+                                                            "fail",
+                                                            "encrypt",
+                                                            "skip"
+                                                        ]
+                                                    },
+                                                    {
+                                                        "$ref": "#/$defs/types/param"
+                                                    }
+                                                ],
+                                                "default": "fail",
+                                                "description": "Default behavior when a recipient has no PGP public key: \"fail\" (throw an exception), \"encrypt\" (encrypt for the recipients that have a key, the others receive an unreadable message), \"skip\" (encrypt for the recipients that have a key and drop the others from the envelope; note that \"mailer.envelope.recipients\" is applied afterwards and overrides that list). The message is never sent unencrypted. Can be overridden per message by setting the \"X-Pgp-Encrypt\" header to one of these values."
+                                            },
+                                            "encrypt_for_sender": {
+                                                "$ref": "#/$defs/types/boolean",
+                                                "default": false,
+                                                "description": "Also encrypt for the sender, when a public key is available for its address, so that the sender can read the messages it sent."
+                                            }
+                                        },
+                                        "additionalProperties": false
+                                    },
+                                    {
+                                        "type": [
+                                            "boolean"
+                                        ]
+                                    }
+                                ],
+                                "default": {
+                                    "enabled": false,
+                                    "repository": "",
+                                    "keys": [],
+                                    "binary": "gpg",
+                                    "cipher_algorithm": "AES256",
+                                    "timeout": 60,
+                                    "hide_recipients": false,
+                                    "on_missing_key": "fail",
+                                    "encrypt_for_sender": false
+                                },
+                                "description": "PGP/MIME encrypter configuration"
+                            }
+                        },
+                        "patternProperties": {
+                            "^transport$": {
+                                "$ref": "#/$defs/types/variable"
+                            },
+                            "^header$": {
+                                "$ref": "#/$defs/types/variable"
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    {
+                        "type": [
+                            "boolean"
+                        ]
+                    }
+                ],
+                "default": {
+                    "enabled": true,
+                    "message_bus": null,
+                    "dsn": null,
+                    "transports": [],
+                    "headers": [],
+                    "tracking": {
+                        "opens": null,
+                        "clicks": null
+                    },
+                    "dkim_signer": {
+                        "enabled": false,
+                        "key": "",
+                        "domain": "",
+                        "select": "",
+                        "passphrase": "",
+                        "options": []
+                    },
+                    "smime_signer": {
+                        "enabled": false,
+                        "key": "",
+                        "certificate": "",
+                        "passphrase": null,
+                        "extra_certificates": null,
+                        "sign_options": null
+                    },
+                    "smime_encrypter": {
+                        "enabled": false,
+                        "repository": "",
+                        "certificates": [],
+                        "on_missing_certificate": "send_unencrypted",
+                        "encrypt_for_sender": false,
+                        "cipher": null
+                    },
+                    "pgp_signer": {
+                        "enabled": false,
+                        "secret_key": "",
+                        "public_key": null,
+                        "passphrase": null,
+                        "binary": "gpg",
+                        "digest_algorithm": "SHA512"
+                    },
+                    "pgp_encrypter": {
+                        "enabled": false,
+                        "repository": "",
+                        "keys": [],
+                        "binary": "gpg",
+                        "cipher_algorithm": "AES256",
+                        "timeout": 60,
+                        "hide_recipients": false,
+                        "on_missing_key": "fail",
+                        "encrypt_for_sender": false
+                    }
+                }
+            },
+            "messenger": {
+                "anyOf": [
+                    {
+                        "$ref": "#/$defs/types/object_null",
+                        "properties": {
+                            "enabled": {
+                                "$ref": "#/$defs/types/boolean",
+                                "default": true
+                            },
+                            "routing": {
+                                "$ref": "#/$defs/types/object_null_or_true",
+                                "additionalProperties": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/$defs/types/array_null",
+                                            "items": {
+                                                "$ref": "#/$defs/types/scalar"
+                                            },
+                                            "minItems": 1
+                                        },
+                                        {
+                                            "$ref": "#/$defs/types/object_null",
+                                            "additionalProperties": {
+                                                "$ref": "#/$defs/types/scalar"
+                                            },
+                                            "minProperties": 1,
+                                            "minItems": 1
+                                        },
+                                        {
+                                            "type": [
+                                                "string"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            },
+                            "serializer": {
+                                "$ref": "#/$defs/types/object_null_or_true",
+                                "properties": {
+                                    "default_serializer": {
+                                        "$ref": "#/$defs/types/scalar",
+                                        "default": "messenger.transport.native_php_serializer",
+                                        "description": "Service id to use as the default serializer for the transports."
+                                    },
+                                    "signing_secret": {
+                                        "anyOf": [
+                                            {
+                                                "$ref": "#/$defs/types/array_null_or_true",
+                                                "items": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            },
+                                            {
+                                                "$ref": "#/$defs/types/object_null_or_true",
+                                                "additionalProperties": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            },
+                                            {
+                                                "type": [
+                                                    "string"
+                                                ]
+                                            }
+                                        ],
+                                        "description": "Secret used to sign messages, defaults to the \"kernel.secret\" parameter. List several to rotate it: the first one signs, all of them verify."
+                                    },
+                                    "symfony_serializer": {
+                                        "$ref": "#/$defs/types/object_null_or_true",
+                                        "properties": {
+                                            "service": {
+                                                "$ref": "#/$defs/types/scalar",
+                                                "default": null,
+                                                "description": "Service id of the Symfony serializer behind the messenger.transport.symfony_serializer service, e.g. \"serializer.api\" for the named serializer \"api\"."
+                                            },
+                                            "format": {
+                                                "$ref": "#/$defs/types/scalar",
+                                                "default": "json",
+                                                "description": "Serialization format for the messenger.transport.symfony_serializer service (which is not the serializer used by default)."
+                                            },
+                                            "context": {
+                                                "$ref": "#/$defs/types/object_null_or_true",
+                                                "additionalProperties": {
+                                                    "$ref": "#/$defs/types/variable"
+                                                },
+                                                "description": "Context array for the messenger.transport.symfony_serializer service (which is not the serializer used by default)."
+                                            }
+                                        },
+                                        "additionalProperties": false,
+                                        "default": {
+                                            "service": null,
+                                            "format": "json",
+                                            "context": []
+                                        }
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "default": {
+                                    "default_serializer": "messenger.transport.native_php_serializer",
+                                    "signing_secret": [],
+                                    "symfony_serializer": {
+                                        "service": null,
+                                        "format": "json",
+                                        "context": []
+                                    }
+                                }
+                            },
+                            "transports": {
+                                "$ref": "#/$defs/types/object_null_or_true",
+                                "additionalProperties": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/$defs/types/object_null_or_true",
+                                            "properties": {
+                                                "dsn": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                },
+                                                "serializer": {
+                                                    "$ref": "#/$defs/types/scalar",
+                                                    "default": null,
+                                                    "description": "Service id of a custom serializer to use."
+                                                },
+                                                "sign": {
+                                                    "$ref": "#/$defs/types/boolean",
+                                                    "default": false,
+                                                    "description": "Whether to sign every message sent to this transport with its trust level, and to refuse any message received from it that is unsigned, or signed as unverified when this is not a failure transport. Handlers with the \"sign\" option require it on the transports their messages come from."
+                                                },
+                                                "claim_check": {
+                                                    "$ref": "#/$defs/types/object_null_or_true",
+                                                    "properties": {
+                                                        "cache_pool": {
+                                                            "$ref": "#/$defs/types/scalar",
+                                                            "description": "Service id of the dedicated cache pool used to store claims. Pools declared under \"framework.cache.pools\" must define a \"default_lifetime\"."
+                                                        },
+                                                        "max_size": {
+                                                            "$ref": "#/$defs/types/integer",
+                                                            "minimum": 1,
+                                                            "description": "Maximum encoded message size in bytes before using a claim check."
+                                                        }
+                                                    },
+                                                    "additionalProperties": false
+                                                },
+                                                "options": {
+                                                    "$ref": "#/$defs/types/object_null_or_true",
+                                                    "additionalProperties": {
+                                                        "$ref": "#/$defs/types/variable"
+                                                    }
+                                                },
+                                                "failure_transport": {
+                                                    "$ref": "#/$defs/types/scalar",
+                                                    "default": null,
+                                                    "description": "Transport name to send failed messages to (after all retries have failed)."
+                                                },
+                                                "outbox": {
+                                                    "$ref": "#/$defs/types/scalar",
+                                                    "default": null,
+                                                    "description": "Name or DSN of the transport that stores the messages inside the current database transaction; consume that transport to forward them to this one. A value that is not the name of a configured transport is a DSN, used to create the \"orders.outbox\" transport for an \"orders\" transport."
+                                                },
+                                                "inbox": {
+                                                    "anyOf": [
+                                                        {
+                                                            "$ref": "#/$defs/types/object_null",
+                                                            "properties": {
+                                                                "enabled": {
+                                                                    "$ref": "#/$defs/types/boolean",
+                                                                    "default": false
+                                                                },
+                                                                "connection": {
+                                                                    "$ref": "#/$defs/types/scalar",
+                                                                    "default": null,
+                                                                    "description": "Name of the Doctrine DBAL connection of that transaction, the default connection when not set."
+                                                                },
+                                                                "table_name": {
+                                                                    "$ref": "#/$defs/types/scalar",
+                                                                    "default": "messenger_inbox"
+                                                                },
+                                                                "retention": {
+                                                                    "$ref": "#/$defs/types/integer",
+                                                                    "minimum": 1,
+                                                                    "default": 604800,
+                                                                    "description": "Number of seconds a record is kept, which must exceed the time the transport can take to redeliver a message."
+                                                                }
+                                                            },
+                                                            "additionalProperties": false
+                                                        },
+                                                        {
+                                                            "type": [
+                                                                "boolean"
+                                                            ]
+                                                        }
+                                                    ],
+                                                    "default": {
+                                                        "enabled": false,
+                                                        "connection": null,
+                                                        "table_name": "messenger_inbox",
+                                                        "retention": 604800
+                                                    },
+                                                    "description": "Records the handled messages in a database table, in the transaction of their handlers, so that a redelivered message is not handled twice. Needs the \"identity_stamps\" option and a middleware that runs the handlers in a transaction."
+                                                },
+                                                "retry_strategy": {
+                                                    "anyOf": [
+                                                        {
+                                                            "$ref": "#/$defs/types/object_null_or_true",
+                                                            "properties": {
+                                                                "service": {
+                                                                    "$ref": "#/$defs/types/scalar",
+                                                                    "default": null,
+                                                                    "description": "Service id to override the retry strategy entirely."
+                                                                },
+                                                                "max_retries": {
+                                                                    "$ref": "#/$defs/types/integer",
+                                                                    "minimum": 0,
+                                                                    "default": 3
+                                                                },
+                                                                "delay": {
+                                                                    "$ref": "#/$defs/types/integer",
+                                                                    "minimum": 0,
+                                                                    "default": 1000,
+                                                                    "description": "Time in ms to delay (or the initial value when multiplier is used)."
+                                                                },
+                                                                "multiplier": {
+                                                                    "$ref": "#/$defs/types/number",
+                                                                    "minimum": 1,
+                                                                    "default": 2,
+                                                                    "description": "If greater than 1, delay will grow exponentially for each retry: this delay = (delay * (multiple ^ retries))."
+                                                                },
+                                                                "max_delay": {
+                                                                    "$ref": "#/$defs/types/integer",
+                                                                    "minimum": 0,
+                                                                    "default": 0,
+                                                                    "description": "Max time in ms that a retry should ever be delayed (0 = infinite)."
+                                                                },
+                                                                "jitter": {
+                                                                    "$ref": "#/$defs/types/number",
+                                                                    "minimum": 0,
+                                                                    "maximum": 1,
+                                                                    "default": 0.1,
+                                                                    "description": "Randomness to apply to the delay (between 0 and 1)."
+                                                                }
+                                                            },
+                                                            "additionalProperties": false
+                                                        },
+                                                        {
+                                                            "type": [
+                                                                "string"
+                                                            ]
+                                                        }
+                                                    ],
+                                                    "default": {
+                                                        "service": null,
+                                                        "max_retries": 3,
+                                                        "delay": 1000,
+                                                        "multiplier": 2,
+                                                        "max_delay": 0,
+                                                        "jitter": 0.1
+                                                    }
+                                                },
+                                                "cooldown_strategy": {
+                                                    "anyOf": [
+                                                        {
+                                                            "$ref": "#/$defs/types/object_null",
+                                                            "properties": {
+                                                                "enabled": {
+                                                                    "$ref": "#/$defs/types/boolean",
+                                                                    "default": false
+                                                                },
+                                                                "service": {
+                                                                    "$ref": "#/$defs/types/scalar",
+                                                                    "default": null,
+                                                                    "description": "Service id to override the cooldown strategy entirely."
+                                                                },
+                                                                "failure_threshold": {
+                                                                    "$ref": "#/$defs/types/integer",
+                                                                    "minimum": 1,
+                                                                    "default": 5,
+                                                                    "description": "Number of failures in a row that start a cooldown."
+                                                                },
+                                                                "delay": {
+                                                                    "$ref": "#/$defs/types/integer",
+                                                                    "minimum": 0,
+                                                                    "default": 1000,
+                                                                    "description": "Duration in ms of the first cooldown (or the initial value when multiplier is used)."
+                                                                },
+                                                                "multiplier": {
+                                                                    "$ref": "#/$defs/types/number",
+                                                                    "minimum": 1,
+                                                                    "default": 2,
+                                                                    "description": "If greater than 1, the cooldown will grow exponentially for each further failure in a row: this delay = (delay * (multiplier ^ (failures - failure_threshold)))."
+                                                                },
+                                                                "max_delay": {
+                                                                    "$ref": "#/$defs/types/integer",
+                                                                    "minimum": 0,
+                                                                    "default": 60000,
+                                                                    "description": "Max duration in ms of a cooldown (0 = infinite)."
+                                                                },
+                                                                "jitter": {
+                                                                    "$ref": "#/$defs/types/number",
+                                                                    "minimum": 0,
+                                                                    "maximum": 1,
+                                                                    "default": 0.1,
+                                                                    "description": "Randomness to apply to the duration (between 0 and 1)."
+                                                                }
+                                                            },
+                                                            "additionalProperties": false
+                                                        },
+                                                        {
+                                                            "type": [
+                                                                "string",
+                                                                "boolean"
+                                                            ]
+                                                        }
+                                                    ],
+                                                    "default": {
+                                                        "enabled": false,
+                                                        "service": null,
+                                                        "failure_threshold": 5,
+                                                        "delay": 1000,
+                                                        "multiplier": 2,
+                                                        "max_delay": 60000,
+                                                        "jitter": 0.1
+                                                    },
+                                                    "description": "Stops consuming this transport for a while after its messages fail. With the default strategy, each worker counts its own failures."
+                                                },
+                                                "rate_limiter": {
+                                                    "$ref": "#/$defs/types/scalar",
+                                                    "default": null,
+                                                    "description": "Rate limiter name to use when processing messages."
+                                                },
+                                                "priority": {
+                                                    "$ref": "#/$defs/types/integer",
+                                                    "default": 0,
+                                                    "description": "Order in which \"messenger:consume --all\" consumes this transport, higher comes first."
+                                                }
+                                            },
+                                            "patternProperties": {
+                                                "^option$": {
+                                                    "$ref": "#/$defs/types/variable"
+                                                }
+                                            },
+                                            "additionalProperties": false
+                                        },
+                                        {
+                                            "type": [
+                                                "string"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            },
+                            "failure_transport": {
+                                "$ref": "#/$defs/types/scalar",
+                                "default": null,
+                                "description": "Transport name to send failed messages to (after all retries have failed)."
+                            },
+                            "stop_worker_on_signals": {
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/$defs/types/array_null_or_true",
+                                        "items": {
+                                            "$ref": "#/$defs/types/scalar"
+                                        }
+                                    },
+                                    {
+                                        "$ref": "#/$defs/types/object_null_or_true",
+                                        "additionalProperties": {
+                                            "$ref": "#/$defs/types/scalar"
+                                        }
+                                    },
+                                    {
+                                        "type": [
+                                            "integer",
+                                            "string"
+                                        ]
+                                    }
+                                ],
+                                "description": "A list of signals that should stop the worker; defaults to SIGTERM and SIGINT."
+                            },
+                            "reject_redelivered_messages": {
+                                "$ref": "#/$defs/types/boolean",
+                                "default": true,
+                                "description": "Whether redeliveries should be rejected and retried through a new message instead of being handled directly. This mostly makes sense for AMQP, which redelivers messages that were neither acknowledged nor rejected. Disabling it avoids losing a message when the retry or the failure transport is unreachable, at the risk of a redelivery loop that blocks the queue."
+                            },
+                            "deduplication": {
+                                "$ref": "#/$defs/types/object_null_or_true",
+                                "properties": {
+                                    "lock_factory": {
+                                        "$ref": "#/$defs/types/scalar",
+                                        "default": null,
+                                        "description": "The service ID of the lock factory used to deduplicate messages, \"lock.factory\" when not set."
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "default": {
+                                    "lock_factory": null
+                                }
+                            },
+                            "identity_stamps": {
+                                "$ref": "#/$defs/types/boolean",
+                                "default": false,
+                                "description": "Adds a message id and a causation id to dispatched messages, and a correlation id at the start of each flow."
+                            },
+                            "default_bus": {
+                                "$ref": "#/$defs/types/scalar",
+                                "default": null
+                            },
+                            "buses": {
+                                "$ref": "#/$defs/types/object_null_or_true",
+                                "additionalProperties": {
+                                    "$ref": "#/$defs/types/object_null_or_true",
+                                    "properties": {
+                                        "default_middleware": {
+                                            "anyOf": [
+                                                {
+                                                    "$ref": "#/$defs/types/object_null",
+                                                    "properties": {
+                                                        "enabled": {
+                                                            "$ref": "#/$defs/types/boolean",
+                                                            "default": true
+                                                        },
+                                                        "allow_no_handlers": {
+                                                            "$ref": "#/$defs/types/boolean",
+                                                            "default": false
+                                                        },
+                                                        "allow_no_senders": {
+                                                            "$ref": "#/$defs/types/boolean",
+                                                            "default": true
+                                                        }
+                                                    },
+                                                    "additionalProperties": false
+                                                },
+                                                {
+                                                    "type": [
+                                                        "string",
+                                                        "boolean"
+                                                    ]
+                                                }
+                                            ],
+                                            "default": {
+                                                "enabled": true,
+                                                "allow_no_handlers": false,
+                                                "allow_no_senders": true
+                                            }
+                                        },
+                                        "middleware": {
+                                            "anyOf": [
+                                                {
+                                                    "$ref": "#/$defs/types/array_null_or_true",
+                                                    "items": {
+                                                        "anyOf": [
+                                                            {
+                                                                "$ref": "#/$defs/types/object_null",
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "$ref": "#/$defs/types/scalar"
+                                                                    },
+                                                                    "arguments": {
+                                                                        "anyOf": [
+                                                                            {
+                                                                                "$ref": "#/$defs/types/array_null_or_true",
+                                                                                "items": {
+                                                                                    "$ref": "#/$defs/types/variable"
+                                                                                }
+                                                                            },
+                                                                            {
+                                                                                "$ref": "#/$defs/types/object_null_or_true",
+                                                                                "additionalProperties": {
+                                                                                    "$ref": "#/$defs/types/variable"
+                                                                                }
+                                                                            }
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "id"
+                                                                ],
+                                                                "patternProperties": {
+                                                                    "^argument$": {
+                                                                        "anyOf": [
+                                                                            {
+                                                                                "$ref": "#/$defs/types/variable"
+                                                                            },
+                                                                            {
+                                                                                "$ref": "#/$defs/types/array_null_or_true",
+                                                                                "items": {
+                                                                                    "$ref": "#/$defs/types/variable"
+                                                                                }
+                                                                            }
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "additionalProperties": false
+                                                            },
+                                                            {
+                                                                "type": [
+                                                                    "string"
+                                                                ]
+                                                            }
+                                                        ]
+                                                    }
+                                                },
+                                                {
+                                                    "$ref": "#/$defs/types/object_null_or_true",
+                                                    "additionalProperties": {
+                                                        "anyOf": [
+                                                            {
+                                                                "$ref": "#/$defs/types/object_null_or_true",
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "$ref": "#/$defs/types/scalar"
+                                                                    },
+                                                                    "arguments": {
+                                                                        "anyOf": [
+                                                                            {
+                                                                                "$ref": "#/$defs/types/array_null_or_true",
+                                                                                "items": {
+                                                                                    "$ref": "#/$defs/types/variable"
+                                                                                }
+                                                                            },
+                                                                            {
+                                                                                "$ref": "#/$defs/types/object_null_or_true",
+                                                                                "additionalProperties": {
+                                                                                    "$ref": "#/$defs/types/variable"
+                                                                                }
+                                                                            }
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "patternProperties": {
+                                                                    "^argument$": {
+                                                                        "anyOf": [
+                                                                            {
+                                                                                "$ref": "#/$defs/types/variable"
+                                                                            },
+                                                                            {
+                                                                                "$ref": "#/$defs/types/array_null_or_true",
+                                                                                "items": {
+                                                                                    "$ref": "#/$defs/types/variable"
+                                                                                }
+                                                                            }
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "additionalProperties": false
+                                                            },
+                                                            {
+                                                                "type": [
+                                                                    "string"
+                                                                ]
+                                                            }
+                                                        ]
+                                                    }
+                                                },
+                                                {
+                                                    "type": [
+                                                        "string"
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        "messages": {
+                                            "anyOf": [
+                                                {
+                                                    "$ref": "#/$defs/types/array_null_or_true",
+                                                    "items": {
+                                                        "$ref": "#/$defs/types/scalar"
+                                                    }
+                                                },
+                                                {
+                                                    "$ref": "#/$defs/types/object_null_or_true",
+                                                    "additionalProperties": {
+                                                        "$ref": "#/$defs/types/scalar"
+                                                    }
+                                                },
+                                                {
+                                                    "type": [
+                                                        "string"
+                                                    ]
+                                                }
+                                            ],
+                                            "description": "The classes or interfaces of the messages the application can dispatch on this bus, any message when empty."
+                                        },
+                                        "unwrap_exceptions": {
+                                            "$ref": "#/$defs/types/boolean",
+                                            "default": false,
+                                            "description": "Whether the application gets the exception of the failing handler instead of a HandlerFailedException when it dispatches a message."
+                                        }
+                                    },
+                                    "patternProperties": {
+                                        "^message$": {
+                                            "anyOf": [
+                                                {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                },
+                                                {
+                                                    "anyOf": [
+                                                        {
+                                                            "$ref": "#/$defs/types/array_null_or_true",
+                                                            "items": {
+                                                                "$ref": "#/$defs/types/scalar"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": [
+                                                                "string"
+                                                            ]
+                                                        }
+                                                    ],
+                                                    "description": "The classes or interfaces of the messages the application can dispatch on this bus, any message when empty."
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "additionalProperties": false,
+                                    "default": {
+                                        "default_middleware": {
+                                            "enabled": true,
+                                            "allow_no_handlers": false,
+                                            "allow_no_senders": true
+                                        },
+                                        "middleware": [],
+                                        "messages": [],
+                                        "unwrap_exceptions": false
+                                    }
+                                },
+                                "default": {
+                                    "messenger.bus.default": {
+                                        "default_middleware": {
+                                            "enabled": true,
+                                            "allow_no_handlers": false,
+                                            "allow_no_senders": true
+                                        },
+                                        "middleware": [],
+                                        "messages": [],
+                                        "unwrap_exceptions": false
+                                    }
+                                }
+                            }
+                        },
+                        "patternProperties": {
+                            "^transport$": {
+                                "$ref": "#/$defs/types/variable"
+                            },
+                            "^stop_worker_on_signal$": {
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/$defs/types/scalar"
+                                    },
+                                    {
+                                        "anyOf": [
+                                            {
+                                                "$ref": "#/$defs/types/array_null_or_true",
+                                                "items": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            },
+                                            {
+                                                "type": [
+                                                    "integer",
+                                                    "string"
+                                                ]
+                                            }
+                                        ],
+                                        "description": "A list of signals that should stop the worker; defaults to SIGTERM and SIGINT."
+                                    }
+                                ]
+                            },
+                            "^bus$": {
+                                "$ref": "#/$defs/types/variable"
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    {
+                        "type": [
+                            "boolean"
+                        ]
+                    }
+                ],
+                "default": {
+                    "enabled": true,
+                    "routing": [],
+                    "serializer": {
+                        "default_serializer": "messenger.transport.native_php_serializer",
+                        "signing_secret": [],
+                        "symfony_serializer": {
+                            "service": null,
+                            "format": "json",
+                            "context": []
+                        }
+                    },
+                    "transports": [],
+                    "failure_transport": null,
+                    "stop_worker_on_signals": [],
+                    "reject_redelivered_messages": true,
+                    "deduplication": {
+                        "lock_factory": null
+                    },
+                    "identity_stamps": false,
+                    "default_bus": null,
+                    "buses": {
+                        "messenger.bus.default": {
+                            "default_middleware": {
+                                "enabled": true,
+                                "allow_no_handlers": false,
+                                "allow_no_senders": true
+                            },
+                            "middleware": [],
+                            "messages": [],
+                            "unwrap_exceptions": false
+                        }
+                    }
                 }
             },
             "property_access": {
@@ -9609,6 +10961,12 @@
         "http_client": {
             "$ref": "#/$defs/nodes/http_client"
         },
+        "mailer": {
+            "$ref": "#/$defs/nodes/mailer"
+        },
+        "messenger": {
+            "$ref": "#/$defs/nodes/messenger"
+        },
         "property_access": {
             "$ref": "#/$defs/nodes/property_access"
         },
@@ -9661,6 +11019,12 @@
                 },
                 "http_client": {
                     "$ref": "#/$defs/nodes/http_client"
+                },
+                "mailer": {
+                    "$ref": "#/$defs/nodes/mailer"
+                },
+                "messenger": {
+                    "$ref": "#/$defs/nodes/messenger"
                 },
                 "property_access": {
                     "$ref": "#/$defs/nodes/property_access"

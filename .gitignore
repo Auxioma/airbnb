@@ -27,3 +27,7 @@
 /phpunit.xml
 /.phpunit.cache/
 ###< phpunit/phpunit ###
+
+###> photos des annonces ###
+/public/uploads/
+###< photos des annonces ###

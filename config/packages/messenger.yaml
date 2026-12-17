@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../schema.json
+messenger:
+    failure_transport: failed
+
+    transports:
+        # La file est dans la base : un message part seulement si la transaction qui l'a créé est validée.
+        async: '%env(MESSENGER_TRANSPORT_DSN)%'
+        failed: 'doctrine://default?queue_name=failed&auto_setup=0'
+
+    routing:
+        'App\Message\*': async
+        # Un message par destinataire : un échec ne renvoie pas les e-mails déjà partis.
+        'Symfony\Component\Mailer\Messenger\SendEmailMessage': async
+
+when@test:
+    messenger:
+        transports:
+            async: 'in-memory://'

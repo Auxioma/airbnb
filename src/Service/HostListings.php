@@ -1,0 +1,393 @@
+<?php
+
+namespace App\Service;
+
+use App\Entity\Account\OwnerProfile;
+use App\Entity\Account\User;
+use App\Entity\Booking\AvailabilityCalendar;
+use App\Entity\Catalog\Amenity;
+use App\Entity\Catalog\FeeType;
+use App\Entity\Catalog\Listing;
+use App\Entity\Catalog\ListingFee;
+use App\Entity\Catalog\ListingMedia;
+use App\Entity\Catalog\ListingPriceRule;
+use App\Entity\Catalog\ListingPurpose;
+use App\Entity\Catalog\ListingTranslation;
+use App\Entity\Catalog\Property;
+use App\Entity\Catalog\PropertyAmenity;
+use App\Entity\Catalog\PropertyType;
+use App\Entity\Reference\Address;
+use App\Entity\Reference\City;
+use App\Entity\Reference\Country;
+use App\Entity\Reference\Currency;
+use App\Enum\BookingMode;
+use App\Enum\FeeCalculation;
+use App\Enum\ListingStatus;
+use App\Enum\PricePeriod;
+use App\Enum\TranslationStatus;
+use Doctrine\ORM\EntityManagerInterface;
+use Psr\Clock\ClockInterface;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\String\Slugger\AsciiSlugger;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+/** Création et modification des annonces par leur hôte. */
+final class HostListings
+{
+    /** Biens loués à la nuit. Les terrains, bureaux et commerces n'utilisent pas ce formulaire. */
+    private const TYPES = ['apartment', 'house', 'villa', 'studio', 'room', 'hotel', 'residence'];
+
+    /** Pays de l'Union européenne à plusieurs fuseaux : celui de la plus grande partie du pays. */
+    private const TIMEZONES = ['CY' => 'Asia/Nicosia', 'DE' => 'Europe/Berlin', 'ES' => 'Europe/Madrid', 'PT' => 'Europe/Lisbon'];
+
+    public function __construct(
+        private readonly EntityManagerInterface $em,
+        private readonly ListingCatalog $catalog,
+        private readonly ListingPhotos $photos,
+        private readonly ClockInterface $clock,
+        private readonly TranslatorInterface $translator,
+    ) {
+    }
+
+    /** @return array{types: array<string, string>, amenities: array<string, string>, countries: array<string, string>} libellés par code */
+    public function getChoices(): array
+    {
+        $types = $amenities = $countries = [];
+        foreach ($this->em->getRepository(PropertyType::class)->findBy(['code' => self::TYPES, 'isActive' => true], ['sortOrder' => 'ASC']) as $type) {
+            $types[$type->code] = $this->catalog->label($type->translations, $type->code);
+        }
+        foreach ($this->em->getRepository(Amenity::class)->findBy([], ['sortOrder' => 'ASC', 'code' => 'ASC']) as $amenity) {
+            $amenities[$amenity->code] = $this->catalog->label($amenity->translations, $amenity->code);
+        }
+        $locale = $this->translator->getLocale();
+        foreach ($this->em->createQuery('SELECT c.iso2 FROM '.Country::class.' c WHERE c.isActive = true')->getSingleColumnResult() as $code) {
+            $countries[$code] = \Locale::getDisplayRegion('-'.$code, $locale);
+        }
+        (new \Collator($locale))->asort($countries);
+
+        return ['types' => $types, 'amenities' => $amenities, 'countries' => $countries];
+    }
+
+    /** @return array<string, mixed> valeurs du formulaire */
+    public function getData(Listing $listing): array
+    {
+        $property = $listing->property;
+        $address = $property->address;
+        $calendar = $this->findCalendar($listing);
+        $translation = $listing->translations[$listing->publicationLocale] ?? null;
+        $unit = 10 ** ($listing->currency->minorUnit ?? 2);
+        $weekRule = $this->findWeekRule($listing);
+        $cleaningFee = $this->findCleaningFee($listing);
+
+        return [
+            'title' => $translation->title ?? '',
+            'description' => $translation->description ?? '',
+            'type' => $property->propertyType->code,
+            'street' => $address->addressLine1 ?? '',
+            'postal' => $address->postalCode ?? '',
+            'city' => $address->city->canonicalName ?? '',
+            'country' => $address->country->iso2,
+            'guests' => $property->maxGuests ?? 1,
+            'bedrooms' => $property->bedroomCount ?? 0,
+            'beds' => $property->bedCount ?? 1,
+            'baths' => (int) ceil((float) $property->bathroomCount),
+            'amenities' => array_map(static fn (PropertyAmenity $link): string => $link->amenity->code, $this->em->getRepository(PropertyAmenity::class)->findBy(['property' => $property])),
+            'price' => ($listing->priceAmountMinor ?? 0) / $unit,
+            'week_price' => $weekRule ? $weekRule->amountMinor / $unit : null,
+            'cleaning' => $cleaningFee ? $cleaningFee->amountMinor / $unit : null,
+            'mode' => $listing->bookingMode->value ?? BookingMode::Request->value,
+            'minimum' => $listing->minimumStayNights ?? 1,
+            'maximum' => $listing->maximumStayNights ?? 365,
+            'checkin_time' => $calendar?->defaultCheckinTime?->format('H:i') ?? '',
+            'checkout_time' => $calendar?->defaultCheckoutTime?->format('H:i') ?? '',
+        ];
+    }
+
+    /** @return list<ListingMedia> la photo principale d'abord */
+    public function getPhotos(Listing $listing): array
+    {
+        return $this->em->getRepository(ListingMedia::class)->findBy(['listing' => $listing], ['isCover' => 'DESC', 'sortOrder' => 'ASC']);
+    }
+
+    /** @param array<string, mixed> $data données validées, avec les mêmes clés que getData() */
+    public function save(User $user, ?OwnerProfile $owner, ?Listing $listing, array $data): Listing
+    {
+        $listing ??= $this->create($user, $owner);
+        $property = $listing->property;
+        $property->propertyType = $this->em->getRepository(PropertyType::class)->findOneBy(['code' => $data['type']]);
+        $property->maxGuests = $data['guests'];
+        $property->bedroomCount = $data['bedrooms'];
+        $property->bedCount = $data['beds'];
+        // Le formulaire arrondit 1,5 à 2 : sans changement, la valeur précise est gardée.
+        if ($data['baths'] !== (int) ceil((float) $property->bathroomCount)) {
+            $property->bathroomCount = (string) $data['baths'];
+        }
+        $this->saveAddress($property, $data);
+        $listing->country = $property->address->country;
+        $listing->priceAmountMinor = $data['price'] * 10 ** $listing->currency->minorUnit;
+        $listing->bookingMode = BookingMode::from($data['mode']);
+        $listing->minimumStayNights = $data['minimum'];
+        $listing->maximumStayNights = $data['maximum'];
+        $this->saveText($listing, $data['title'], $data['description']);
+        $this->em->persist($property);
+        $this->em->persist($listing);
+
+        $this->saveAmenities($property, $data['amenities']);
+        $this->saveWeekPrice($listing, $data['week_price']);
+        $this->saveCleaningFee($listing, $data['cleaning']);
+        $this->saveTimes($listing, $data['checkin_time'], $data['checkout_time']);
+        $this->em->flush();
+
+        return $listing;
+    }
+
+    /**
+     * La dernière photo n'est jamais supprimée.
+     *
+     * @param list<UploadedFile> $files
+     * @param list<string>       $removed identifiants de ListingMedia
+     *
+     * @return list<string> noms des fichiers refusés
+     */
+    public function savePhotos(User $user, Listing $listing, array $files, array $removed, string $cover): array
+    {
+        $photos = $this->getPhotos($listing);
+        $kept = array_values(array_filter($photos, static fn (ListingMedia $m): bool => !\in_array((string) $m->id, $removed, true)));
+        $order = $photos ? max(array_map(static fn (ListingMedia $m): int => $m->sortOrder, $photos)) : -1;
+        $refused = $added = [];
+        foreach ($files as $file) {
+            if (\count($kept) >= ListingPhotos::MAX_COUNT || !$asset = $this->photos->store($file, $user)) {
+                $refused[] = $file->getClientOriginalName();
+                continue;
+            }
+            $media = new ListingMedia();
+            $media->listing = $listing;
+            $media->mediaAsset = $added[] = $asset;
+            $media->sortOrder = ++$order;
+            $kept[] = $media;
+            $this->em->persist($asset);
+            $this->em->persist($media);
+        }
+        if (!$kept) {
+            $kept = \array_slice($photos, 0, 1);
+        }
+        $orphans = [];
+        foreach ($photos as $media) {
+            if (!\in_array($media, $kept, true)) {
+                $this->em->remove($media);
+                if ($this->photos->isUploaded($media->mediaAsset)) {
+                    $orphans[] = $media->mediaAsset;
+                }
+            }
+        }
+
+        try {
+            $this->em->wrapInTransaction(function () use ($photos, $kept, $cover, $orphans): void {
+                // listing_media_cover n'accepte qu'une photo principale, même pendant la mise à jour.
+                $main = array_find($kept, static fn (ListingMedia $m): bool => (string) $m->id === $cover) ?? $kept[0] ?? null;
+                foreach ($photos as $media) {
+                    $media->isCover = $media->isCover && $media === $main;
+                }
+                $this->em->flush();
+                if ($main) {
+                    $main->isCover = true;
+                }
+                array_map($this->em->remove(...), $orphans);
+            });
+        } catch (\Throwable $e) {
+            array_map($this->photos->deleteFile(...), $added);
+            throw $e;
+        }
+        array_map($this->photos->deleteFile(...), $orphans);
+
+        return $refused;
+    }
+
+    /** @return bool faux si l'annonce n'a pas de photo ou si son état ne dépend pas de l'hôte */
+    public function setPublished(Listing $listing, bool $published): bool
+    {
+        if (!$published) {
+            if (ListingStatus::Published !== $listing->status) {
+                return false;
+            }
+            $listing->status = ListingStatus::Archived;
+        } else {
+            if (!\in_array($listing->status, [ListingStatus::Draft, ListingStatus::Archived], true) || !$this->getPhotos($listing)) {
+                return false;
+            }
+            $listing->status = ListingStatus::Published;
+            $listing->publishedAt ??= $this->clock->now();
+        }
+        $this->em->flush();
+
+        return true;
+    }
+
+    private function create(User $user, ?OwnerProfile $owner): Listing
+    {
+        if (!$owner) {
+            $owner = new OwnerProfile();
+            $owner->user = $user;
+            $owner->publicName = $user->profile->firstName ?? $this->translator->trans('Voyageur');
+            $this->em->persist($owner);
+        }
+        $listing = new Listing();
+        $listing->publicReference = 'L-'.strtoupper(bin2hex(random_bytes(5)));
+        $listing->ownerProfile = $owner;
+        $listing->organization = $owner->organization;
+        $listing->listingPurpose = $this->em->getRepository(ListingPurpose::class)->findOneBy(['code' => 'short_term_rent']);
+        $listing->publicationLocale = $this->translator->getLocale();
+        $listing->currency = $this->em->getRepository(Currency::class)->findOneBy(['code' => 'EUR']);
+        $listing->pricePeriod = PricePeriod::Night;
+        $listing->property = new Property();
+        $listing->property->ownerProfile = $owner;
+        $listing->property->internalReference = $listing->publicReference;
+
+        return $listing;
+    }
+
+    private function saveAddress(Property $property, array $data): void
+    {
+        $country = $this->em->getRepository(Country::class)->findOneBy(['iso2' => $data['country']]);
+        $current = isset($property->address) ? $property->address : null;
+        if ($current && $current->country === $country && [$current->addressLine1 ?? '', $current->postalCode ?? '', $current->city->canonicalName ?? ''] === [$data['street'], $data['postal'], $data['city']]) {
+            return;
+        }
+        // Les logements d'un établissement partagent une adresse : une nouvelle adresse ne change que celui-ci.
+        $address = new Address();
+        $address->country = $country;
+        $address->city = $this->em->createQuery('SELECT c FROM '.City::class.' c WHERE c.country = :country AND LOWER(c.canonicalName) = LOWER(:name)')
+            ->setParameter('country', $country)->setParameter('name', $data['city'])->setMaxResults(1)->getOneOrNullResult();
+        if (!$address->city) {
+            $address->city = new City();
+            $address->city->country = $country;
+            $address->city->canonicalName = $data['city'];
+            $address->city->slug = self::slug($data['city']);
+            $this->em->persist($address->city);
+        }
+        $address->addressLine1 = $data['street'];
+        $address->postalCode = $data['postal'] ?: null;
+        $address->timezoneName = $country->defaultTimezone ?? self::TIMEZONES[$country->iso2] ?? null;
+        $this->em->persist($address);
+        $property->address = $address;
+    }
+
+    private function saveText(Listing $listing, string $title, string $description): void
+    {
+        $translation = $listing->translations[$listing->publicationLocale] ?? null;
+        if ($translation && $translation->title === $title && $translation->description === $description) {
+            return;
+        }
+        if (!$translation) {
+            $translation = new ListingTranslation();
+            $translation->listing = $listing;
+            $translation->locale = $listing->publicationLocale;
+            $translation->translationStatus = TranslationStatus::Published;
+            $listing->translations[$listing->publicationLocale] = $translation;
+        } else {
+            foreach ($listing->translations as $other) {
+                if ($other !== $translation) {
+                    $other->translationStatus = TranslationStatus::ReviewRequired;
+                }
+            }
+        }
+        $translation->title = $title;
+        $translation->slug = self::slug($title.' '.$listing->publicReference);
+        $translation->description = $description;
+        $translation->shortDescription = mb_substr($description, 0, 500);
+    }
+
+    /** @param list<string> $codes */
+    private function saveAmenities(Property $property, array $codes): void
+    {
+        foreach ($this->em->getRepository(PropertyAmenity::class)->findBy(['property' => $property]) as $link) {
+            $key = array_search($link->amenity->code, $codes, true);
+            if (false === $key) {
+                $this->em->remove($link);
+            } else {
+                unset($codes[$key]);
+            }
+        }
+        foreach ($this->em->getRepository(Amenity::class)->findBy(['code' => array_values($codes)]) as $amenity) {
+            $link = new PropertyAmenity();
+            $link->property = $property;
+            $link->amenity = $amenity;
+            $this->em->persist($link);
+        }
+    }
+
+    private function saveWeekPrice(Listing $listing, ?int $price): void
+    {
+        $rule = $this->findWeekRule($listing);
+        if (null === $price) {
+            if ($rule) {
+                $this->em->remove($rule);
+            }
+
+            return;
+        }
+        if (!$rule) {
+            $rule = new ListingPriceRule();
+            $rule->listing = $listing;
+            $rule->currency = $listing->currency;
+            $rule->priceUnit = PricePeriod::Week;
+            $this->em->persist($rule);
+        }
+        $rule->amountMinor = $price * 10 ** $listing->currency->minorUnit;
+    }
+
+    private function saveCleaningFee(Listing $listing, ?int $amount): void
+    {
+        $fee = $this->findCleaningFee($listing);
+        if (!$amount) {
+            if ($fee) {
+                $this->em->remove($fee);
+            }
+
+            return;
+        }
+        if (!$fee) {
+            $fee = new ListingFee();
+            $fee->listing = $listing;
+            $fee->feeType = $this->em->getRepository(FeeType::class)->findOneBy(['code' => 'cleaning']);
+            $fee->calculationType = FeeCalculation::Fixed;
+            $fee->currency = $listing->currency;
+            $this->em->persist($fee);
+        }
+        $fee->amountMinor = $amount * 10 ** $listing->currency->minorUnit;
+    }
+
+    private function saveTimes(Listing $listing, string $checkin, string $checkout): void
+    {
+        if (!$calendar = $this->findCalendar($listing)) {
+            $calendar = new AvailabilityCalendar();
+            $calendar->listing = $listing;
+            $this->em->persist($calendar);
+        }
+        $calendar->timezoneName = $listing->property->address->timezoneName ?? 'UTC';
+        $calendar->defaultCheckinTime = $checkin ? new \DateTimeImmutable($checkin) : null;
+        $calendar->defaultCheckoutTime = $checkout ? new \DateTimeImmutable($checkout) : null;
+    }
+
+    private function findCalendar(Listing $listing): ?AvailabilityCalendar
+    {
+        return $this->em->getRepository(AvailabilityCalendar::class)->findOneBy(['listing' => $listing]);
+    }
+
+    private function findWeekRule(Listing $listing): ?ListingPriceRule
+    {
+        return $this->em->getRepository(ListingPriceRule::class)->findOneBy(['listing' => $listing, 'priceUnit' => PricePeriod::Week, 'validFrom' => null, 'validTo' => null], ['createdAt' => 'ASC']);
+    }
+
+    private function findCleaningFee(Listing $listing): ?ListingFee
+    {
+        $type = $this->em->getRepository(FeeType::class)->findOneBy(['code' => 'cleaning']);
+
+        return $this->em->getRepository(ListingFee::class)->findOneBy(['listing' => $listing, 'feeType' => $type, 'calculationType' => FeeCalculation::Fixed, 'validFrom' => null, 'validTo' => null]);
+    }
+
+    private static function slug(string $text): string
+    {
+        return mb_substr((new AsciiSlugger())->slug($text)->lower()->toString(), 0, 200);
+    }
+}

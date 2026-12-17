@@ -218,6 +218,77 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         ...<string, mixed>
  *     }>,
  * }
+ * @psalm-type MessengerConfig = bool|array{
+ *     enabled?: bool|Param, // Resolved at compile time // Default: true
+ *     routing?: array<Param|string|list<scalar|Param|null>>,
+ *     serializer?: array{
+ *         default_serializer?: scalar|Param|null, // Service id to use as the default serializer for the transports. // Resolved at compile time // Default: "messenger.transport.native_php_serializer"
+ *         signing_secret?: Param|string|list<scalar|Param|null>,
+ *         symfony_serializer?: array{
+ *             service?: scalar|Param|null, // Service id of the Symfony serializer behind the messenger.transport.symfony_serializer service, e.g. "serializer.api" for the named serializer "api". // Resolved at compile time // Default: null
+ *             format?: scalar|Param|null, // Serialization format for the messenger.transport.symfony_serializer service (which is not the serializer used by default). // Default: "json"
+ *             context?: array<mixed>,
+ *         },
+ *     },
+ *     transports?: array<Param|string|array{ // Default: []
+ *         dsn?: scalar|Param|null,
+ *         serializer?: scalar|Param|null, // Service id of a custom serializer to use. // Resolved at compile time // Default: null
+ *         sign?: bool|Param, // Whether to sign every message sent to this transport with its trust level, and to refuse any message received from it that is unsigned, or signed as unverified when this is not a failure transport. Handlers with the "sign" option require it on the transports their messages come from. // Resolved at compile time // Default: false
+ *         claim_check?: array{
+ *             cache_pool?: scalar|Param|null, // Service id of the dedicated cache pool used to store claims. Pools declared under "framework.cache.pools" must define a "default_lifetime". // Resolved at compile time
+ *             max_size?: int|Param, // Maximum encoded message size in bytes before using a claim check.
+ *         },
+ *         options?: array<mixed>,
+ *         failure_transport?: scalar|Param|null, // Transport name to send failed messages to (after all retries have failed). // Resolved at compile time // Default: null
+ *         outbox?: scalar|Param|null, // Name or DSN of the transport that stores the messages inside the current database transaction; consume that transport to forward them to this one. A value that is not the name of a configured transport is a DSN, used to create the "orders.outbox" transport for an "orders" transport. // Default: null
+ *         inbox?: bool|array{ // Records the handled messages in a database table, in the transaction of their handlers, so that a redelivered message is not handled twice. Needs the "identity_stamps" option and a middleware that runs the handlers in a transaction.
+ *             enabled?: bool|Param, // Resolved at compile time // Default: false
+ *             connection?: scalar|Param|null, // Name of the Doctrine DBAL connection of that transaction, the default connection when not set. // Resolved at compile time // Default: null
+ *             table_name?: scalar|Param|null, // Default: "messenger_inbox"
+ *             retention?: int|Param, // Number of seconds a record is kept, which must exceed the time the transport can take to redeliver a message. // Default: 604800
+ *         },
+ *         retry_strategy?: Param|string|array{
+ *             service?: scalar|Param|null, // Service id to override the retry strategy entirely. // Resolved at compile time // Default: null
+ *             max_retries?: int|Param, // Default: 3
+ *             delay?: int|Param, // Time in ms to delay (or the initial value when multiplier is used). // Default: 1000
+ *             multiplier?: float|Param, // If greater than 1, delay will grow exponentially for each retry: this delay = (delay * (multiple ^ retries)). // Default: 2
+ *             max_delay?: int|Param, // Max time in ms that a retry should ever be delayed (0 = infinite). // Default: 0
+ *             jitter?: float|Param, // Randomness to apply to the delay (between 0 and 1). // Default: 0.1
+ *         },
+ *         cooldown_strategy?: Param|bool|string|array{ // Stops consuming this transport for a while after its messages fail. With the default strategy, each worker counts its own failures.
+ *             enabled?: bool|Param, // Resolved at compile time // Default: false
+ *             service?: scalar|Param|null, // Service id to override the cooldown strategy entirely. // Resolved at compile time // Default: null
+ *             failure_threshold?: int|Param, // Number of failures in a row that start a cooldown. // Default: 5
+ *             delay?: int|Param, // Duration in ms of the first cooldown (or the initial value when multiplier is used). // Default: 1000
+ *             multiplier?: float|Param, // If greater than 1, the cooldown will grow exponentially for each further failure in a row: this delay = (delay * (multiplier ^ (failures - failure_threshold))). // Default: 2
+ *             max_delay?: int|Param, // Max duration in ms of a cooldown (0 = infinite). // Default: 60000
+ *             jitter?: float|Param, // Randomness to apply to the duration (between 0 and 1). // Default: 0.1
+ *         },
+ *         rate_limiter?: scalar|Param|null, // Rate limiter name to use when processing messages. // Resolved at compile time // Default: null
+ *         priority?: int|Param, // Order in which "messenger:consume --all" consumes this transport, higher comes first. // Resolved at compile time // Default: 0
+ *     }>,
+ *     failure_transport?: scalar|Param|null, // Transport name to send failed messages to (after all retries have failed). // Resolved at compile time // Default: null
+ *     stop_worker_on_signals?: Param|int|string|list<scalar|Param|null>,
+ *     reject_redelivered_messages?: bool|Param, // Whether redeliveries should be rejected and retried through a new message instead of being handled directly. This mostly makes sense for AMQP, which redelivers messages that were neither acknowledged nor rejected. Disabling it avoids losing a message when the retry or the failure transport is unreachable, at the risk of a redelivery loop that blocks the queue. // Resolved at compile time // Default: true
+ *     deduplication?: array{
+ *         lock_factory?: scalar|Param|null, // The service ID of the lock factory used to deduplicate messages, "lock.factory" when not set. // Resolved at compile time // Default: null
+ *     },
+ *     identity_stamps?: bool|Param, // Adds a message id and a causation id to dispatched messages, and a correlation id at the start of each flow. // Resolved at compile time // Default: false
+ *     default_bus?: scalar|Param|null, // Resolved at compile time // Default: null
+ *     buses?: array<array{ // Default: {"messenger.bus.default":{"default_middleware":{"enabled":true,"allow_no_handlers":false,"allow_no_senders":true},"middleware":[],"messages":[],"unwrap_exceptions":false}}
+ *         default_middleware?: Param|bool|string|array{
+ *             enabled?: bool|Param, // Resolved at compile time // Default: true
+ *             allow_no_handlers?: bool|Param, // Default: false
+ *             allow_no_senders?: bool|Param, // Default: true
+ *         },
+ *         middleware?: Param|string|list<Param|string|array{ // Default: []
+ *             id?: scalar|Param|null, // Resolved at compile time
+ *             arguments?: list<mixed>,
+ *         }>,
+ *         messages?: Param|string|list<scalar|Param|null>,
+ *         unwrap_exceptions?: bool|Param, // Whether the application gets the exception of the failing handler instead of a HandlerFailedException when it dispatches a message. // Resolved at compile time // Default: false
+ *     }>,
+ * }
  * @psalm-type TypeInfoConfig = bool|array{
  *     enabled?: bool|Param, // Resolved at compile time // Default: true
  *     aliases?: array<scalar|Param|null>,
@@ -406,6 +477,70 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         },
  *     }>,
  * }
+ * @psalm-type MailerConfig = bool|array{
+ *     enabled?: bool|Param, // Resolved at compile time // Default: true
+ *     message_bus?: scalar|Param|null, // The message bus to use. Defaults to the default bus if the Messenger component is installed. // Resolved at compile time // Default: null
+ *     dsn?: scalar|Param|null, // Default: null
+ *     transports?: array<Param|string|array{ // Default: []
+ *         dsn?: scalar|Param|null,
+ *         rate_limiter?: scalar|Param|null, // Rate limiter name used to limit the number of messages sent through this transport; when the limit is exceeded, sending fails with a RateLimitExceededException. // Resolved at compile time // Default: null
+ *     }>,
+ *     envelope?: array{ // Mailer Envelope configuration
+ *         sender?: scalar|Param|null,
+ *         recipients?: Param|string|list<scalar|Param|null>,
+ *         allowed_recipients?: Param|string|list<scalar|Param|null>,
+ *     },
+ *     headers?: array<Param|string|array{ // Default: []
+ *         value?: mixed,
+ *     }>,
+ *     tracking?: array{ // Default open/click tracking for every message that does not carry an explicit "X-Track" header; null keeps each provider's default. An "X-Track" entry in the "headers" option wins over this one.
+ *         opens?: true|false|Param|null, // Default: null
+ *         clicks?: true|false|Param|null, // Default: null
+ *     },
+ *     dkim_signer?: bool|array{ // DKIM signer configuration
+ *         enabled?: bool|Param, // Resolved at compile time // Default: false
+ *         key?: scalar|Param|null, // Key content, or path to key (in PEM format with the `file://` prefix) // Default: ""
+ *         domain?: scalar|Param|null, // Default: ""
+ *         select?: scalar|Param|null, // Default: ""
+ *         passphrase?: scalar|Param|null, // The private key passphrase // Default: ""
+ *         options?: array<mixed>,
+ *     },
+ *     smime_signer?: bool|array{ // S/MIME signer configuration
+ *         enabled?: bool|Param, // Resolved at compile time // Default: false
+ *         key?: scalar|Param|null, // Path to key (in PEM format) // Default: ""
+ *         certificate?: scalar|Param|null, // Path to certificate (in PEM format without the `file://` prefix) // Default: ""
+ *         passphrase?: scalar|Param|null, // The private key passphrase // Default: null
+ *         extra_certificates?: scalar|Param|null, // Default: null
+ *         sign_options?: int|Param|null, // Default: null
+ *     },
+ *     smime_encrypter?: bool|array{ // S/MIME encrypter configuration
+ *         enabled?: bool|Param, // Resolved at compile time // Default: false
+ *         repository?: scalar|Param|null, // S/MIME certificate repository service. This service shall implement the `Symfony\Component\Mailer\EventListener\SmimeCertificateRepositoryInterface`. // Resolved at compile time // Default: ""
+ *         certificates?: array<scalar|Param|null>,
+ *         on_missing_certificate?: "send_unencrypted"|"fail"|"encrypt"|"skip"|Param, // Default behavior when a recipient has no S/MIME certificate: "send_unencrypted" (send the message unencrypted, deprecated since 8.2), "fail" (throw an exception), "encrypt" (encrypt for the recipients that have a certificate, the others receive an unreadable message), "skip" (encrypt for the recipients that have a certificate and drop the others from the envelope; note that "mailer.envelope.recipients" is applied afterwards and overrides that list). Can be overridden per message by setting the "X-SMime-Encrypt" header to one of these values. // Default: "send_unencrypted"
+ *         encrypt_for_sender?: bool|Param, // Also encrypt for the sender, when a certificate is available for its address, so that the sender can read the messages it sent. // Default: false
+ *         cipher?: int|Param|null, // A set of algorithms used to encrypt the message // Default: null
+ *     },
+ *     pgp_signer?: bool|array{ // PGP/MIME signer configuration
+ *         enabled?: bool|Param, // Resolved at compile time // Default: false
+ *         secret_key?: scalar|Param|null, // Path to the secret key (ASCII armored format without the `file://` prefix) // Default: ""
+ *         public_key?: scalar|Param|null, // Path to the public key (ASCII armored format without the `file://` prefix) // Default: null
+ *         passphrase?: scalar|Param|null, // The secret key passphrase // Default: null
+ *         binary?: scalar|Param|null, // Path to the GnuPG binary // Default: "gpg"
+ *         digest_algorithm?: "SHA224"|"SHA256"|"SHA384"|"SHA512"|Param, // The digest algorithm used to sign the message // Default: "SHA512"
+ *     },
+ *     pgp_encrypter?: bool|array{ // PGP/MIME encrypter configuration
+ *         enabled?: bool|Param, // Resolved at compile time // Default: false
+ *         repository?: scalar|Param|null, // Service or class implementing `Symfony\Component\Mailer\EventListener\PgpPublicKeyRepositoryInterface` to provide recipient PGP public keys. // Resolved at compile time // Default: ""
+ *         keys?: array<scalar|Param|null>,
+ *         binary?: scalar|Param|null, // Path to the GnuPG binary // Default: "gpg"
+ *         cipher_algorithm?: "AES"|"AES192"|"AES256"|"TWOFISH"|"CAMELLIA128"|"CAMELLIA192"|"CAMELLIA256"|Param, // The cipher algorithm used to encrypt the message // Default: "AES256"
+ *         timeout?: float|Param, // Timeout in seconds for the GPG process (null for no timeout) // Default: 60.0
+ *         hide_recipients?: bool|Param, // Hide every recipient's key ID in the encrypted message (gpg --hidden-recipient-file). Recipients listed in the Bcc header are always hidden regardless of this option; set it to true to also hide To and Cc recipients. // Default: false
+ *         on_missing_key?: "fail"|"encrypt"|"skip"|Param, // Default behavior when a recipient has no PGP public key: "fail" (throw an exception), "encrypt" (encrypt for the recipients that have a key, the others receive an unreadable message), "skip" (encrypt for the recipients that have a key and drop the others from the envelope; note that "mailer.envelope.recipients" is applied afterwards and overrides that list). The message is never sent unencrypted. Can be overridden per message by setting the "X-Pgp-Encrypt" header to one of these values. // Default: "fail"
+ *         encrypt_for_sender?: bool|Param, // Also encrypt for the sender, when a public key is available for its address, so that the sender can read the messages it sent. // Default: false
+ *     },
+ * }
  * @psalm-type FrameworkConfig = array{
  *     secret?: scalar|Param|null, // A secret that must not change. The options that sign data default to it and take a list of secrets to rotate theirs.
  *     http_method_override?: bool|Param, // Set true to enable support for the '_method' request parameter to determine the intended HTTP method on POST requests. // Resolved at compile time // Default: false
@@ -492,10 +627,10 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     web_link?: mixed,
  *     lock?: mixed,
  *     semaphore?: mixed,
- *     messenger?: mixed,
+ *     messenger?: MessengerConfig,
  *     scheduler?: mixed,
  *     http_client?: HttpClientConfig,
- *     mailer?: mixed,
+ *     mailer?: MailerConfig,
  *     notifier?: mixed,
  *     rate_limiter?: RateLimiterConfig,
  *     uid?: UidConfig,
@@ -1430,6 +1565,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     cache?: CacheConfig,
  *     asset?: AssetConfig,
  *     translation?: TranslationConfig,
+ *     messenger?: MessengerConfig,
  *     type_info?: TypeInfoConfig,
  *     property_access?: PropertyAccessConfig,
  *     property_info?: PropertyInfoConfig,
@@ -1437,6 +1573,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     asset_mapper?: AssetMapperConfig,
  *     rate_limiter?: RateLimiterConfig,
  *     http_client?: HttpClientConfig,
+ *     mailer?: MailerConfig,
  *     framework?: FrameworkConfig,
  *     twig?: TwigConfig,
  *     security?: SecurityConfig,
@@ -1450,6 +1587,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         cache?: CacheConfig,
  *         asset?: AssetConfig,
  *         translation?: TranslationConfig,
+ *         messenger?: MessengerConfig,
  *         type_info?: TypeInfoConfig,
  *         property_access?: PropertyAccessConfig,
  *         property_info?: PropertyInfoConfig,
@@ -1457,6 +1595,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         asset_mapper?: AssetMapperConfig,
  *         rate_limiter?: RateLimiterConfig,
  *         http_client?: HttpClientConfig,
+ *         mailer?: MailerConfig,
  *         framework?: FrameworkConfig,
  *         twig?: TwigConfig,
  *         security?: SecurityConfig,
@@ -1471,6 +1610,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         cache?: CacheConfig,
  *         asset?: AssetConfig,
  *         translation?: TranslationConfig,
+ *         messenger?: MessengerConfig,
  *         type_info?: TypeInfoConfig,
  *         property_access?: PropertyAccessConfig,
  *         property_info?: PropertyInfoConfig,
@@ -1478,6 +1618,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         asset_mapper?: AssetMapperConfig,
  *         rate_limiter?: RateLimiterConfig,
  *         http_client?: HttpClientConfig,
+ *         mailer?: MailerConfig,
  *         framework?: FrameworkConfig,
  *         twig?: TwigConfig,
  *         security?: SecurityConfig,
@@ -1492,6 +1633,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         cache?: CacheConfig,
  *         asset?: AssetConfig,
  *         translation?: TranslationConfig,
+ *         messenger?: MessengerConfig,
  *         type_info?: TypeInfoConfig,
  *         property_access?: PropertyAccessConfig,
  *         property_info?: PropertyInfoConfig,
@@ -1499,6 +1641,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         asset_mapper?: AssetMapperConfig,
  *         rate_limiter?: RateLimiterConfig,
  *         http_client?: HttpClientConfig,
+ *         mailer?: MailerConfig,
  *         framework?: FrameworkConfig,
  *         twig?: TwigConfig,
  *         security?: SecurityConfig,

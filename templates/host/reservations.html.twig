@@ -11,12 +11,12 @@
         <tbody>
         {% for reservation in reservations|reverse %}
             <tr>
-                <td><strong>{{ reservation.guest }}</strong><small>{{ 'guests'|trans({count: reservation.guests}) }}</small></td>
-                <td>{{ reservation.listing.title|trans }}<small>{{ reservation.listing.city }}</small></td>
+                <td><strong>{{ reservation.guest }}</strong><small>{{ 'guests'|trans({count: reservation.guests}) }}</small><a href="{{ path('app_host_message_new', {booking: reservation.id}) }}" aria-label="{{ 'Écrire un message'|trans }}, {{ reservation.guest }}">{{ 'Écrire un message'|trans }}</a></td>
+                <td>{{ reservation.listing.title }}<small>{{ reservation.listing.city }}</small></td>
                 <td class="is-nowrap">{{ format.short(reservation.checkin) }} – {{ format.short(reservation.checkout) }}</td>
                 <td>{{ include('host/_status.html.twig', {state: reservation.state}) }}</td>
-                <td class="is-number">{{ format.euros(reservation.total) }}</td>
-                <td>{% if reservation.state == 'pending' %}{{ include('host/_decision.html.twig') }}{% endif %}</td>
+                <td class="is-number">{{ reservation.total|money(reservation.currency) }}</td>
+                <td>{{ include('host/_decision.html.twig') }}</td>
             </tr>
         {% endfor %}
         </tbody>

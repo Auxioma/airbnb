@@ -16,8 +16,9 @@
                 {routes: ['app_host_reservations'], label: 'Réservations'|trans},
                 {routes: ['app_host_calendar'], label: 'Calendrier'|trans},
                 {routes: ['app_host_listings', 'app_host_listing_new', 'app_host_listing_edit'], label: 'Annonces'|trans},
-                {routes: ['app_host_messages'], label: 'Messages'|trans},
+                {routes: ['app_host_messages', 'app_host_message_thread', 'app_host_message_new'], label: 'Messages'|trans},
                 {routes: ['app_host_earnings'], label: 'Revenus'|trans},
+                {routes: ['app_host_payments'], label: 'Paiements'|trans},
             ] %}
                 <a href="{{ path(link.routes|first) }}"{% if route in link.routes %} aria-current="page"{% endif %}>{{ link.label }}</a>
             {% endfor %}
@@ -34,6 +35,7 @@
 {% block body %}
 <div class="host-space">
     {% for message in app.flashes('success') %}<p class="form-success" role="status">{{ message|trans }}</p>{% endfor %}
+    {% for message in app.flashes('error') %}<p class="form-error" role="alert">{{ message|trans }}</p>{% endfor %}
     {% block host_body %}{% endblock %}
 </div>
 {% endblock %}

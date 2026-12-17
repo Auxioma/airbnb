@@ -1,0 +1,169 @@
+<?php
+
+namespace App\Service;
+
+use App\Entity\Booking\AvailabilityCalendar;
+use App\Entity\Catalog\Listing;
+use App\Entity\Catalog\ListingMedia;
+use App\Entity\Catalog\PropertyAmenity;
+use App\Entity\Social\Review;
+use App\Enum\ListingStatus;
+use App\Enum\MediaStatus;
+use App\Enum\PricePeriod;
+use App\Enum\ReviewStatus;
+use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+/** Annonces publiées à la nuit, préparées pour les templates du site public. */
+final class ListingCatalog
+{
+    private const TYPE_ICONS = [
+        'apartment' => 'la-city',
+        'house' => 'la-home',
+        'villa' => 'la-landmark',
+        'studio' => 'la-door-open',
+        'room' => 'la-bed',
+        'hotel' => 'la-hotel',
+        'residence' => 'la-building',
+    ];
+
+    private const AMENITY_ICONS = [
+        'kitchen' => 'la-utensils',
+        'wifi' => 'la-wifi',
+        'parking' => 'la-parking',
+        'air_conditioning' => 'la-snowflake',
+        'tv' => 'la-tv',
+        'workspace' => 'la-laptop',
+        'pool' => 'la-swimming-pool',
+    ];
+
+    public function __construct(
+        private readonly EntityManagerInterface $em,
+        private readonly TranslatorInterface $translator,
+    ) {
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function findAll(): array
+    {
+        return $this->toViews($this->findPublished());
+    }
+
+    /** @return array<string, mixed>|null */
+    public function find(string $reference): ?array
+    {
+        $listings = $this->findPublished($reference);
+
+        return $this->toViews($listings)[0] ?? null;
+    }
+
+    /** @return list<Listing> */
+    private function findPublished(?string $reference = null): array
+    {
+        $query = $this->em->createQueryBuilder()
+            ->select('l', 't', 'p', 'type', 'a', 'city', 'country', 'currency', 'owner')
+            ->from(Listing::class, 'l')
+            ->leftJoin('l.translations', 't')
+            ->join('l.property', 'p')
+            ->join('p.propertyType', 'type')
+            ->join('p.address', 'a')
+            ->join('a.city', 'city')
+            ->join('a.country', 'country')
+            ->join('l.currency', 'currency')
+            ->join('l.ownerProfile', 'owner')
+            ->where('l.status = :status', 'l.deletedAt IS NULL', 'l.expiresAt IS NULL OR l.expiresAt > :now', 'l.pricePeriod = :period', 'l.priceAmountMinor IS NOT NULL')
+            ->orderBy('l.publishedAt', 'DESC')
+            ->addOrderBy('l.publicReference')
+            ->setParameter('status', ListingStatus::Published)
+            ->setParameter('now', new \DateTimeImmutable(), Types::DATETIMETZ_IMMUTABLE)
+            ->setParameter('period', PricePeriod::Night);
+        if (null !== $reference) {
+            $query->andWhere('l.publicReference = :reference')->setParameter('reference', $reference);
+        }
+
+        return $query->getQuery()->getResult();
+    }
+
+    /**
+     * @param list<Listing> $listings
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function toViews(array $listings): array
+    {
+        if (!$listings) {
+            return [];
+        }
+
+        $photos = $amenities = $reviews = $calendars = [];
+        foreach ($this->em->createQuery('SELECT m, a FROM '.ListingMedia::class.' m JOIN m.mediaAsset a WHERE m.listing IN (:listings) AND a.status = :status ORDER BY m.isCover DESC, m.sortOrder')->setParameter('listings', $listings)->setParameter('status', MediaStatus::Ready)->getResult() as $media) {
+            $photos[(string) $media->listing->id][] = $media->mediaAsset->storageKey;
+        }
+        $properties = array_map(static fn (Listing $l) => $l->property, $listings);
+        foreach ($this->em->createQuery('SELECT pa, a, t FROM '.PropertyAmenity::class.' pa JOIN pa.amenity a LEFT JOIN a.translations t WHERE pa.property IN (:properties) ORDER BY a.sortOrder, a.code')->setParameter('properties', $properties)->getResult() as $link) {
+            $amenities[(string) $link->property->id][$link->amenity->code] = [
+                'icon' => self::AMENITY_ICONS[$link->amenity->code] ?? 'la-check',
+                'label' => $this->label($link->amenity->translations, $link->amenity->code),
+            ];
+        }
+        foreach ($this->em->createQuery('SELECT r, u, p FROM '.Review::class.' r JOIN r.authorUser u LEFT JOIN u.profile p WHERE r.listing IN (:listings) AND r.status = :status ORDER BY r.publishedAt DESC')->setParameter('listings', $listings)->setParameter('status', ReviewStatus::Published)->getResult() as $review) {
+            $reviews[(string) $review->listing->id][] = $review;
+        }
+        foreach ($this->em->getRepository(AvailabilityCalendar::class)->findBy(['listing' => $listings]) as $calendar) {
+            $calendars[(string) $calendar->listing->id] = $calendar;
+        }
+
+        $views = [];
+        foreach ($listings as $listing) {
+            $id = (string) $listing->id;
+            $property = $listing->property;
+            $translation = $listing->translate($this->translator->getLocale());
+            if (!$translation) {
+                continue;
+            }
+            $type = $property->propertyType;
+            $propertyAmenities = $amenities[(string) $property->id] ?? [];
+            $listingReviews = $reviews[$id] ?? [];
+            $categories = [$type->code => ['label' => $this->label($type->translations, $type->code), 'icon' => self::TYPE_ICONS[$type->code] ?? 'la-home']];
+            if (isset($propertyAmenities['pool'])) {
+                $categories['pool'] = $propertyAmenities['pool'];
+            }
+            $views[] = [
+                'id' => $listing->publicReference,
+                'entity' => $listing,
+                'title' => $translation->title,
+                'description' => $translation->description,
+                'host' => $listing->ownerProfile->publicName,
+                'host_description' => $listing->ownerProfile->description,
+                'city' => $property->address->city->canonicalName,
+                'country' => $property->address->country->iso2,
+                'price' => $listing->priceAmountMinor / 10 ** $listing->currency->minorUnit,
+                'currency' => $listing->currency->code,
+                'guests' => $property->maxGuests ?? 1,
+                'bedrooms' => $property->bedroomCount ?? 0,
+                'beds' => $property->bedCount ?? 0,
+                'baths' => (int) ceil((float) $property->bathroomCount),
+                'categories' => $categories,
+                'amenities' => $propertyAmenities,
+                'favorite' => $listing->isFeatured,
+                'photos' => $photos[$id] ?? [],
+                'checkin_time' => ($calendars[$id] ?? null)?->defaultCheckinTime,
+                'checkout_time' => ($calendars[$id] ?? null)?->defaultCheckoutTime,
+                'reviews' => $listingReviews,
+                'rating' => $listingReviews ? array_sum(array_map(static fn (Review $r): int => $r->rating, $listingReviews)) / \count($listingReviews) : null,
+            ];
+        }
+
+        return $views;
+    }
+
+    /** Les référentiels sont en français et en anglais. Pour les autres langues, le texte français sert d'identifiant de traduction. */
+    public function label(Collection $translations, string $code): string
+    {
+        $name = $translations[$this->translator->getLocale()]->name ?? null;
+
+        return $name ?? $this->translator->trans($translations['fr']->name ?? $code);
+    }
+}

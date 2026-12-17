@@ -2,17 +2,18 @@
 {# single : une seule photo, sans carrousel (rangées de l'accueil) #}
 {% set photos = listing.photos|slice(0, single|default(false) ? 1 : 4) %}
 <article class="listing-card" data-listing
-         data-categories="{{ listing.categories|join(' ') }}"
+         data-categories="{{ listing.categories|keys|join(' ') }}"
          data-place="{{ listing.city }} {{ listing.country|country_name }}"
-         data-guests="{{ listing.guests }}">
+         data-guests="{{ listing.guests }}"{% if unavailable is defined %}
+         data-unavailable="{{ unavailable[listing.id]|default([])|json_encode }}"{% endif %}>
     <div class="listing-card__media"{% if photos|length > 1 %} data-carousel{% endif %}>
         <a href="{{ url }}" class="listing-card__track" data-carousel-track tabindex="-1" aria-hidden="true">
             {% for photo in photos %}
-                <img src="{{ asset('images/listings/' ~ photo ~ '.jpg') }}" alt="" width="960" height="912" loading="lazy">
+                <img src="{{ asset(photo) }}" alt="" width="960" height="912" loading="lazy">
             {% endfor %}
         </a>
         {% if listing.favorite %}<span class="listing-card__badge">{{ 'Coup de cœur'|trans }}</span>{% endif %}
-        <button type="button" class="heart-button" data-favorite="{{ listing.id }}" aria-pressed="false" aria-label="{{ 'Ajouter aux favoris : {title}'|trans({title: listing.title|trans}) }}">
+        <button type="button" class="heart-button" data-favorite="{{ listing.id }}" aria-pressed="false" aria-label="{{ 'Ajouter aux favoris : {title}'|trans({title: listing.title}) }}">
             <i class="las la-heart" aria-hidden="true"></i>
         </button>
         {% if photos|length > 1 %}
@@ -26,10 +27,10 @@
     <a href="{{ url }}" class="listing-card__body">
         <span class="listing-card__line">
             <strong>{{ listing.city }}, {{ listing.country|country_name }}</strong>
-            <span class="rating"><i class="las la-star" aria-hidden="true"></i> {{ listing.rating|local_number(2) }}</span>
+            {% if listing.rating %}<span class="rating"><i class="las la-star" aria-hidden="true"></i> {{ listing.rating|local_number(2) }}</span>{% endif %}
         </span>
-        <span class="listing-card__text">{{ listing.title|trans }}</span>
+        <span class="listing-card__text">{{ listing.title }}</span>
         <span class="listing-card__text">{{ 'guests'|trans({count: listing.guests}) }} · {{ 'beds'|trans({count: listing.beds}) }}</span>
-        <span class="listing-card__price">{{ '{price} par nuit'|trans({price: '<strong>' ~ listing.price|money ~ '</strong>'})|raw }}</span>
+        <span class="listing-card__price">{{ '{price} par nuit'|trans({price: '<strong>' ~ listing.price|money(listing.currency) ~ '</strong>'})|raw }}</span>
     </a>
 </article>

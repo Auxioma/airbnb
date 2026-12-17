@@ -37,6 +37,11 @@ front:
         sl: /sl
         sv: /sv
 
+# Appels des prestataires de paiement : sans langue.
+webhook:
+    resource: ../src/Controller/Webhook/
+    type: attribute
+
 # Administration : uniquement en français.
 admin:
     resource: ../src/Controller/Admin/

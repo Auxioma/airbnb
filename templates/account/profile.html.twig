@@ -4,7 +4,6 @@
 
 {% block body %}
 {% set user = app.user %}
-{% set trip_count = demo_trips.all|length %}
 {% set posted = app.request.isMethod('POST') ? app.request.request.all : {firstname: user.profile.firstName, lastname: user.profile.lastName, email: user.email} %}
 <div class="account-page">
     <h1>{{ 'Profil'|trans }}</h1>
@@ -18,7 +17,7 @@
                 <p>{{ 'Voyageur'|trans }}</p>
             </div>
             <ul class="profile__links">
-                <li><a href="{{ path('app_trips') }}"><i class="las la-suitcase" aria-hidden="true"></i>{{ 'Voyages'|trans }}<span>{{ trip_count }}</span></a></li>
+                <li><a href="{{ path('app_trips') }}"><i class="las la-suitcase" aria-hidden="true"></i>{{ 'Voyages'|trans }}</a></li>
                 <li><a href="{{ path('app_favorites') }}"><i class="las la-heart" aria-hidden="true"></i>{{ 'Favoris'|trans }}</a></li>
                 <li><a href="{{ path('app_messages') }}"><i class="las la-comment" aria-hidden="true"></i>{{ 'Messages'|trans }}</a></li>
                 <li><a href="{{ path('app_host_dashboard') }}"><i class="las la-key" aria-hidden="true"></i>{{ 'Mode hôte'|trans }}</a></li>

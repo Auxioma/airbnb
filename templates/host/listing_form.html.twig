@@ -2,56 +2,121 @@
 
 {% block page_title %}{{ id ? 'Modifier l’annonce'|trans : 'Créer une annonce'|trans }}{% endblock %}
 
-{% macro field(name, label, value, error, attributes) %}
+{% macro invalid(name, error) %}{% if error %} aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}{% endmacro %}
+
+{% macro error(name, error) %}{% if error %}<p class="field-error" id="{{ name }}-error">{{ error|trans }}</p>{% endif %}{% endmacro %}
+
+{% macro field(name, label, value, error, attributes, required = true) %}
     <div>
         <label for="{{ name }}">{{ label }}</label>
-        <input id="{{ name }}" name="{{ name }}" value="{{ value|trans }}" class="common-input" {{ attributes|raw }}{% if error %} aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %} required>
-        {% if error %}<p class="field-error" id="{{ name }}-error">{{ error|trans }}</p>{% endif %}
+        <input id="{{ name }}" name="{{ name }}" value="{{ value }}" class="common-input" {{ attributes|raw }}{{ _self.invalid(name, error) }}{% if required %} required{% endif %}>
+        {{ _self.error(name, error) }}
+    </div>
+{% endmacro %}
+
+{% macro choice(name, label, value, error, choices) %}
+    <div>
+        <label for="{{ name }}">{{ label }}</label>
+        <select id="{{ name }}" name="{{ name }}" class="common-input"{{ _self.invalid(name, error) }} required>
+            {% if choices[value] is not defined %}<option value=""></option>{% endif %}
+            {% for code, text in choices %}<option value="{{ code }}"{% if code == value %} selected{% endif %}>{{ text }}</option>{% endfor %}
+        </select>
+        {{ _self.error(name, error) }}
     </div>
 {% endmacro %}
 
 {% block host_body %}
-<form method="post" class="listing-form">
+<form method="post" enctype="multipart/form-data" class="listing-form">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token('host') }}">
     <h1>{{ id ? 'Modifier l’annonce'|trans : 'Créer une annonce'|trans }}</h1>
     {% if errors %}<p class="form-error" role="alert">{{ 'Vérifiez les champs signalés.'|trans }}</p>{% endif %}
 
     <fieldset>
         <legend>{{ 'Présentation'|trans }}</legend>
-        {{ _self.field('title', 'Titre'|trans, listing.title, errors.title|default, 'type="text" maxlength="80"') }}
+        {% if owners|length > 1 %}
+            <div>
+                <label for="owner">{{ 'Établissement'|trans }}</label>
+                <select id="owner" name="owner" class="common-input">
+                    {% for owner in owners %}<option value="{{ owner.id }}"{% if app.request.request.get('owner') == owner.id ~ '' %} selected{% endif %}>{{ owner.publicName }}</option>{% endfor %}
+                </select>
+            </div>
+        {% endif %}
+        {{ _self.choice('type', 'Type de logement'|trans, data.type, errors.type|default, types) }}
+        {{ _self.field('title', 'Titre'|trans, data.title, errors.title|default, 'type="text" maxlength="80"') }}
         <div>
-            <label for="description">{{ 'Description (facultatif)'|trans }}</label>
-            <textarea id="description" name="description" class="common-input" rows="4" maxlength="1000">{{ listing.description }}</textarea>
+            <label for="description">{{ 'Description'|trans }}</label>
+            <textarea id="description" name="description" class="common-input" rows="6" maxlength="5000"{{ _self.invalid('description', errors.description|default) }} required>{{ data.description }}</textarea>
+            {{ _self.error('description', errors.description|default) }}
         </div>
     </fieldset>
 
     <fieldset class="is-two">
         <legend>{{ 'Adresse'|trans }}</legend>
-        {{ _self.field('city', 'Ville'|trans, listing.city, errors.city|default, 'type="text" maxlength="60"') }}
-        {{ _self.field('country', 'Pays'|trans, listing.country|country_name, errors.country|default, 'type="text" maxlength="60"') }}
+        {{ _self.field('street', 'Rue et numéro'|trans, data.street, errors.street|default, 'type="text" maxlength="200"') }}
+        {{ _self.field('postal', 'Code postal'|trans, data.postal, errors.postal|default, 'type="text" maxlength="30"', false) }}
+        {{ _self.field('city', 'Ville'|trans, data.city, errors.city|default, 'type="text" maxlength="60"') }}
+        {{ _self.choice('country', 'Pays'|trans, data.country, errors.country|default, countries) }}
+        <p class="field-hint is-full">{{ 'Seuls la ville et le pays sont affichés sur l’annonce.'|trans }}</p>
     </fieldset>
 
     <fieldset class="is-four">
         <legend>{{ 'Capacité'|trans }}</legend>
-        {{ _self.field('guests', 'Voyageurs'|trans, listing.guests, errors.guests|default, 'type="number" min="1" max="16"') }}
-        {{ _self.field('bedrooms', 'Chambres'|trans, listing.bedrooms, errors.bedrooms|default, 'type="number" min="0" max="20"') }}
-        {{ _self.field('beds', 'Lits'|trans, listing.beds, errors.beds|default, 'type="number" min="1" max="30"') }}
-        {{ _self.field('baths', 'Salles de bain'|trans, listing.baths, errors.baths|default, 'type="number" min="1" max="20"') }}
+        {{ _self.field('guests', 'Voyageurs'|trans, data.guests, errors.guests|default, 'type="number" min="1" max="16"') }}
+        {{ _self.field('bedrooms', 'Chambres'|trans, data.bedrooms, errors.bedrooms|default, 'type="number" min="0" max="20"') }}
+        {{ _self.field('beds', 'Lits'|trans, data.beds, errors.beds|default, 'type="number" min="1" max="30"') }}
+        {{ _self.field('baths', 'Salles de bain'|trans, data.baths, errors.baths|default, 'type="number" min="1" max="20"') }}
+    </fieldset>
+
+    <fieldset class="is-two">
+        <legend>{{ 'Équipements'|trans }}</legend>
+        {% for code, label in amenities %}
+            <label class="checkbox"><input type="checkbox" name="amenities[]" value="{{ code }}"{% if code in data.amenities %} checked{% endif %}> {{ label }}</label>
+        {% endfor %}
     </fieldset>
 
     <fieldset class="is-two">
         <legend>{{ 'Prix'|trans }}</legend>
-        {{ _self.field('price', 'Prix par nuit (€)'|trans, listing.price, errors.price|default, 'type="number" min="10" max="10000"') }}
+        {{ _self.field('price', 'Prix par nuit (€)'|trans, data.price, errors.price|default, 'type="number" min="10" max="10000"') }}
+        {{ _self.field('week_price', 'Prix par semaine (€, facultatif)'|trans, data.week_price, errors.week_price|default, 'type="number" min="10"', false) }}
+        {{ _self.field('cleaning', 'Frais de ménage (€, facultatif)'|trans, data.cleaning, errors.cleaning|default, 'type="number" min="0" max="2000"', false) }}
+        <p class="field-hint is-full">{{ 'Le prix par semaine remplace sept nuits. Il ne s’applique pas aux semaines qui touchent une période à prix spécial.'|trans }}</p>
+    </fieldset>
+
+    <fieldset class="is-two">
+        <legend>{{ 'Conditions du séjour'|trans }}</legend>
+        <div class="is-full">
+            {{ _self.choice('mode', 'Mode de réservation'|trans, data.mode, errors.mode|default, {
+                request: 'Sur demande : vous acceptez chaque réservation'|trans,
+                instant: 'Immédiate : le voyageur paie sans attendre'|trans,
+                contact: 'Par message seulement'|trans,
+            }) }}
+        </div>
+        {{ _self.field('minimum', 'Durée minimale (nuits)'|trans, data.minimum, errors.minimum|default, 'type="number" min="1" max="365"') }}
+        {{ _self.field('maximum', 'Durée maximale (nuits)'|trans, data.maximum, errors.maximum|default, 'type="number" min="1" max="365"') }}
+        {{ _self.field('checkin_time', 'Arrivée à partir de'|trans, data.checkin_time, null, 'type="time"', false) }}
+        {{ _self.field('checkout_time', 'Départ avant'|trans, data.checkout_time, null, 'type="time"', false) }}
     </fieldset>
 
     <fieldset>
-        <legend>{{ 'Photo principale'|trans }}</legend>
-        <div class="photo-picker">
-            {% for photo in photos %}
-                <label>
-                    <input type="radio" name="photo" value="{{ photo }}"{% if photo == listing.photo %} checked{% endif %}>
-                    <img src="{{ asset('images/listings/' ~ photo ~ '.jpg') }}" alt="{{ loop.index }}" width="960" height="912" loading="lazy">
-                </label>
-            {% endfor %}
+        <legend>{{ 'Photos'|trans }}</legend>
+        {% if photos %}
+            <p>{{ 'Photo principale'|trans }}</p>
+            <div class="photo-picker">
+                {% for photo in photos %}
+                    <div>
+                        <label>
+                            <input type="radio" name="cover" value="{{ photo.id }}"{% if photo.isCover %} checked{% endif %}>
+                            <img src="{{ asset(photo.mediaAsset.storageKey) }}" alt="{{ 'Photo principale'|trans }}, {{ loop.index }}" width="960" height="912" loading="lazy">
+                        </label>
+                        <label class="checkbox"><input type="checkbox" name="removed[]" value="{{ photo.id }}" aria-label="{{ 'Supprimer la photo {number}'|trans({number: loop.index}) }}"> {{ 'Supprimer'|trans }}</label>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+        <div>
+            <label for="photos">{{ 'Ajouter des photos'|trans }}</label>
+            <input type="file" id="photos" name="photos[]" class="common-input" accept="image/jpeg,image/png,image/webp" multiple{% if not id %} required{% endif %}>
+            <p class="field-hint">{{ 'JPEG, PNG ou WebP, 15 Mo par photo. 20 photos au maximum.'|trans }}</p>
         </div>
     </fieldset>
 

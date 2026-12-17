@@ -17,6 +17,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Table(name: 'bookings')]
 #[ORM\Index(name: 'bookings_listing_checkin_date_checkout_date_idx', columns: ['listing_id', 'checkin_date', 'checkout_date'])]
 #[ORM\Index(name: 'bookings_status_owner_response_due_at_idx', columns: ['status', 'owner_response_due_at'])]
+#[ORM\Index(name: 'bookings_status_payment_due_at_idx', columns: ['status', 'payment_due_at'])]
 #[ORM\HasLifecycleCallbacks]
 class Booking extends AbstractEntity
 {
@@ -76,6 +77,10 @@ class Booking extends AbstractEntity
 
     #[ORM\Column(type: 'datetimetz_immutable', nullable: true)]
     public ?\DateTimeImmutable $ownerResponseDueAt = null;
+
+    /** Les dates sont libérées si le voyageur n'a pas payé à cette heure. */
+    #[ORM\Column(type: 'datetimetz_immutable', nullable: true)]
+    public ?\DateTimeImmutable $paymentDueAt = null;
 
     #[ORM\Column(type: 'datetimetz_immutable')]
     public \DateTimeImmutable $requestedAt;

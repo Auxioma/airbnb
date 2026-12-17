@@ -7,6 +7,7 @@ use App\Entity\Account\UserProfile;
 use App\Entity\Reference\Locale;
 use App\Enum\UserStatus;
 use App\Repository\UserRepository;
+use App\Service\GuestTrips;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -101,16 +102,9 @@ final class AccountController extends AbstractController
 
     #[Route('/voyages', name: 'app_trips', methods: ['GET'])]
     #[IsGranted('ROLE_USER')]
-    public function trips(): Response
+    public function trips(GuestTrips $trips, #[CurrentUser] User $user): Response
     {
-        return $this->render('account/trips.html.twig');
-    }
-
-    #[Route('/messages', name: 'app_messages', methods: ['GET'])]
-    #[IsGranted('ROLE_USER')]
-    public function messages(): Response
-    {
-        return $this->render('account/messages.html.twig');
+        return $this->render('account/trips.html.twig', ['trips' => $trips->findAll($user)]);
     }
 
     #[Route('/profil', name: 'app_profile', methods: ['GET', 'POST'])]

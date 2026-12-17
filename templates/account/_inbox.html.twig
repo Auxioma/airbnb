@@ -1,23 +1,32 @@
-{# threads : liste de {name, subject, photo (ou null), text, reply (facultatif)} #}
-<div class="inbox" data-inbox>
-    <div class="inbox__list" role="group" aria-label="{{ 'Conversations'|trans }}">
+{# current : conversation ouverte, ou null. Sur mobile, elle remplace la liste. #}
+{% if not threads and not current %}
+    <p class="host-empty">{{ 'Aucun message'|trans }}</p>
+{% else %}
+<div class="inbox{{ current ? ' inbox--open' }}">
+    <nav class="inbox__list" aria-label="{{ 'Conversations'|trans }}">
         {% for thread in threads %}
-            <button type="button" data-thread-button="{{ loop.index }}" aria-pressed="{{ loop.first ? 'true' : 'false' }}">
-                {% if thread.initial|default %}<span class="avatar avatar--medium" aria-hidden="true">{{ thread.initial }}</span>{% elseif thread.photo %}<img src="{{ asset('images/listings/' ~ thread.photo ~ '.jpg') }}" alt="" width="48" height="48">{% else %}<span class="avatar avatar--brand" aria-hidden="true"><i class="las la-igloo"></i></span>{% endif %}
-                <span><strong>{{ thread.name }}</strong><small>{{ thread.subject }}</small></span>
-            </button>
+            {% set unread = thread.unread and thread.id != current.id|default %}
+            <a href="{{ path(thread_route, {id: thread.id}) }}" class="{{ unread ? 'is-unread' }}"{% if thread.id == current.id|default %} aria-current="page"{% endif %}>
+                <span class="avatar avatar--medium" aria-hidden="true">{{ thread.name|first|upper }}</span>
+                <span><strong>{{ thread.name }}{% if unread %}<span class="visually-hidden"> ({{ 'Non lu'|trans }})</span>{% endif %}</strong><small>{{ thread.subject }}</small><small>{{ thread.excerpt }}</small></span>
+            </a>
         {% endfor %}
-    </div>
-    {% for thread in threads %}
-        <section class="inbox__thread" data-thread="{{ loop.index }}" aria-label="{{ thread.subject }}"{% if not loop.first %} hidden{% endif %}>
-            <header><h2>{{ thread.name }}</h2><p>{{ thread.subject }}</p></header>
-            <div class="inbox__messages" data-messages aria-live="polite"><p class="bubble">{{ thread.text }}</p></div>
-            {% if thread.photo or thread.initial|default %}
-                <form data-message-form>
-                    <input type="text" class="common-input" placeholder="{{ 'Écrire un message'|trans }}" aria-label="{{ 'Écrire un message'|trans }}" maxlength="500" required>
-                    <button type="submit" aria-label="{{ 'Envoyer'|trans }}"><i class="las la-arrow-up" aria-hidden="true"></i></button>
-                </form>
-            {% endif %}
+    </nav>
+    {% if current %}
+        <section class="inbox__thread" aria-label="{{ current.name }}">
+            <header><a href="{{ path(list_route) }}" class="inbox__back"><i class="las la-arrow-left" aria-hidden="true"></i> {{ 'Conversations'|trans }}</a><h2>{{ current.name }}</h2><p>{{ current.subject }}</p></header>
+            <div class="inbox__messages" data-messages tabindex="0" role="region" aria-label="{{ 'Messages'|trans }}">
+                {% for message in current.messages %}
+                    {% set mine = message.senderUser and (message.senderUser == current.guest) == (app.user == current.guest) %}
+                    <p class="bubble{{ not message.senderUser ? ' bubble--system' : mine ? ' bubble--mine' }}">{{ message.senderUser ? message.body|nl2br : message.body|trans }}<small>{{ date(message.sentAt, current.timezone)|local_date('MMMdHm') }}</small></p>
+                {% endfor %}
+            </div>
+            <form method="post">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('message') }}">
+                <textarea name="body" class="common-input" rows="2" placeholder="{{ 'Écrire un message'|trans }}" aria-label="{{ 'Écrire un message'|trans }}" maxlength="{{ constant('App\\Service\\Conversations::MAX_LENGTH') }}" required></textarea>
+                <button type="submit" aria-label="{{ 'Envoyer'|trans }}"><i class="las la-arrow-up" aria-hidden="true"></i></button>
+            </form>
         </section>
-    {% endfor %}
+    {% endif %}
 </div>
+{% endif %}

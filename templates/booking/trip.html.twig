@@ -1,36 +1,59 @@
 {% extends 'base.html.twig' %}
 {% import 'booking/_format.html.twig' as format %}
 
-{% block title %}{{ 'Réservation confirmée'|trans }} | Cityscape{% endblock %}
+{% set listing = trip.listing %}
+{% set title = {
+    pending: 'Demande envoyée'|trans,
+    unpaid: 'En attente de paiement'|trans,
+    declined: 'Demande refusée'|trans,
+    expired: 'Réservation expirée'|trans,
+    cancelled: 'Réservation annulée'|trans,
+}[trip.state]|default('Votre séjour à {city} est réservé'|trans({city: listing.city})) %}
+{% block title %}{{ title }} | Cityscape{% endblock %}
 
 {% block body %}
 <div class="page-width confirmation">
     <div>
-        <i class="las la-check-circle confirmation__icon" aria-hidden="true"></i>
-        <h1>{{ 'Votre séjour à {city} est réservé'|trans({city: listing.city}) }}</h1>
-        <p class="demo-note"><i class="las la-info-circle" aria-hidden="true"></i> {{ 'Site de démonstration : aucun logement n’est réellement réservé et rien n’a été débité.'|trans }}</p>
+        {% set icon = {pending: 'la-clock', unpaid: 'la-credit-card', declined: 'la-times-circle', expired: 'la-times-circle', cancelled: 'la-times-circle'}[trip.state]|default('la-check-circle') %}
+        <i class="las {{ icon }} confirmation__icon{{ icon == 'la-check-circle' ? '' : ' confirmation__icon--neutral' }}" aria-hidden="true"></i>
+        <h1>{{ title }}</h1>
+        {% for message in app.flashes('error') %}<p class="form-error" role="alert">{{ message|trans }}</p>{% endfor %}
+        {% if trip.state == 'pending' %}
+            <p>{{ 'L’hôte répond avant le {date}. Vous ne payez rien pour l’instant.'|trans({date: trip.due|local_date('yMMMMdHm')}) }}</p>
+        {% elseif trip.state == 'unpaid' %}
+            <p>{{ 'Vos dates sont bloquées jusqu’au {date}. Sans paiement, la réservation expire.'|trans({date: trip.due|local_date('yMMMMdHm')}) }}</p>
+            <p>{{ 'Le paiement se fait sur la page sécurisée de Stripe. L’argent va directement à {host}.'|trans({host: listing.host}) }}</p>
+        {% elseif trip.refunded %}
+            <p>{{ 'L’hôte vous rembourse la totalité. Le délai dépend de votre moyen de paiement.'|trans }}</p>
+        {% endif %}
 
         <dl class="confirmation__details">
-            <div><dt>{{ 'Arrivée'|trans }}</dt><dd>{{ format.date(checkin) }}<small>{{ 'À partir de 16 h'|trans }}</small></dd></div>
-            <div><dt>{{ 'Départ'|trans }}</dt><dd>{{ format.date(checkout) }}<small>{{ 'Avant 11 h'|trans }}</small></dd></div>
-            <div><dt>{{ 'Voyageurs'|trans }}</dt><dd>{{ guests }}</dd></div>
-            <div><dt>{{ 'Total'|trans }}</dt><dd>{{ format.euros(total) }}</dd></div>
+            <div><dt>{{ 'Arrivée'|trans }}</dt><dd>{{ format.date(trip.checkin) }}{% if listing.checkin_time %}<small>{{ listing.checkin_time|local_date('Hm') }}</small>{% endif %}</dd></div>
+            <div><dt>{{ 'Départ'|trans }}</dt><dd>{{ format.date(trip.checkout) }}{% if listing.checkout_time %}<small>{{ listing.checkout_time|local_date('Hm') }}</small>{% endif %}</dd></div>
+            <div><dt>{{ 'Voyageurs'|trans }}</dt><dd>{{ trip.guests }}</dd></div>
+            <div><dt>{{ 'Total'|trans }}</dt><dd>{{ trip.total|money(trip.currency) }}</dd></div>
         </dl>
 
-        <h2>{{ 'Et maintenant ?'|trans }}</h2>
-        <ul class="confirmation__next">
-            <li><i class="las la-comments" aria-hidden="true"></i>{{ 'Léa vous envoie ses conseils avant l’arrivée.'|trans }}</li>
-            <li><i class="las la-key" aria-hidden="true"></i>{{ 'Le code de la boîte à clés arrive la veille du séjour.'|trans }}</li>
-            <li><i class="las la-calendar-check" aria-hidden="true"></i>{{ 'Annulation gratuite pendant 48 heures'|trans }}</li>
-        </ul>
         <div class="confirmation__actions">
-            <a href="{{ path('app_trips') }}" class="button-primary">{{ 'Voir mes voyages'|trans }}</a>
-            <a href="{{ path('app_home') }}" class="button-outline">{{ 'Retour à l’accueil'|trans }}</a>
+            {% if trip.state == 'unpaid' %}
+                <form action="{{ path('app_trip_pay', {reference: trip.reference}) }}" method="post" data-pay-form>
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('booking') }}">
+                    <button type="submit" class="button-primary">{{ 'Payer {amount} maintenant'|trans({amount: trip.total|money(trip.currency)}) }}</button>
+                </form>
+            {% endif %}
+            <a href="{{ path('app_trips') }}" class="{{ trip.state == 'unpaid' ? 'button-outline' : 'button-primary' }}">{{ 'Voir mes voyages'|trans }}</a>
+            <a href="{{ path('app_message_new', {listing: listing.id}) }}" class="button-outline">{{ 'Contacter l’hôte'|trans }}</a>
+            {% if trip.state in ['pending', 'unpaid'] %}
+                <form action="{{ path('app_trip_cancel', {reference: trip.reference}) }}" method="post" data-cancel-form>
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('booking') }}">
+                    <button type="submit" class="button-outline">{{ 'Annuler la réservation'|trans }}</button>
+                </form>
+            {% endif %}
         </div>
     </div>
     <figure>
-        <img src="{{ asset('images/listings/' ~ listing.photos|first ~ '.jpg') }}" alt="" width="960" height="912">
-        <figcaption><strong>{{ listing.title|trans }}</strong><br>{{ listing.city }}, {{ listing.country|country_name }}</figcaption>
+        {% if listing.photos %}<img src="{{ asset(listing.photos|first) }}" alt="" width="960" height="912">{% endif %}
+        <figcaption><strong>{{ listing.title }}</strong><br>{{ listing.city }}, {{ listing.country|country_name }}</figcaption>
     </figure>
 </div>
 {% endblock %}

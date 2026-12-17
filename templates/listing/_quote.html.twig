@@ -1,0 +1,12 @@
+{# quote : résultat de StayQuote. Chargé par app.js à chaque changement de dates ou de voyageurs. #}
+{% if quote.error == 'unavailable' %}
+    <p class="booking__notice">{{ 'Ces dates ne sont pas disponibles.'|trans }}</p>
+{% elseif quote.error == 'minimum' %}
+    <p class="booking__notice">{{ 'Séjour minimum : {nights}'|trans({nights: 'nights'|trans({count: quote.limit})}) }}</p>
+{% elseif quote.error == 'maximum' %}
+    <p class="booking__notice">{{ 'Séjour maximum : {nights}'|trans({nights: 'nights'|trans({count: quote.limit})}) }}</p>
+{% else %}
+    <p class="booking__notice">{{ 'Aucun montant ne vous sera débité pour le moment.'|trans }}</p>
+    {{ include('listing/_price_lines.html.twig') }}
+    <p><strong>{{ 'Total'|trans }}</strong><strong>{{ quote.total|money(currency) }}</strong></p>
+{% endif %}

@@ -1,0 +1,162 @@
+<?php
+
+namespace App\Payment;
+
+use Psr\Clock\ClockInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
+use Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
+
+/**
+ * Stripe Connect en paiement direct : l'en-tête Stripe-Account crée le paiement
+ * sur le compte du propriétaire. L'argent n'entre jamais sur le compte de la
+ * plateforme. Aucune commission (application_fee_amount) n'est demandée.
+ *
+ * @see https://docs.stripe.com/connect/direct-charges
+ */
+final class StripeClient
+{
+    public const PROVIDER = 'stripe';
+
+    private const API_VERSION = '2026-11-18.endive';
+    private const SIGNATURE_TOLERANCE = 300;
+
+    public function __construct(
+        private readonly HttpClientInterface $httpClient,
+        private readonly ClockInterface $clock,
+        #[Autowire(env: 'STRIPE_SECRET_KEY')] #[\SensitiveParameter] private readonly string $secretKey,
+        #[Autowire(env: 'STRIPE_WEBHOOK_SECRET')] #[\SensitiveParameter] private readonly string $webhookSecret,
+    ) {
+    }
+
+    public function isConfigured(): bool
+    {
+        return '' !== $this->secretKey;
+    }
+
+    /**
+     * Seul le pays est transmis : une plateforme française doit passer par un "account token"
+     * pour envoyer le nom ou l'e-mail du propriétaire. Il les saisit lui-même chez Stripe.
+     *
+     * @see https://docs.stripe.com/connect/account-tokens
+     */
+    public function createAccount(string $country, string $idempotencyKey): string
+    {
+        return $this->request('POST', '/v2/core/accounts', ['json' => [
+            'identity' => ['country' => strtolower($country)],
+            'configuration' => ['merchant' => ['capabilities' => ['card_payments' => ['requested' => true]]]],
+            // Stripe prélève ses frais sur le propriétaire et porte le risque de solde négatif.
+            'defaults' => ['responsibilities' => ['fees_collector' => 'stripe', 'losses_collector' => 'stripe']],
+            'dashboard' => 'full',
+        ]], idempotencyKey: $idempotencyKey)['id'];
+    }
+
+    /** Page de Stripe où le propriétaire remplit son dossier. L'adresse ne sert qu'une fois. */
+    public function createOnboardingUrl(string $account, string $returnUrl, string $refreshUrl): string
+    {
+        return $this->request('POST', '/v2/core/account_links', ['json' => [
+            'account' => $account,
+            'use_case' => ['type' => 'account_onboarding', 'account_onboarding' => ['return_url' => $returnUrl, 'refresh_url' => $refreshUrl]],
+        ]])['url'];
+    }
+
+    public function canReceivePayments(string $account): bool
+    {
+        $data = $this->request('GET', '/v2/core/accounts/'.rawurlencode($account), ['query' => ['include' => ['configuration.merchant']]]);
+
+        return 'active' === ($data['configuration']['merchant']['capabilities']['card_payments']['status'] ?? null);
+    }
+
+    /**
+     * Les moyens de paiement proposés (carte, Wero...) sont ceux que le propriétaire active chez Stripe.
+     *
+     * @return array{id: string, url: string}
+     */
+    public function createCheckout(string $account, string $reference, string $label, int $amountMinor, string $currency, string $email, \DateTimeImmutable $expiresAt, string $successUrl, string $cancelUrl, string $idempotencyKey): array
+    {
+        return $this->request('POST', '/v1/checkout/sessions', ['body' => [
+            'mode' => 'payment',
+            'line_items' => [['quantity' => 1, 'price_data' => [
+                'currency' => strtolower($currency),
+                'unit_amount' => $amountMinor,
+                'product_data' => ['name' => $label],
+            ]]],
+            'client_reference_id' => $reference,
+            'customer_email' => $email,
+            'expires_at' => $expiresAt->getTimestamp(),
+            'success_url' => $successUrl,
+            'cancel_url' => $cancelUrl,
+        ]], $account, $idempotencyKey);
+    }
+
+    /** @return array{status: string, payment_status: string, url: ?string, payment_intent: ?array{id: string, status: string}} */
+    public function getCheckout(string $account, string $id): array
+    {
+        return $this->request('GET', '/v1/checkout/sessions/'.rawurlencode($id), ['query' => ['expand' => ['payment_intent']]], $account);
+    }
+
+    public function expireCheckout(string $account, string $id): void
+    {
+        $this->request('POST', '/v1/checkout/sessions/'.rawurlencode($id).'/expire', [], $account);
+    }
+
+    /** Remboursement total, pris sur le solde du propriétaire. @return array{id: string, status: string} */
+    public function refund(string $account, string $paymentIntent, string $idempotencyKey): array
+    {
+        return $this->request('POST', '/v1/refunds', ['body' => ['payment_intent' => $paymentIntent]], $account, $idempotencyKey);
+    }
+
+    /**
+     * @return array<string, mixed>|null null si la signature est invalide ou trop ancienne
+     *
+     * @see https://docs.stripe.com/webhooks#verify-manually
+     */
+    public function readEvent(string $payload, string $signatureHeader): ?array
+    {
+        $timestamp = null;
+        $signatures = [];
+        foreach (explode(',', $signatureHeader) as $part) {
+            [$key, $value] = explode('=', trim($part), 2) + [1 => ''];
+            if ('t' === $key) {
+                $timestamp = $value;
+            } elseif ('v1' === $key) {
+                $signatures[] = $value;
+            }
+        }
+        if ('' === $this->webhookSecret || !ctype_digit((string) $timestamp) || abs($this->clock->now()->getTimestamp() - (int) $timestamp) > self::SIGNATURE_TOLERANCE) {
+            return null;
+        }
+        $expected = hash_hmac('sha256', $timestamp.'.'.$payload, $this->webhookSecret);
+        if (!array_any($signatures, static fn (string $s): bool => hash_equals($expected, $s))) {
+            return null;
+        }
+        $event = json_decode($payload, true);
+
+        return \is_array($event) && isset($event['id'], $event['type']) ? $event : null;
+    }
+
+    private function request(string $method, string $path, array $options, ?string $account = null, ?string $idempotencyKey = null): array
+    {
+        if (!$this->isConfigured()) {
+            throw new PaymentException('STRIPE_SECRET_KEY est vide.', true);
+        }
+        $options += ['auth_bearer' => $this->secretKey, 'timeout' => 20];
+        $options['headers'] = array_filter([
+            'Stripe-Version' => self::API_VERSION,
+            'Stripe-Account' => $account,
+            'Idempotency-Key' => $idempotencyKey,
+        ]);
+
+        try {
+            return $this->httpClient->request($method, 'https://api.stripe.com'.$path, $options)->toArray();
+        } catch (HttpExceptionInterface $e) {
+            $status = $e->getResponse()->getStatusCode();
+            $error = $e->getResponse()->toArray(false)['error'] ?? [];
+            // 409 : une requête avec la même clé est en cours, son résultat est inconnu.
+            throw new PaymentException(\sprintf('Stripe %d (%s) : %s', $status, $path, $error['message'] ?? $error['code'] ?? ''), $status < 500 && !\in_array($status, [409, 429], true), $e);
+        } catch (ExceptionInterface $e) {
+            throw new PaymentException('Stripe ne répond pas : '.$e->getMessage(), false, $e);
+        }
+    }
+}

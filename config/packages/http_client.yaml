@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../schema.json
+when@test:
+    http_client:
+        mock_response_factory: App\Tests\FakeStripe

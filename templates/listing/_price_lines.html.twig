@@ -1,0 +1,6 @@
+{% for line in quote.lines %}
+    <p><span>{{ line.weeks is defined ? 'weeks'|trans({count: line.weeks}) : 'nights'|trans({count: line.nights}) }} x {{ line.price|money(currency) }}</span><span>{{ line.amount|money(currency) }}</span></p>
+{% endfor %}
+{% for fee in quote.fees %}
+    <p><span>{{ fee.label }}</span><span>{{ fee.amount|money(currency) }}</span></p>
+{% endfor %}

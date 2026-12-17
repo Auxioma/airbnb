@@ -1,38 +1,21 @@
 {% extends 'base.html.twig' %}
 {% import 'booking/_format.html.twig' as format %}
 
-{% block title %}{{ listing.title|trans }}, {{ listing.city }} | Cityscape{% endblock %}
+{% block title %}{{ listing.title }}, {{ listing.city }} | Cityscape{% endblock %}
 {% block body_class %}page-listing{% endblock %}
 
 {% block body %}
-{# Contenu de démo, identique pour toutes les annonces #}
-{% set amenities = [
-    ['la-wifi', 'Wi-Fi'],
-    ['la-utensils', 'Cuisine équipée'|trans],
-    ['la-parking', 'Parking gratuit'|trans],
-    ['la-snowflake', 'Climatisation'|trans],
-    ['la-tv', 'Télévision'|trans],
-    ['la-laptop', 'Espace de travail'|trans],
-] %}
-{% if 'piscine' in listing.categories %}{% set amenities = [['la-swimming-pool', 'Piscine'|trans]]|merge(amenities) %}{% endif %}
-{% set reviews = [
-    {name: 'Camille', date: '2026-11-01', text: 'Le logement correspond exactement aux photos. Arrivée simple et quartier très calme.'|trans},
-    {name: 'Thomas', date: '2026-10-01', text: 'Literie confortable et cuisine bien équipée. Nous avons regretté de ne rester que deux nuits.'|trans},
-    {name: 'Inès', date: '2026-09-01', text: 'Hôte réactif, de bonnes adresses dans le livret d’accueil. Nous reviendrons.'|trans},
-    {name: 'Marc', date: '2026-08-01', text: 'Très propre et lumineux. Prévoir une voiture pour profiter des environs.'|trans},
-] %}
-
 <div class="page-width listing-page">
     <div class="listing-page__heading">
-        <h1>{{ listing.title|trans }}</h1>
+        <h1>{{ listing.title }}</h1>
         <button type="button" class="text-button" data-favorite="{{ listing.id }}" aria-pressed="false"><i class="las la-heart" aria-hidden="true"></i> <span>{{ 'Enregistrer'|trans }}</span></button>
     </div>
 
     <div class="gallery">
         {% for photo in listing.photos %}
-            {% set src = asset('images/listings/' ~ photo ~ '.jpg') %}
+            {% set src = asset(photo) %}
             <a href="{{ src }}" class="gallery-popup gallery__item" aria-label="{{ 'Agrandir la photo {number}'|trans({number: loop.index}) }}">
-                <img src="{{ src }}" alt="{{ listing.title|trans }} ({{ loop.index }})" width="960" height="912">
+                <img src="{{ src }}" alt="{{ listing.title }} ({{ loop.index }})" width="960" height="912">
             </a>
         {% endfor %}
     </div>
@@ -42,44 +25,35 @@
             <section>
                 <h2>{{ listing.city }}, {{ listing.country|country_name }}</h2>
                 <p>{{ 'guests'|trans({count: listing.guests}) }} · {{ 'bedrooms'|trans({count: listing.bedrooms}) }} · {{ 'beds'|trans({count: listing.beds}) }} · {{ 'baths'|trans({count: listing.baths}) }}</p>
-                <p class="listing-rating"><i class="las la-star" aria-hidden="true"></i> {{ listing.rating|local_number(2) }} · <a href="#avis">{{ 'reviews'|trans({count: listing.reviews}) }}</a></p>
+                {% if listing.rating %}<p class="listing-rating"><i class="las la-star" aria-hidden="true"></i> {{ listing.rating|local_number(2) }} · <a href="#avis">{{ 'reviews'|trans({count: listing.reviews|length}) }}</a></p>{% endif %}
             </section>
 
             <section class="host">
-                <img src="{{ asset('images/listings/hote.jpg') }}" alt="" width="56" height="56">
+                <span class="avatar avatar--medium" aria-hidden="true">{{ listing.host|first }}</span>
                 <div>
-                    <h3>{{ 'Hôte : {name}'|trans({name: 'Léa'}) }}</h3>
-                    <p>{{ 'Hôte depuis 6 ans'|trans }}</p>
-                </div>
-            </section>
-
-            <section class="highlights">
-                <div>
-                    <i class="las la-key" aria-hidden="true"></i>
-                    <div><h3>{{ 'Arrivée autonome'|trans }}</h3><p>{{ 'Récupérez les clés dans la boîte sécurisée, à l’heure qui vous convient.'|trans }}</p></div>
-                </div>
-                <div>
-                    <i class="las la-calendar-check" aria-hidden="true"></i>
-                    <div><h3>{{ 'Annulation gratuite pendant 48 heures'|trans }}</h3><p>{{ 'Changez d’avis sans frais juste après la réservation.'|trans }}</p></div>
+                    <h3>{{ 'Hôte : {name}'|trans({name: listing.host}) }}</h3>
+                    {% if listing.host_description %}<p>{{ listing.host_description }}</p>{% endif %}
+                    <p><a href="{{ path('app_message_new', {listing: listing.id}) }}">{{ 'Contacter l’hôte'|trans }}</a></p>
                 </div>
             </section>
 
             <section>
                 <h2>{{ 'À propos de ce logement'|trans }}</h2>
-                <p>{{ 'Un logement soigné à {city}. La pièce de vie s’ouvre sur une cuisine complète, et les chambres donnent sur le côté calme. Linge de lit et serviettes sont fournis.'|trans({city: listing.city}) }}</p>
+                <p>{{ listing.description }}</p>
             </section>
 
             <section>
                 <h2>{{ 'Équipements'|trans }}</h2>
                 <ul class="amenities">
-                    {% for item in amenities %}<li><i class="las {{ item[0] }}" aria-hidden="true"></i>{{ item[1] }}</li>{% endfor %}
+                    {% for item in listing.amenities %}<li><i class="las {{ item.icon }}" aria-hidden="true"></i>{{ item.label }}</li>{% endfor %}
                 </ul>
             </section>
         </div>
 
         <aside class="booking" id="reserver">
-            <form class="booking__card" action="{{ path('app_booking', {id: listing.id}) }}" method="get" data-booking data-price="{{ listing.price }}">
-                <p class="booking__price">{{ '{price} par nuit'|trans({price: '<strong>' ~ listing.price|money ~ '</strong>'})|raw }}</p>
+            <form class="booking__card" action="{{ path('app_booking', {id: listing.id}) }}" method="get" data-booking data-quote="{{ path('app_listing_quote', {id: listing.id}) }}" data-unavailable="{{ unavailable|json_encode }}">
+                {% for message in app.flashes('error') %}<p class="form-error" role="alert">{{ message|trans }}</p>{% endfor %}
+                <p class="booking__price">{{ '{price} par nuit'|trans({price: '<strong>' ~ listing.price|money(listing.currency) ~ '</strong>'})|raw }}</p>
                 <div class="booking__fields">
                     <div>
                         <label for="checkin">{{ 'Arrivée'|trans }}</label>
@@ -96,35 +70,35 @@
                         </select>
                     </div>
                 </div>
-                <button type="submit" class="button-primary">{{ 'Réserver'|trans }}</button>
+                {% if bookable %}<button type="submit" class="button-primary">{{ 'Réserver'|trans }}</button>
+                {% else %}<p class="booking__hint">{{ 'La réservation en ligne n’est pas ouverte pour ce logement.'|trans }}</p>{% endif %}
                 <p class="booking__hint" data-booking-hint>{{ 'Ajoutez vos dates pour voir le total.'|trans }}</p>
-                <div class="booking__total" data-booking-total hidden>
-                    <p class="booking__notice">{{ 'Aucun montant ne vous sera débité pour le moment.'|trans }}</p>
-                    <p><span data-booking-detail></span></p>
-                    <p><strong>{{ 'Total'|trans }}</strong><strong data-booking-sum></strong></p>
-                </div>
+                <div class="booking__total" data-booking-total aria-live="polite" hidden></div>
             </form>
         </aside>
     </div>
 
+    {% if listing.reviews %}
     <section class="reviews" id="avis">
-        <h2><i class="las la-star" aria-hidden="true"></i> {{ listing.rating|local_number(2) }} · {{ 'reviews'|trans({count: listing.reviews}) }}</h2>
+        <h2><i class="las la-star" aria-hidden="true"></i> {{ listing.rating|local_number(2) }} · {{ 'reviews'|trans({count: listing.reviews|length}) }}</h2>
         <div class="reviews__grid">
-            {% for review in reviews %}
+            {% for review in listing.reviews %}
+                {% set author = review.authorUser.profile.firstName ?? 'Voyageur'|trans %}
                 <article>
                     <div class="reviews__author">
-                        <span aria-hidden="true">{{ review.name|first }}</span>
-                        <div><h3>{{ review.name }}</h3><p>{{ format.month(date(review.date)) }}</p></div>
+                        <span aria-hidden="true">{{ author|first }}</span>
+                        <div><h3>{{ author }}</h3><p>{{ format.month(review.publishedAt ?? review.createdAt) }}</p></div>
                     </div>
-                    <p>{{ review.text }}</p>
+                    <p>{{ review.body }}</p>
                 </article>
             {% endfor %}
         </div>
     </section>
+    {% endif %}
 </div>
 
 <div class="mobile-booking">
-    <p>{{ '{price} par nuit'|trans({price: '<strong>' ~ listing.price|money ~ '</strong>'})|raw }}</p>
+    <p>{{ '{price} par nuit'|trans({price: '<strong>' ~ listing.price|money(listing.currency) ~ '</strong>'})|raw }}</p>
     <a href="#reserver" class="button-primary">{{ 'Choisir les dates'|trans }}</a>
 </div>
 {% endblock %}

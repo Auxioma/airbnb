@@ -1,26 +1,39 @@
 {% extends 'host/base.html.twig' %}
-{% import 'booking/_format.html.twig' as format %}
 
 {% block page_title %}{{ 'Annonces'|trans }}{% endblock %}
 
 {% block host_body %}
+{% set statuses = {
+    draft: ['past', 'la-pen', 'Brouillon'|trans],
+    pending_payment: ['unpaid', 'la-credit-card', 'En attente de paiement'|trans],
+    pending_review: ['pending', 'la-clock', 'En cours de vérification'|trans],
+    published: ['current', 'la-check-circle', 'En ligne'|trans],
+    rejected: ['declined', 'la-times', 'Refusée'|trans],
+    suspended: ['declined', 'la-ban', 'Suspendue'|trans],
+    expired: ['past', 'la-times', 'Expirée'|trans],
+    archived: ['past', 'la-eye-slash', 'Masquée'|trans],
+} %}
 <div class="host-title">
     <h1>{{ 'Vos annonces'|trans }}</h1>
     <a href="{{ path('app_host_listing_new') }}" class="button-dark"><i class="las la-plus" aria-hidden="true"></i> {{ 'Créer une annonce'|trans }}</a>
 </div>
 <div class="host-listings">
     {% for listing in listings %}
+        {% set status = statuses[listing.status] %}
         <article class="host-listing">
-            <img src="{{ asset('images/listings/' ~ listing.photo ~ '.jpg') }}" alt="" width="960" height="912">
+            {% if listing.photo %}<img src="{{ asset(listing.photo) }}" alt="" width="960" height="912" loading="lazy">{% endif %}
             <div class="host-listing__body">
-                <span class="status {{ listing.published ? 'status--current' : 'status--past' }}"><i class="las {{ listing.published ? 'la-check-circle' : 'la-eye-slash' }}" aria-hidden="true"></i>{{ listing.published ? 'En ligne'|trans : 'Masquée'|trans }}</span>
-                <h2>{{ listing.title|trans }}</h2>
+                <span class="status status--{{ status[0] }}"><i class="las {{ status[1] }}" aria-hidden="true"></i>{{ status[2] }}</span>
+                <h2>{{ listing.title }}</h2>
                 <p>{{ listing.city }}, {{ listing.country|country_name }}</p>
-                <p>{{ '{price} par nuit'|trans({price: '<strong>' ~ listing.price|money ~ '</strong>'})|raw }} · {{ 'guests'|trans({count: listing.guests}) }}</p>
+                <p>{{ '{price} par nuit'|trans({price: '<strong>' ~ listing.price|money(listing.currency) ~ '</strong>'})|raw }} · {{ 'guests'|trans({count: listing.guests}) }}</p>
                 <div class="host-listing__actions">
-                    <a href="{{ path('app_host_listing_edit', {id: listing.id}) }}" class="button-small" aria-label="{{ 'Modifier'|trans }}, {{ listing.title|trans }}">{{ 'Modifier'|trans }}</a>
-                    <a href="{{ path('app_host_calendar', {logement: listing.id}) }}" class="button-small" aria-label="{{ 'Calendrier'|trans }}, {{ listing.title|trans }}">{{ 'Calendrier'|trans }}</a>
-                    <form action="{{ path('app_host_listing_toggle', {id: listing.id}) }}" method="post"><button type="submit" class="button-small" aria-label="{{ listing.published ? 'Masquer'|trans : 'Publier'|trans }}, {{ listing.title|trans }}">{{ listing.published ? 'Masquer'|trans : 'Publier'|trans }}</button></form>
+                    <a href="{{ path('app_host_listing_edit', {id: listing.id}) }}" class="button-small" aria-label="{{ 'Modifier'|trans }}, {{ listing.title }}">{{ 'Modifier'|trans }}</a>
+                    {% if listing.status in ['published', 'draft', 'archived'] %}
+                        {% set label = listing.status == 'published' ? 'Masquer'|trans : 'Publier'|trans %}
+                        <form action="{{ path('app_host_listing_toggle', {id: listing.id, action: listing.status == 'published' ? 'masquer' : 'publier'}) }}" method="post"><input type="hidden" name="_csrf_token" value="{{ csrf_token('host') }}"><button type="submit" class="button-small" aria-label="{{ label }}, {{ listing.title }}">{{ label }}</button></form>
+                    {% endif %}
+                    {% if listing.status == 'published' %}<a href="{{ path('app_listing_show', {id: listing.id}) }}" class="button-small" aria-label="{{ 'Afficher'|trans }}, {{ listing.title }}">{{ 'Afficher'|trans }}</a>{% endif %}
                 </div>
             </div>
         </article>

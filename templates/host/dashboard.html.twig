@@ -9,6 +9,7 @@
 {% set upcoming = reservations|filter(r => r.state == 'upcoming') %}
 
 <h1>{{ 'Bonjour {name}'|trans({name: app.user.profile.firstName}) }}</h1>
+{% if missing_account %}<p class="demo-note">{{ 'Connectez un compte de paiement pour recevoir des réservations.'|trans }} <a href="{{ path('app_host_payments') }}">{{ 'Paiements'|trans }}</a></p>{% endif %}
 
 <dl class="stats">
     <div><dt>{{ 'Revenus ce mois-ci'|trans }}</dt><dd>{{ format.euros(earnings.current) }}</dd></div>
@@ -20,11 +21,11 @@
     <h2>{{ 'Demandes à traiter'|trans }}</h2>
     {% for reservation in pending %}
         <article class="request">
-            <img src="{{ asset('images/listings/' ~ reservation.listing.photo ~ '.jpg') }}" alt="" width="960" height="912">
+            {% if reservation.listing.photo %}<img src="{{ asset(reservation.listing.photo) }}" alt="" width="960" height="912">{% endif %}
             <div>
                 <h3>{{ reservation.guest }}, {{ 'guests'|trans({count: reservation.guests}) }}</h3>
-                <p>{{ reservation.listing.title|trans }}</p>
-                <p>{{ format.short(reservation.checkin) }} – {{ format.short(reservation.checkout) }} · <strong>{{ format.euros(reservation.total) }}</strong></p>
+                <p>{{ reservation.listing.title }}</p>
+                <p>{{ format.short(reservation.checkin) }} – {{ format.short(reservation.checkout) }} · <strong>{{ reservation.total|money(reservation.currency) }}</strong></p>
             </div>
             {{ include('host/_decision.html.twig') }}
         </article>
@@ -45,7 +46,7 @@
                     <span class="avatar avatar--medium" aria-hidden="true">{{ reservation.guest|first }}</span>
                     <div><h3>{{ reservation.guest }}</h3><p>{{ format.short(reservation.checkin) }} – {{ format.short(reservation.checkout) }}</p></div>
                 </div>
-                <p>{{ reservation.listing.title|trans }}, {{ reservation.listing.city }}</p>
+                <p>{{ reservation.listing.title }}, {{ reservation.listing.city }}</p>
             </article>
         {% endfor %}
     </div>

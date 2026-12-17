@@ -6,7 +6,7 @@
 {% block host_body %}
 {# Échelle : multiple de 2 000 € au-dessus du meilleur mois #}
 {% set best = max(earnings.months|map(m => m.amount)) %}
-{% set top = (best / 2000)|round(0, 'ceil') * 2000 %}
+{% set top = max(1, (best / 2000)|round(0, 'ceil')) * 2000 %}
 <h1>{{ 'Revenus'|trans }}</h1>
 
 <dl class="stats">
@@ -42,12 +42,5 @@
             <tbody>{% for item in earnings.months|reverse %}<tr><td>{{ format.month(item.date) }}</td><td class="is-number">{{ format.euros(item.amount) }}</td></tr>{% endfor %}</tbody>
         </table>
     </details>
-</section>
-
-<section class="host-section">
-    <h2>{{ 'Versements à venir'|trans }}</h2>
-    {% for reservation in reservations|filter(r => r.state == 'upcoming') %}
-        <div class="payout"><div><strong>{{ reservation.guest }}, {{ reservation.listing.city }}</strong><p>{{ 'Versé à l’arrivée, le {date}'|trans({date: reservation.checkin|local_date('yMMMMd')}) }}</p></div><strong>{{ format.euros(reservation.total) }}</strong></div>
-    {% else %}<p class="host-empty">{{ 'Aucun versement prévu.'|trans }}</p>{% endfor %}
 </section>
 {% endblock %}

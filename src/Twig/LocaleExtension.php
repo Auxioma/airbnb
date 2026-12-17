@@ -84,10 +84,10 @@ final class LocaleExtension
     }
 
     #[AsTwigFilter('money')]
-    public function formatMoney(float|int $amount): string
+    public function formatMoney(float|int $amount, string $currency = 'EUR'): string
     {
         $formatter = new \NumberFormatter($this->getFormatLocale(), \NumberFormatter::CURRENCY);
-        $formatter->setTextAttribute(\NumberFormatter::CURRENCY_CODE, 'EUR');
+        $formatter->setTextAttribute(\NumberFormatter::CURRENCY_CODE, $currency);
         $formatter->setAttribute(\NumberFormatter::FRACTION_DIGITS, $amount == round($amount) ? 0 : 2);
 
         return $formatter->format($amount);

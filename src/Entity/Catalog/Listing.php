@@ -97,4 +97,10 @@ class Listing extends AbstractEntity
         parent::__construct();
         $this->translations = new ArrayCollection();
     }
+
+    /** Sans texte dans cette langue, le texte de la langue de publication. */
+    public function translate(string $locale): ?ListingTranslation
+    {
+        return $this->translations[$locale] ?? $this->translations[$this->publicationLocale] ?? ($this->translations->first() ?: null);
+    }
 }

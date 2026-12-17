@@ -35,7 +35,7 @@
     <div class="page-width category-bar__inner" role="group" aria-label="{{ 'Filtrer par catégorie'|trans }}">
         <button type="button" class="category is-active" data-category="" aria-pressed="true"><i class="las la-globe-europe" aria-hidden="true"></i>{{ 'Tout'|trans }}</button>
         {% for key, category in categories %}
-            <button type="button" class="category" data-category="{{ key }}" aria-pressed="false"><i class="las {{ category.icon }}" aria-hidden="true"></i>{{ category.label|trans }}</button>
+            <button type="button" class="category" data-category="{{ key }}" aria-pressed="false"><i class="las {{ category.icon }}" aria-hidden="true"></i>{{ category.label }}</button>
         {% endfor %}
     </div>
 </div>
@@ -44,7 +44,7 @@
 <div class="page-width home-sections" data-home-sections>
     {% for section in sections %}
         {% set cards %}{% for listing in section.listings %}{{ include('listing/_card.html.twig', {single: true}) }}{% endfor %}{% endset %}
-        {{ include('home/_row.html.twig', {title: section.title|trans({price: 150|money}), cards: cards}) }}
+        {{ include('home/_row.html.twig', {title: section.title|trans({price: 100|money}), cards: cards}) }}
     {% endfor %}
 
     {% set cards %}{% for item in experiences %}{{ include('pages/_activity_card.html.twig') }}{% endfor %}{% endset %}
@@ -65,8 +65,8 @@
     <section class="destinations">
         <h2>{{ 'Idées pour votre prochaine escapade'|trans }}</h2>
         <ul>
-            {% for listing in listings|sort((a, b) => a.city <=> b.city) %}
-                <li><a href="{{ path('app_home', {destination: listing.city}) }}"><strong>{{ listing.city }}</strong><span>{{ listing.country|country_name }}</span></a></li>
+            {% for city, country in destinations %}
+                <li><a href="{{ path('app_home', {destination: city}) }}"><strong>{{ city }}</strong><span>{{ country|country_name }}</span></a></li>
             {% endfor %}
         </ul>
     </section>

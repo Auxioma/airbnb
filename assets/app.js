@@ -14,7 +14,6 @@ const plural = (samples, count) => {
     const [number, text] = samples.find(([n]) => n === count) ?? samples.find(([n]) => pluralRules.select(n) === form) ?? samples.at(-1);
     return text.replace(number, count);
 };
-const euros = (amount) => new Intl.NumberFormat([lang, 'en-GB'], { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(amount);
 
 const store = {
     get(key, fallback) {
@@ -118,6 +117,10 @@ const saveTrip = () => store.set('trip', {
     guests: guestsSelect.value,
 });
 
+// Périodes [début, fin[ au format AAAA-MM-JJ : l'ordre du texte est celui des dates.
+const isoDate = (date) => $.datepicker.formatDate('yy-mm-dd', date);
+const unavailable = JSON.parse(one('[data-booking]')?.dataset.unavailable ?? '[]');
+
 if (checkin && checkout && guestsSelect) {
     const today = addDays(new Date(), 0);
     const options = {
@@ -131,13 +134,16 @@ if (checkin && checkout && guestsSelect) {
         const start = $(checkin).datepicker('getDate');
         // Changer minDate repousse aussi un départ devenu antérieur à l'arrivée.
         $(checkout).datepicker('option', 'minDate', addDays(start ?? today, 1));
+        // Le séjour ne peut pas dépasser le début de la prochaine période indisponible.
+        const limit = start && unavailable.map(([from]) => from).filter((from) => from > isoDate(start)).sort()[0];
+        $(checkout).datepicker('option', 'maxDate', limit ? $.datepicker.parseDate('yy-mm-dd', limit) : null);
     };
     const changed = () => {
         saveTrip();
         updateTotal();
     };
 
-    $(checkin).datepicker({ ...options, minDate: today, onSelect() { syncCheckout(); changed(); } });
+    $(checkin).datepicker({ ...options, minDate: today, beforeShowDay: (date) => [!unavailable.some(([from, to]) => from <= isoDate(date) && isoDate(date) < to)], onSelect() { syncCheckout(); changed(); } });
     $(checkout).datepicker({ ...options, minDate: addDays(today, 1), onSelect: changed });
 
     // On ignore un séjour mémorisé dont l'arrivée est passée.
@@ -150,98 +156,46 @@ if (checkin && checkout && guestsSelect) {
     } catch { /* date mémorisée illisible */ }
 
     if (trip.guests && one(`option[value="${Number(trip.guests)}"]`, guestsSelect)) guestsSelect.value = trip.guests;
-    guestsSelect.addEventListener('change', saveTrip);
+    guestsSelect.addEventListener('change', changed);
     updateTotal();
 }
 
 /* ---------- Total de la réservation ---------- */
-function updateTotal() {
+// Le serveur calcule le prix : saisons, frais et disponibilité.
+async function updateTotal() {
     const form = one('[data-booking]');
-    if (!form) return 0;
+    if (!form) return;
 
-    const start = $(checkin).datepicker('getDate');
-    const end = $(checkout).datepicker('getDate');
-    const nights = start && end ? Math.round((end - start) / 86400000) : 0;
-    const price = Number(form.dataset.price);
+    const total = one('[data-booking-total]');
+    const stay = new URLSearchParams(new FormData(form)).toString();
+    const complete = Boolean(checkin.value && checkout.value);
+    form.dataset.stay = stay;
+    total.hidden = true;
+    one('[data-booking-hint]').hidden = complete;
+    if (!complete) return;
 
-    one('[data-booking-total]').hidden = nights < 1;
-    one('[data-booking-hint]').hidden = nights >= 1;
-    if (nights >= 1) {
-        one('[data-booking-detail]').textContent = `${euros(price)} x ${plural(texts.nights, nights)}`;
-        one('[data-booking-sum]').textContent = euros(price * nights);
-    }
-    return nights;
+    const response = await fetch(`${form.dataset.quote}?${stay}`).catch(() => null);
+    // Une réponse lente ne doit pas remplacer celle d'un choix plus récent.
+    if (!response?.ok || form.dataset.stay !== stay) return;
+    const html = await response.text();
+    if (form.dataset.stay !== stay) return;
+    total.innerHTML = html;
+    total.hidden = false;
 }
 
 one('[data-booking]')?.addEventListener('submit', (event) => {
-    if (updateTotal() >= 1) return; // dates valides : on passe à « Confirmer et payer »
+    if (checkin.value && checkout.value) return; // dates choisies : on passe à « Confirmer et payer »
     event.preventDefault();
     (checkin.value ? checkout : checkin).focus();
 });
 
-/* ---------- Tunnel « Confirmer et payer » ---------- */
-const checkoutForm = one('[data-checkout-form]');
-if (checkoutForm) {
-    const steps = all('[data-step]', checkoutForm);
-    const cardFields = one('[data-card-fields]', checkoutForm);
-    let current = 0;
-    let reached = 0;
-
-    const summaryOf = (step) => {
-        const field = one('[data-summary]:checked', step) ?? one('[data-summary]:not([type="radio"])', step);
-        if (!field) return '';
-        return field.type === 'radio' ? field.dataset.summary : field.value.trim() || texts.noMessage;
-    };
-    const showStep = (index, focus = true) => {
-        current = index;
-        reached = Math.max(reached, index);
-        steps.forEach((step, i) => {
-            const open = i === current;
-            const done = i < reached && !open;
-            step.classList.toggle('is-open', open);
-            one('[data-step-body]', step).hidden = !open;
-            const edit = one('[data-step-edit]', step);
-            const summary = one('[data-step-summary]', step);
-            if (edit) edit.hidden = !done;
-            if (summary) {
-                summary.hidden = !done;
-                summary.textContent = summaryOf(step);
-            }
-        });
-        if (focus) one('h2', steps[index]).focus();
-    };
-    const isValid = (step) => all('input, textarea', step).every((field) => field.reportValidity());
-    const next = () => { if (isValid(steps[current])) showStep(Math.max(current + 1, reached)); };
-
-    checkoutForm.noValidate = true; // chaque étape est vérifiée séparément
-    steps.forEach((step, i) => {
-        one('[data-step-next]', step)?.addEventListener('click', next);
-        one('[data-step-edit]', step)?.addEventListener('click', () => showStep(i));
-    });
-    // La touche Entrée valide l'étape en cours, pas toute la réservation.
-    checkoutForm.addEventListener('submit', (event) => {
-        if (current === steps.length - 1) return;
-        event.preventDefault();
-        next();
-    });
-
-    all('[data-payment]', checkoutForm).forEach((radio) => radio.addEventListener('change', () => {
-        const card = radio.value === 'carte';
-        cardFields.hidden = !card;
-        cardFields.disabled = !card;
-        if (!card) all('input', cardFields).forEach((input) => { input.value = ''; });
-    }));
-    const masks = {
-        card: (digits) => digits.slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 '),
-        expiry: (digits) => digits.slice(0, 4).replace(/^(\d{2})(?=\d)/, '$1/'),
-    };
-    all('[data-mask]', checkoutForm).forEach((input) => input.addEventListener('input', () => {
-        if (input.selectionStart !== input.value.length) return; // ne pas déplacer le curseur en pleine correction
-        input.value = masks[input.dataset.mask](input.value.replace(/\D/g, ''));
-    }));
-
-    showStep(0, false);
-}
+// Un double clic n'envoie le formulaire qu'une fois.
+all('[data-checkout-form], [data-pay-form]').forEach((form) => {
+    const button = one('button', form);
+    form.addEventListener('submit', () => { button.disabled = true; });
+    // Retour arrière depuis la page de paiement.
+    window.addEventListener('pageshow', () => { button.disabled = false; });
+});
 
 /* ---------- Recherche et catégories ---------- */
 const search = one('[data-search]');
@@ -256,13 +210,18 @@ if (search) {
     const filter = () => {
         const place = normalize(search.elements.place.value);
         const guests = Number(guestsSelect.value);
-        const active = Boolean(place || category || guests > 1);
+        const active = Boolean(place || category || guests > 1 || (checkin.value && checkout.value));
+        const start = $(checkin).datepicker('getDate');
+        const end = $(checkout).datepicker('getDate');
+        const isFree = (card) => !start || !end
+            || !JSON.parse(card.dataset.unavailable).some(([from, to]) => from < isoDate(end) && isoDate(start) < to);
         results.hidden = !active;
         sections.hidden = active;
         let count = 0;
         cards.forEach((card) => {
             const visible = normalize(card.dataset.place).includes(place)
                 && Number(card.dataset.guests) >= guests
+                && isFree(card)
                 && (!category || card.dataset.categories.split(' ').includes(category));
             card.hidden = !visible;
             if (visible) count += 1;
@@ -286,6 +245,7 @@ if (search) {
     all('[data-reset]').forEach((button) => button.addEventListener('click', () => {
         search.elements.place.value = '';
         guestsSelect.value = '1';
+        [checkin, checkout].forEach((input) => $(input).datepicker('setDate', null));
         saveTrip();
         history.replaceState(null, '', location.pathname);
         selectCategory('');
@@ -300,24 +260,9 @@ if (search) {
     }
 }
 
-/* ---------- Messages (démo : rien n'est envoyé ni conservé) ---------- */
-all('[data-thread-button]').forEach((button) => button.addEventListener('click', () => {
-    all('[data-thread-button]').forEach((other) => other.setAttribute('aria-pressed', other === button));
-    all('[data-thread]').forEach((thread) => { thread.hidden = thread.dataset.thread !== button.dataset.threadButton; });
-}));
-all('[data-message-form]').forEach((form) => form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    const input = one('input', form);
-    const text = input.value.trim();
-    if (!text) return;
-    const bubble = document.createElement('p');
-    bubble.className = 'bubble bubble--mine';
-    bubble.textContent = text;
-    const list = one('[data-messages]', form.parentElement);
-    list.append(bubble);
-    list.scrollTop = list.scrollHeight;
-    input.value = '';
-}));
+/* ---------- Messages ---------- */
+const messages = one('[data-messages]');
+if (messages) messages.scrollTop = messages.scrollHeight;
 
 /* ---------- Divers ---------- */
 all('[data-demo-action]').forEach((button) => button.addEventListener('click', () => toast(button.dataset.demoAction)));
