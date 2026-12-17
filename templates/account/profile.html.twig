@@ -1,0 +1,44 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Profil | Cityscape{% endblock %}
+
+{% block body %}
+{% set user = account.user %}
+{% set trip_count = account.trips|length %}
+{% set posted = app.request.isMethod('POST') ? app.request.request.all : user %}
+<div class="account-page">
+    <h1>Profil</h1>
+    {% for message in app.flashes('success') %}<p class="form-success" role="status">{{ message }}</p>{% endfor %}
+
+    <div class="profile">
+        <aside>
+            <div class="profile__card">
+                <span class="avatar avatar--large" aria-hidden="true">{{ user.firstname|first|upper }}</span>
+                <h2>{{ user.firstname }}</h2>
+                <p>Voyageur</p>
+            </div>
+            <ul class="profile__links">
+                <li><a href="{{ path('app_trips') }}"><i class="las la-suitcase" aria-hidden="true"></i>Voyages<span>{{ trip_count }}</span></a></li>
+                <li><a href="{{ path('app_favorites') }}"><i class="las la-heart" aria-hidden="true"></i>Favoris</a></li>
+                <li><a href="{{ path('app_messages') }}"><i class="las la-comment" aria-hidden="true"></i>Messages</a></li>
+                <li><a href="{{ path('app_help') }}"><i class="las la-question-circle" aria-hidden="true"></i>Centre d’aide</a></li>
+                <li><form action="{{ path('app_logout') }}" method="post"><button type="submit"><i class="las la-sign-out-alt" aria-hidden="true"></i>Déconnexion</button></form></li>
+            </ul>
+        </aside>
+
+        <section class="auth">
+            <h2>Informations personnelles</h2>
+            {% if error is defined %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+            <form method="post">
+                <label for="firstname">Prénom</label>
+                <input type="text" id="firstname" name="firstname" value="{{ posted.firstname|default }}" class="common-input" autocomplete="given-name" maxlength="60" required>
+                <label for="lastname">Nom</label>
+                <input type="text" id="lastname" name="lastname" value="{{ posted.lastname|default }}" class="common-input" autocomplete="family-name" maxlength="60">
+                <label for="email">Adresse e-mail</label>
+                <input type="email" id="email" name="email" value="{{ posted.email|default }}" class="common-input" autocomplete="email" required>
+                <button type="submit" class="button-dark">Enregistrer</button>
+            </form>
+        </section>
+    </div>
+</div>
+{% endblock %}

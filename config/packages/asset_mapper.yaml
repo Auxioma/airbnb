@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../schema.json
+asset_mapper:
+    # The paths to make available to the asset mapper.
+    paths:
+        - assets/
+    # Le CSS du template référence des icônes et polices qu'il ne fournit pas.
+    missing_import_mode: warn
+    metadata_dir: '%kernel.project_dir%/var/assets'
+    minimum_release_age: 604800

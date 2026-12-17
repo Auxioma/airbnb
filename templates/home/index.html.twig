@@ -1,0 +1,92 @@
+{% extends 'base.html.twig' %}
+
+{% block body_class %}page-home{% endblock %}
+
+{% block body %}
+<section class="search-section page-width" id="recherche">
+    <h1 class="visually-hidden">Trouver un logement</h1>
+    <form class="search-bar" data-search role="search">
+        <div class="search-bar__field search-bar__field--place">
+            <label for="place">Destination</label>
+            <input type="text" id="place" name="place" placeholder="Ville ou pays" autocomplete="off" list="places">
+            <datalist id="places">
+                {% for country in countries %}<option value="{{ country }}"></option>{% endfor %}
+            </datalist>
+        </div>
+        <div class="search-bar__field">
+            <label for="checkin">Arrivée</label>
+            <input type="text" id="checkin" data-checkin placeholder="Quand ?" autocomplete="off" readonly>
+        </div>
+        <div class="search-bar__field">
+            <label for="checkout">Départ</label>
+            <input type="text" id="checkout" data-checkout placeholder="Quand ?" autocomplete="off" readonly>
+        </div>
+        <div class="search-bar__field">
+            <label for="guests">Voyageurs</label>
+            <select id="guests" name="guests" data-guests-select>
+                {% for n in 1..10 %}<option value="{{ n }}">{{ n }} voyageur{{ n > 1 ? 's' }}</option>{% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="search-bar__submit"><i class="las la-search" aria-hidden="true"></i><span>Rechercher</span></button>
+    </form>
+</section>
+
+<div class="category-bar">
+    <div class="page-width category-bar__inner" role="group" aria-label="Filtrer par catégorie">
+        <button type="button" class="category is-active" data-category="" aria-pressed="true"><i class="las la-globe-europe" aria-hidden="true"></i>Tout</button>
+        {% for key, category in categories %}
+            <button type="button" class="category" data-category="{{ key }}" aria-pressed="false"><i class="las {{ category.icon }}" aria-hidden="true"></i>{{ category.label }}</button>
+        {% endfor %}
+    </div>
+</div>
+
+{# Accueil par défaut : rangées titrées #}
+<div class="page-width home-sections" data-home-sections>
+    {% for section in sections %}
+        {% set cards %}{% for listing in section.listings %}{{ include('listing/_card.html.twig', {single: true}) }}{% endfor %}{% endset %}
+        {{ include('home/_row.html.twig', {title: section.title, cards: cards}) }}
+    {% endfor %}
+
+    {% set cards %}{% for item in experiences %}{{ include('pages/_activity_card.html.twig') }}{% endfor %}{% endset %}
+    {{ include('home/_row.html.twig', {title: 'Expériences avec des habitants', cards: cards, url: path('app_experiences')}) }}
+
+    {% set cards %}{% for item in services %}{{ include('pages/_activity_card.html.twig') }}{% endfor %}{% endset %}
+    {{ include('home/_row.html.twig', {title: 'Services pendant votre séjour', cards: cards, url: path('app_services')}) }}
+
+    <section class="host-banner">
+        <div>
+            <h2>Et si vous deveniez hôte ?</h2>
+            <p>Accueillez des voyageurs et gagnez un revenu avec votre logement.</p>
+            <a href="{{ path('app_host') }}" class="button-primary">Découvrir les étapes</a>
+        </div>
+        <img src="{{ asset('images/listings/appart.jpg') }}" alt="" width="960" height="912" loading="lazy">
+    </section>
+
+    <section class="destinations">
+        <h2>Idées pour votre prochaine escapade</h2>
+        <ul>
+            {% for listing in listings|sort((a, b) => a.city <=> b.city) %}
+                <li><a href="{{ path('app_home', {destination: listing.city}) }}"><strong>{{ listing.city }}</strong><span>{{ listing.country }}</span></a></li>
+            {% endfor %}
+        </ul>
+    </section>
+</div>
+
+{# Résultats : affichés par app.js dès qu'une recherche ou une catégorie est active #}
+<section class="page-width listings" aria-label="Résultats" data-results hidden>
+    <div class="results-head" data-results-head>
+        <h2 aria-live="polite" data-count></h2>
+        <button type="button" class="text-button" data-reset>Effacer les filtres</button>
+    </div>
+    <div class="listing-grid">
+        {% for listing in listings %}
+            {{ include('listing/_card.html.twig') }}
+        {% endfor %}
+    </div>
+    <div class="empty-state" data-empty hidden>
+        <h2>Aucun logement ne correspond</h2>
+        <p>Essayez une autre destination, moins de voyageurs ou une autre catégorie.</p>
+        <button type="button" class="button-outline" data-reset>Effacer les filtres</button>
+    </div>
+</section>
+{% endblock %}

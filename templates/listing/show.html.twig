@@ -1,0 +1,129 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ listing.title }}, {{ listing.city }} | Cityscape{% endblock %}
+{% block body_class %}page-listing{% endblock %}
+
+{% block body %}
+{# Contenu de démo, identique pour toutes les annonces #}
+{% set amenities = [
+    ['la-wifi', 'Wifi'],
+    ['la-utensils', 'Cuisine équipée'],
+    ['la-parking', 'Parking gratuit'],
+    ['la-snowflake', 'Climatisation'],
+    ['la-tv', 'Télévision'],
+    ['la-laptop', 'Espace de travail'],
+] %}
+{% if 'piscine' in listing.categories %}{% set amenities = [['la-swimming-pool', 'Piscine']]|merge(amenities) %}{% endif %}
+{% set reviews = [
+    {name: 'Camille', date: 'Novembre 2026', text: 'Le logement correspond exactement aux photos. Arrivée simple et quartier très calme.'},
+    {name: 'Thomas', date: 'Octobre 2026', text: 'Literie confortable et cuisine bien équipée. Nous avons regretté de ne rester que deux nuits.'},
+    {name: 'Inès', date: 'Septembre 2026', text: 'Hôte réactif, de bonnes adresses dans le livret d’accueil. Nous reviendrons.'},
+    {name: 'Marc', date: 'Août 2026', text: 'Très propre et lumineux. Prévoir une voiture pour profiter des environs.'},
+] %}
+
+<div class="page-width listing-page">
+    <div class="listing-page__heading">
+        <h1>{{ listing.title }}</h1>
+        <button type="button" class="text-button" data-favorite="{{ listing.id }}" aria-pressed="false"><i class="las la-heart" aria-hidden="true"></i> <span>Enregistrer</span></button>
+    </div>
+
+    <div class="gallery">
+        {% for photo in listing.photos %}
+            {% set src = asset('images/listings/' ~ photo ~ '.jpg') %}
+            <a href="{{ src }}" class="gallery-popup gallery__item" aria-label="Agrandir la photo {{ loop.index }}">
+                <img src="{{ src }}" alt="{{ listing.title }}, photo {{ loop.index }}" width="960" height="912">
+            </a>
+        {% endfor %}
+    </div>
+
+    <div class="listing-layout">
+        <div class="listing-content">
+            <section>
+                <h2>{{ listing.city }}, {{ listing.country }}</h2>
+                <p>{{ listing.guests }} voyageurs · {{ listing.bedrooms }} chambre{{ listing.bedrooms > 1 ? 's' }} · {{ listing.beds }} lit{{ listing.beds > 1 ? 's' }} · {{ listing.baths }} salle{{ listing.baths > 1 ? 's' }} de bain</p>
+                <p class="listing-rating"><i class="las la-star" aria-hidden="true"></i> {{ listing.rating|number_format(2, ',') }} · <a href="#avis">{{ listing.reviews }} avis</a></p>
+            </section>
+
+            <section class="host">
+                <img src="{{ asset('images/listings/hote.jpg') }}" alt="" width="56" height="56">
+                <div>
+                    <h3>Hôte : Léa</h3>
+                    <p>Hôte depuis 6 ans</p>
+                </div>
+            </section>
+
+            <section class="highlights">
+                <div>
+                    <i class="las la-key" aria-hidden="true"></i>
+                    <div><h3>Arrivée autonome</h3><p>Récupérez les clés dans la boîte sécurisée, à l’heure qui vous convient.</p></div>
+                </div>
+                <div>
+                    <i class="las la-calendar-check" aria-hidden="true"></i>
+                    <div><h3>Annulation gratuite pendant 48 heures</h3><p>Changez d’avis sans frais juste après la réservation.</p></div>
+                </div>
+            </section>
+
+            <section>
+                <h2>À propos de ce logement</h2>
+                <p>Un logement soigné à {{ listing.city }}, pensé pour {{ listing.guests }} personnes. La pièce de vie s’ouvre sur une cuisine complète, et les chambres donnent sur le côté calme. Linge de lit et serviettes sont fournis.</p>
+            </section>
+
+            <section>
+                <h2>Équipements</h2>
+                <ul class="amenities">
+                    {% for item in amenities %}<li><i class="las {{ item[0] }}" aria-hidden="true"></i>{{ item[1] }}</li>{% endfor %}
+                </ul>
+            </section>
+        </div>
+
+        <aside class="booking" id="reserver">
+            <form class="booking__card" action="{{ path('app_booking', {id: listing.id}) }}" method="get" data-booking data-price="{{ listing.price }}">
+                <p class="booking__price"><strong>{{ listing.price }} €</strong> par nuit</p>
+                <div class="booking__fields">
+                    <div>
+                        <label for="checkin">Arrivée</label>
+                        <input type="text" id="checkin" name="arrivee" data-checkin placeholder="Ajouter" autocomplete="off" readonly>
+                    </div>
+                    <div>
+                        <label for="checkout">Départ</label>
+                        <input type="text" id="checkout" name="depart" data-checkout placeholder="Ajouter" autocomplete="off" readonly>
+                    </div>
+                    <div class="booking__guests">
+                        <label for="guests">Voyageurs</label>
+                        <select id="guests" name="voyageurs" data-guests-select>
+                            {% for n in 1..listing.guests %}<option value="{{ n }}">{{ n }} voyageur{{ n > 1 ? 's' }}</option>{% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="button-primary">Réserver</button>
+                <p class="booking__hint" data-booking-hint>Ajoutez vos dates pour voir le total.</p>
+                <div class="booking__total" data-booking-total hidden>
+                    <p class="booking__notice">Aucun montant ne vous sera débité pour le moment.</p>
+                    <p><span data-booking-detail></span></p>
+                    <p><strong>Total</strong><strong data-booking-sum></strong></p>
+                </div>
+            </form>
+        </aside>
+    </div>
+
+    <section class="reviews" id="avis">
+        <h2><i class="las la-star" aria-hidden="true"></i> {{ listing.rating|number_format(2, ',') }} · {{ listing.reviews }} avis</h2>
+        <div class="reviews__grid">
+            {% for review in reviews %}
+                <article>
+                    <div class="reviews__author">
+                        <span aria-hidden="true">{{ review.name|first }}</span>
+                        <div><h3>{{ review.name }}</h3><p>{{ review.date }}</p></div>
+                    </div>
+                    <p>{{ review.text }}</p>
+                </article>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+
+<div class="mobile-booking">
+    <p><strong>{{ listing.price }} €</strong> par nuit</p>
+    <a href="#reserver" class="button-primary">Choisir les dates</a>
+</div>
+{% endblock %}

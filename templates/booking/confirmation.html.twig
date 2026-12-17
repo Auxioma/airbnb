@@ -1,0 +1,36 @@
+{% extends 'base.html.twig' %}
+{% import 'booking/_format.html.twig' as format %}
+
+{% block title %}Réservation confirmée | Cityscape{% endblock %}
+
+{% block body %}
+<div class="page-width confirmation">
+    <div>
+        <i class="las la-check-circle confirmation__icon" aria-hidden="true"></i>
+        <h1>Votre séjour à {{ listing.city }} est réservé</h1>
+        <p class="demo-note"><i class="las la-info-circle" aria-hidden="true"></i> Site de démonstration : aucun logement n’est réellement réservé et rien n’a été débité.</p>
+
+        <dl class="confirmation__details">
+            <div><dt>Arrivée</dt><dd>{{ format.date(checkin) }}<small>À partir de 16 h</small></dd></div>
+            <div><dt>Départ</dt><dd>{{ format.date(checkout) }}<small>Avant 11 h</small></dd></div>
+            <div><dt>Voyageurs</dt><dd>{{ guests }}</dd></div>
+            <div><dt>Total</dt><dd>{{ format.euros(total) }}</dd></div>
+        </dl>
+
+        <h2>Et maintenant ?</h2>
+        <ul class="confirmation__next">
+            <li><i class="las la-comments" aria-hidden="true"></i>Léa vous envoie ses conseils avant l’arrivée.</li>
+            <li><i class="las la-key" aria-hidden="true"></i>Le code de la boîte à clés arrive la veille du séjour.</li>
+            <li><i class="las la-calendar-check" aria-hidden="true"></i>L’annulation reste gratuite pendant 48 heures.</li>
+        </ul>
+        <div class="confirmation__actions">
+            <a href="{{ path('app_trips') }}" class="button-primary">Voir mes voyages</a>
+            <a href="{{ path('app_home') }}" class="button-outline">Retour à l’accueil</a>
+        </div>
+    </div>
+    <figure>
+        <img src="{{ asset('images/listings/' ~ listing.photos|first ~ '.jpg') }}" alt="" width="960" height="912">
+        <figcaption><strong>{{ listing.title }}</strong><br>{{ listing.city }}, {{ listing.country }}</figcaption>
+    </figure>
+</div>
+{% endblock %}

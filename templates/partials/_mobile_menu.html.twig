@@ -1,0 +1,21 @@
+<div class="mobile-menu d-lg-none d-block">
+    <button type="button" class="close-button" aria-label="Fermer le menu"><i class="las la-times"></i></button>
+    <div class="mobile-menu__inner">
+        {{ include('partials/_logo.html.twig') }}
+        <nav class="mobile-links" aria-label="Menu mobile">
+            {{ include('partials/_nav_links.html.twig') }}
+            <a href="{{ path('app_favorites') }}"><i class="las la-heart" aria-hidden="true"></i>Favoris</a>
+            <a href="{{ path('app_host') }}"><i class="las la-key" aria-hidden="true"></i>Devenir hôte</a>
+            <a href="{{ path('app_help') }}"><i class="las la-question-circle" aria-hidden="true"></i>Centre d’aide</a>
+            {% if account.user %}
+                <a href="{{ path('app_trips') }}"><i class="las la-suitcase" aria-hidden="true"></i>Voyages</a>
+                <a href="{{ path('app_messages') }}"><i class="las la-comment" aria-hidden="true"></i>Messages</a>
+                <a href="{{ path('app_profile') }}"><i class="las la-user" aria-hidden="true"></i>Profil</a>
+                <form action="{{ path('app_logout') }}" method="post"><button type="submit"><i class="las la-sign-out-alt" aria-hidden="true"></i>Déconnexion</button></form>
+            {% else %}
+                <a href="{{ path('app_login') }}"><i class="las la-user-circle" aria-hidden="true"></i>Connexion</a>
+                <a href="{{ path('app_register') }}"><i class="las la-user-plus" aria-hidden="true"></i>Inscription</a>
+            {% endif %}
+        </nav>
+    </div>
+</div>

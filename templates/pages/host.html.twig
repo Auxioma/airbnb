@@ -1,0 +1,21 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Devenir hôte | Cityscape{% endblock %}
+
+{% block body %}
+<section class="page-width host-page">
+    <div class="host-page__intro">
+        <div>
+            <h1>Votre logement peut accueillir des voyageurs</h1>
+            <p>Créez votre annonce, fixez vos prix et choisissez vos disponibilités.</p>
+            <a href="{{ path('app_register') }}" class="button-primary">Créer mon compte hôte</a>
+        </div>
+        <img src="{{ asset('images/listings/salon.jpg') }}" alt="Salon lumineux avec fauteuils et cheminée" width="960" height="912">
+    </div>
+    <ol class="host-steps">
+        <li><h2>Décrivez votre logement</h2><p>Indiquez l’adresse, le nombre de voyageurs et les équipements.</p></li>
+        <li><h2>Ajoutez vos photos</h2><p>Cinq photos suffisent pour commencer. Privilégiez la lumière du jour.</p></li>
+        <li><h2>Publiez</h2><p>Choisissez un prix par nuit et ouvrez votre calendrier.</p></li>
+    </ol>
+</section>
+{% endblock %}

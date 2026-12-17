@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Cityscape : logements et séjours{% endblock %}</title>
+    <link rel="icon" href="{{ asset('images/logo/favicon.png') }}">
+
+    {% block stylesheets %}
+        <link rel="stylesheet" href="{{ asset('css/bootstrap.min.css') }}">
+        <link rel="stylesheet" href="{{ asset('css/fontawesome-all.min.css') }}">
+        <link rel="stylesheet" href="{{ asset('css/line-awesome.min.css') }}">
+        <link rel="stylesheet" href="{{ asset('css/magnific-popup.css.css') }}">
+        <link rel="stylesheet" href="{{ asset('css/slick.css') }}">
+        <link rel="stylesheet" href="{{ asset('css/jquery-ui.css') }}">
+        <link rel="stylesheet" href="{{ asset('css/main.css') }}">
+    {% endblock %}
+
+    {% block javascripts %}
+        {# Scripts du template : "defer" garde l'ordre, app.js (module) passe en dernier. #}
+        <script src="{{ asset('js/jquery-3.7.1.min.js') }}" defer></script>
+        <script src="{{ asset('js/boostrap.bundle.min.js') }}" defer></script>
+        <script src="{{ asset('js/magnific-popup.min.js') }}" defer></script>
+        <script src="{{ asset('js/slick.min.js') }}" defer></script>
+        <script src="{{ asset('js/counterup.min.js') }}" defer></script>
+        <script src="{{ asset('js/jquery.marquee.min.js') }}" defer></script>
+        <script src="{{ asset('js/image-uploader.min.js') }}" defer></script>
+        <script src="{{ asset('js/jquery-ui.min.js') }}" defer></script>
+        <script src="{{ asset('js/main.js') }}" defer></script>
+        {% block importmap %}{{ importmap('app') }}{% endblock %}
+    {% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}{{ account.user ? ' is-logged-in' }}">
+    <a class="skip-link" href="#contenu">Aller au contenu</a>
+    <div class="side-overlay"></div>
+
+    {# Requis par main.js (retour en haut de page) #}
+    <div class="progress-wrap" aria-hidden="true">
+        <svg class="progress-circle svg-content" width="100%" height="100%" viewBox="-1 -1 102 102">
+            <path d="M50,1 a49,49 0 0,1 0,98 a49,49 0 0,1 0,-98"/>
+        </svg>
+    </div>
+
+    {% block header %}
+        {{ include('partials/_mobile_menu.html.twig') }}
+        {{ include('partials/_header.html.twig') }}
+    {% endblock %}
+
+    <main id="contenu">
+        {% block body %}{% endblock %}
+    </main>
+
+    {{ include('partials/_footer.html.twig') }}
+
+    {# Comme sur Airbnb, pas d'onglets pendant la réservation #}
+    {% if account.user and app.request.attributes.get('_route') not in ['app_listing_show', 'app_booking'] %}
+        {{ include('partials/_tab_bar.html.twig') }}
+    {% endif %}
+
+    <div class="toast-message" role="status" aria-live="polite" data-toast></div>
+</body>
+</html>

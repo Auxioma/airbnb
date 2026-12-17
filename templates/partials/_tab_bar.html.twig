@@ -1,0 +1,13 @@
+{# Barre d'onglets mobile, une fois connecté #}
+{% set route = app.request.attributes.get('_route') %}
+<nav class="tab-bar" aria-label="Navigation du compte">
+    {% for tab in [
+        {route: 'app_home', label: 'Explorer', icon: 'la-search'},
+        {route: 'app_favorites', label: 'Favoris', icon: 'la-heart'},
+        {route: 'app_trips', label: 'Voyages', icon: 'la-suitcase'},
+        {route: 'app_messages', label: 'Messages', icon: 'la-comment'},
+        {route: 'app_profile', label: 'Profil', icon: 'la-user'},
+    ] %}
+        <a href="{{ path(tab.route) }}"{% if route == tab.route %} aria-current="page"{% endif %}><i class="las {{ tab.icon }}" aria-hidden="true"></i>{{ tab.label }}</a>
+    {% endfor %}
+</nav>

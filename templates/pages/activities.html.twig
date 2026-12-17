@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ title }} | Cityscape{% endblock %}
+
+{% block body %}
+<section class="page-width listings">
+    <div class="page-intro">
+        <h1>{{ title }}</h1>
+        <p>{{ intro }}</p>
+    </div>
+    <div class="listing-grid">
+        {% for item in items %}
+            {{ include('pages/_activity_card.html.twig') }}
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}
