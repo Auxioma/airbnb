@@ -11,27 +11,6 @@
 
 <div class="account-page account-page--wide">
     <h1>Messages</h1>
-    <div class="inbox" data-inbox>
-        <div class="inbox__list" role="group" aria-label="Conversations">
-            {% for thread in threads %}
-                <button type="button" data-thread-button="{{ loop.index }}" aria-pressed="{{ loop.first ? 'true' : 'false' }}">
-                    {% if thread.photo %}<img src="{{ asset('images/listings/' ~ thread.photo ~ '.jpg') }}" alt="" width="48" height="48">{% else %}<span class="avatar avatar--brand" aria-hidden="true"><i class="las la-igloo"></i></span>{% endif %}
-                    <span><strong>{{ thread.name }}</strong><small>{{ thread.subject }}</small></span>
-                </button>
-            {% endfor %}
-        </div>
-        {% for thread in threads %}
-            <section class="inbox__thread" data-thread="{{ loop.index }}" aria-label="Conversation : {{ thread.subject }}"{% if not loop.first %} hidden{% endif %}>
-                <header><h2>{{ thread.name }}</h2><p>{{ thread.subject }}</p></header>
-                <div class="inbox__messages" data-messages aria-live="polite"><p class="bubble">{{ thread.text }}</p></div>
-                {% if thread.photo %}
-                    <form data-message-form>
-                        <input type="text" class="common-input" placeholder="Écrire un message" aria-label="Votre message" maxlength="500" required>
-                        <button type="submit" aria-label="Envoyer"><i class="las la-arrow-up" aria-hidden="true"></i></button>
-                    </form>
-                {% endif %}
-            </section>
-        {% endfor %}
-    </div>
+    {{ include('account/_inbox.html.twig') }}
 </div>
 {% endblock %}

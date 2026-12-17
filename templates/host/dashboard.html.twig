@@ -1,0 +1,55 @@
+{% extends 'host/base.html.twig' %}
+{% import 'booking/_format.html.twig' as format %}
+
+{% block page_title %}Aujourd’hui{% endblock %}
+
+{% block host_body %}
+{% set pending = reservations|filter(r => r.state == 'pending') %}
+{% set today = reservations|filter(r => r.state in ['arriving', 'current', 'leaving']) %}
+{% set upcoming = reservations|filter(r => r.state == 'upcoming') %}
+
+<h1>Bonjour {{ account.user.firstname }}</h1>
+
+<dl class="stats">
+    <div><dt>Revenus ce mois-ci</dt><dd>{{ format.euros(earnings.current) }}</dd></div>
+    <div><dt>Revenus à venir</dt><dd>{{ format.euros(earnings.upcoming) }}</dd></div>
+    <div><dt>Réservations à venir</dt><dd>{{ upcoming|length }}</dd></div>
+</dl>
+
+<section class="host-section">
+    <h2>Demandes à traiter</h2>
+    {% for reservation in pending %}
+        <article class="request">
+            <img src="{{ asset('images/listings/' ~ reservation.listing.photo ~ '.jpg') }}" alt="" width="960" height="912">
+            <div>
+                <h3>{{ reservation.guest }}, {{ reservation.guests }} voyageurs</h3>
+                <p>{{ reservation.listing.title }}</p>
+                <p>{{ format.short(reservation.checkin) }} – {{ format.short(reservation.checkout) }} · <strong>{{ format.euros(reservation.total) }}</strong></p>
+            </div>
+            {{ include('host/_decision.html.twig') }}
+        </article>
+    {% else %}
+        <p class="host-empty">Aucune demande en attente.</p>
+    {% endfor %}
+</section>
+
+{% for group in [{title: 'Vos voyageurs aujourd’hui', items: today, empty: 'Personne ne séjourne chez vous aujourd’hui.'}, {title: 'Prochaines arrivées', items: upcoming, empty: 'Aucune arrivée prévue.'}] %}
+<section class="host-section">
+    <h2>{{ group.title }}</h2>
+    {% if group.items %}
+    <div class="guest-grid">
+        {% for reservation in group.items %}
+            <article class="guest-card">
+                {{ include('host/_status.html.twig', {state: reservation.state}) }}
+                <div class="guest-card__who">
+                    <span class="avatar avatar--medium" aria-hidden="true">{{ reservation.guest|first }}</span>
+                    <div><h3>{{ reservation.guest }}</h3><p>{{ format.short(reservation.checkin) }} – {{ format.short(reservation.checkout) }}</p></div>
+                </div>
+                <p>{{ reservation.listing.title }}, {{ reservation.listing.city }}</p>
+            </article>
+        {% endfor %}
+    </div>
+    {% else %}<p class="host-empty">{{ group.empty }}</p>{% endif %}
+</section>
+{% endfor %}
+{% endblock %}

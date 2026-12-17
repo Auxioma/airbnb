@@ -1,0 +1,20 @@
+{% extends 'host/base.html.twig' %}
+{% import 'booking/_format.html.twig' as format %}
+
+{% block page_title %}Messages{% endblock %}
+
+{% block host_body %}
+{% set texts = {
+    pending: 'Bonjour, votre logement est-il toujours disponible à ces dates ?',
+    arriving: 'Bonjour, nous arrivons vers 18 h. Où se trouve la boîte à clés ?',
+    current: 'Tout est parfait, merci. Y a-t-il un marché dans le quartier ?',
+    leaving: 'Merci pour l’accueil, nous partons avant 11 h.',
+    upcoming: 'Bonjour, hâte de découvrir votre logement.',
+} %}
+{% set threads = [] %}
+{% for r in reservations|filter(r => texts[r.state] is defined) %}
+    {% set threads = threads|merge([{name: r.guest, initial: r.guest|first, photo: null, subject: r.listing.city ~ ', ' ~ format.short(r.checkin) ~ ' – ' ~ format.short(r.checkout), text: texts[r.state]}]) %}
+{% endfor %}
+<h1>Messages</h1>
+{{ include('account/_inbox.html.twig') }}
+{% endblock %}

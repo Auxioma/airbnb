@@ -1,0 +1,4 @@
+<div class="decision">
+    <form action="{{ path('app_host_decide', {id: reservation.id, decision: 'refuser'}) }}" method="post"><button type="submit" class="button-small" aria-label="Refuser la demande de {{ reservation.guest }}">Refuser</button></form>
+    <form action="{{ path('app_host_decide', {id: reservation.id, decision: 'accepter'}) }}" method="post"><button type="submit" class="button-small button-small--dark" aria-label="Accepter la demande de {{ reservation.guest }}">Accepter</button></form>
+</div>

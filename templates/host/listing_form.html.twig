@@ -1,0 +1,63 @@
+{% extends 'host/base.html.twig' %}
+
+{% block page_title %}{{ id ? 'Modifier l’annonce' : 'Créer une annonce' }}{% endblock %}
+
+{% macro field(name, label, value, error, attributes) %}
+    <div>
+        <label for="{{ name }}">{{ label }}</label>
+        <input id="{{ name }}" name="{{ name }}" value="{{ value }}" class="common-input" {{ attributes|raw }}{% if error %} aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %} required>
+        {% if error %}<p class="field-error" id="{{ name }}-error">{{ error }}</p>{% endif %}
+    </div>
+{% endmacro %}
+
+{% block host_body %}
+<form method="post" class="listing-form">
+    <h1>{{ id ? 'Modifier l’annonce' : 'Créer une annonce' }}</h1>
+    {% if errors %}<p class="form-error" role="alert">Vérifiez les champs signalés.</p>{% endif %}
+
+    <fieldset>
+        <legend>Présentation</legend>
+        {{ _self.field('title', 'Titre', listing.title, errors.title|default, 'type="text" maxlength="80"') }}
+        <div>
+            <label for="description">Description (facultatif)</label>
+            <textarea id="description" name="description" class="common-input" rows="4" maxlength="1000">{{ listing.description }}</textarea>
+        </div>
+    </fieldset>
+
+    <fieldset class="is-two">
+        <legend>Adresse</legend>
+        {{ _self.field('city', 'Ville', listing.city, errors.city|default, 'type="text" maxlength="60"') }}
+        {{ _self.field('country', 'Pays', listing.country, errors.country|default, 'type="text" maxlength="60"') }}
+    </fieldset>
+
+    <fieldset class="is-four">
+        <legend>Capacité</legend>
+        {{ _self.field('guests', 'Voyageurs', listing.guests, errors.guests|default, 'type="number" min="1" max="16"') }}
+        {{ _self.field('bedrooms', 'Chambres', listing.bedrooms, errors.bedrooms|default, 'type="number" min="0" max="20"') }}
+        {{ _self.field('beds', 'Lits', listing.beds, errors.beds|default, 'type="number" min="1" max="30"') }}
+        {{ _self.field('baths', 'Salles de bain', listing.baths, errors.baths|default, 'type="number" min="1" max="20"') }}
+    </fieldset>
+
+    <fieldset class="is-two">
+        <legend>Prix</legend>
+        {{ _self.field('price', 'Prix par nuit (€)', listing.price, errors.price|default, 'type="number" min="10" max="10000"') }}
+    </fieldset>
+
+    <fieldset>
+        <legend>Photo principale</legend>
+        <div class="photo-picker">
+            {% for photo in photos %}
+                <label>
+                    <input type="radio" name="photo" value="{{ photo }}"{% if photo == listing.photo %} checked{% endif %}>
+                    <img src="{{ asset('images/listings/' ~ photo ~ '.jpg') }}" alt="{{ photo|replace({'-': ' '})|capitalize }}" width="960" height="912" loading="lazy">
+                </label>
+            {% endfor %}
+        </div>
+    </fieldset>
+
+    <div class="listing-form__actions">
+        <a href="{{ path('app_host_listings') }}" class="button-outline">Annuler</a>
+        <button type="submit" class="button-primary">{{ id ? 'Enregistrer' : 'Publier l’annonce' }}</button>
+    </div>
+</form>
+{% endblock %}

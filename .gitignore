@@ -19,3 +19,6 @@
 ###> cachier des charge ###
 *.md
 ###< cahier des charges ###
+###> administration ###
+/assets/admin/tailwind/node_modules/
+###< administration ###

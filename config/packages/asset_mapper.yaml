@@ -3,6 +3,9 @@ asset_mapper:
     # The paths to make available to the asset mapper.
     paths:
         - assets/
+    # Sources Tailwind de l'administration : seul css/style.css est publié.
+    excluded_patterns:
+        - '**/assets/admin/tailwind/**'
     # Le CSS du template référence des icônes et polices qu'il ne fournit pas.
     missing_import_mode: warn
     metadata_dir: '%kernel.project_dir%/var/assets'

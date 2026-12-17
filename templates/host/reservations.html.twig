@@ -1,0 +1,25 @@
+{% extends 'host/base.html.twig' %}
+{% import 'booking/_format.html.twig' as format %}
+
+{% block page_title %}Réservations{% endblock %}
+
+{% block host_body %}
+<h1>Réservations</h1>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Tableau des réservations">
+    <table class="host-table">
+        <thead><tr><th scope="col">Voyageur</th><th scope="col">Logement</th><th scope="col">Dates</th><th scope="col">Statut</th><th scope="col" class="is-number">Total</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+        <tbody>
+        {% for reservation in reservations|reverse %}
+            <tr>
+                <td><strong>{{ reservation.guest }}</strong><small>{{ reservation.guests }} voyageur{{ reservation.guests > 1 ? 's' }}</small></td>
+                <td>{{ reservation.listing.title }}<small>{{ reservation.listing.city }}</small></td>
+                <td class="is-nowrap">{{ format.short(reservation.checkin) }} – {{ format.short(reservation.checkout) }}</td>
+                <td>{{ include('host/_status.html.twig', {state: reservation.state}) }}</td>
+                <td class="is-number">{{ format.euros(reservation.total) }}</td>
+                <td>{% if reservation.state == 'pending' %}{{ include('host/_decision.html.twig') }}{% endif %}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

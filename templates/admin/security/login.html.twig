@@ -1,0 +1,36 @@
+{% extends 'admin/components/layout/auth.html.twig' %}
+
+{% block title %}Connexion à l’administration | Cityscape{% endblock %}
+
+{% block content %}
+<div class="absolute inset-0">
+    <img src="{{ asset('admin/images/auth/bg-gradient.png') }}" alt="" class="h-full w-full object-cover">
+</div>
+<div class="relative flex min-h-screen items-center justify-center bg-admin-map bg-cover bg-center bg-no-repeat px-6 py-10 dark:bg-[#060818] sm:px-16">
+    <div class="relative w-full max-w-[870px] rounded-md bg-white/60 px-6 py-20 backdrop-blur-lg dark:bg-black/50">
+        <div class="mx-auto w-full max-w-[440px]">
+            <h1 class="text-3xl font-extrabold uppercase !leading-snug text-primary md:text-4xl">Administration</h1>
+            <p class="mb-10 text-base font-bold leading-normal text-white-dark">Connectez-vous pour continuer.</p>
+
+            {% if error %}
+                <p class="mb-5 rounded bg-danger-light p-3.5 text-danger dark:bg-danger-dark-light" role="alert">
+                    {{ error.messageKey starts with 'Too many' ? 'Trop de tentatives. Réessayez dans quelques minutes.' : 'Identifiant ou mot de passe incorrect.' }}
+                </p>
+            {% endif %}
+
+            <form method="post" class="space-y-5 dark:text-white">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+                <div>
+                    <label for="username">Identifiant</label>
+                    <input type="text" id="username" name="_username" value="{{ last_username }}" class="form-input" autocomplete="username" required autofocus>
+                </div>
+                <div>
+                    <label for="password">Mot de passe</label>
+                    <input type="password" id="password" name="_password" class="form-input" autocomplete="current-password" required>
+                </div>
+                <button type="submit" class="btn btn-gradient !mt-6 w-full border-0 uppercase shadow-[0_10px_20px_-10px_rgba(67,97,238,0.44)]">Se connecter</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

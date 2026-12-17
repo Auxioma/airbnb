@@ -1,0 +1,53 @@
+{% extends 'host/base.html.twig' %}
+{% import 'booking/_format.html.twig' as format %}
+
+{% block page_title %}Revenus{% endblock %}
+
+{% block host_body %}
+{# Échelle : multiple de 2 000 € au-dessus du meilleur mois #}
+{% set best = max(earnings.months|map(m => m.amount)) %}
+{% set top = (best / 2000)|round(0, 'ceil') * 2000 %}
+<h1>Revenus</h1>
+
+<dl class="stats">
+    <div><dt>Ce mois-ci</dt><dd>{{ format.euros(earnings.current) }}</dd></div>
+    <div><dt>À venir</dt><dd>{{ format.euros(earnings.upcoming) }}</dd></div>
+    <div><dt>12 derniers mois</dt><dd>{{ format.euros(earnings.year) }}</dd></div>
+</dl>
+
+<section class="host-section">
+    <h2 id="chart-title">Revenus par mois</h2>
+    <div class="chart" role="group" aria-labelledby="chart-title">
+        <div class="chart__grid" aria-hidden="true">
+            {% for step in range(top, 0, -2000) %}<span style="bottom: {{ step / top * 100 }}%">{{ format.euros(step) }}</span>{% endfor %}
+        </div>
+        <div class="chart__bars">
+            {% for item in earnings.months %}
+                <div class="chart__bar" tabindex="0" role="img" aria-label="{{ format.month(item.date) }} : {{ format.euros(item.amount) }}">
+                    <span class="chart__fill" style="height: {{ item.amount / top * 100 }}%">
+                        {% if item.amount == best or loop.last %}<b>{{ format.euros(item.amount) }}</b>{% endif %}
+                    </span>
+                    <span class="chart__tip"><strong>{{ format.euros(item.amount) }}</strong>{{ format.month(item.date) }}{{ loop.last ? ' (en cours)' }}</span>
+                </div>
+            {% endfor %}
+        </div>
+        <div class="chart__labels" aria-hidden="true">
+            {% for item in earnings.months %}<span>{{ ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'][item.date|date('n') - 1] }}</span>{% endfor %}
+        </div>
+    </div>
+    <details class="chart-table">
+        <summary>Voir les chiffres</summary>
+        <table class="host-table">
+            <thead><tr><th scope="col">Mois</th><th scope="col" class="is-number">Revenus</th></tr></thead>
+            <tbody>{% for item in earnings.months|reverse %}<tr><td>{{ format.month(item.date) }}</td><td class="is-number">{{ format.euros(item.amount) }}</td></tr>{% endfor %}</tbody>
+        </table>
+    </details>
+</section>
+
+<section class="host-section">
+    <h2>Versements à venir</h2>
+    {% for reservation in reservations|filter(r => r.state == 'upcoming') %}
+        <div class="payout"><div><strong>{{ reservation.guest }}, {{ reservation.listing.city }}</strong><p>Versé à l’arrivée, le {{ format.date(reservation.checkin) }}</p></div><strong>{{ format.euros(reservation.total) }}</strong></div>
+    {% else %}<p class="host-empty">Aucun versement prévu.</p>{% endfor %}
+</section>
+{% endblock %}

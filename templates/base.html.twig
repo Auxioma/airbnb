@@ -52,10 +52,12 @@
 
     {{ include('partials/_footer.html.twig') }}
 
+    {% block tab_bar %}
     {# Comme sur Airbnb, pas d'onglets pendant la réservation #}
     {% if account.user and app.request.attributes.get('_route') not in ['app_listing_show', 'app_booking'] %}
         {{ include('partials/_tab_bar.html.twig') }}
     {% endif %}
+    {% endblock %}
 
     <div class="toast-message" role="status" aria-live="polite" data-toast></div>
 </body>

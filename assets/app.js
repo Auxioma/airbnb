@@ -320,3 +320,10 @@ all('[data-toggle-password]').forEach((button) => button.addEventListener('click
     input.type = show ? 'text' : 'password';
     button.textContent = show ? 'Masquer' : 'Afficher';
 }));
+
+// Espace hôte sur mobile : amène l'onglet actif dans la zone visible du menu défilant.
+const activeHostTab = one('.host-nav [aria-current]');
+if (activeHostTab) {
+    const nav = activeHostTab.parentElement;
+    nav.scrollLeft = activeHostTab.offsetLeft - nav.offsetLeft - (nav.clientWidth - activeHostTab.clientWidth) / 2;
+}
