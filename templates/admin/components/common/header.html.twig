@@ -80,7 +80,7 @@
                         <div class="relative">
                             <input type="text"
                                 class="form-input ltr:pl-9 rtl:pr-9 ltr:sm:pr-4 rtl:sm:pl-4 ltr:pr-9 rtl:pl-9 peer sm:bg-transparent bg-gray-100 placeholder:tracking-widest"
-                                placeholder="Search..." />
+                                placeholder="Rechercher…" />
                             <button type="button"
                                 class="absolute w-9 h-9 inset-0 ltr:right-auto rtl:left-auto appearance-none peer-focus:text-primary">
                                 <svg class="mx-auto" width="16" height="16" viewBox="0 0 24 24"
@@ -166,29 +166,6 @@
                     </a>
                 </div>
 
-                <div class="dropdown shrink-0" x-data="dropdown" @click.outside="open = false">
-                    <a href="javascript:;"
-                        class="block p-2 rounded-full bg-white-light/40 dark:bg-dark/40 hover:text-primary hover:bg-white-light/90 dark:hover:bg-dark/60"
-                        @click="toggle">
-                        <img :src="`${adminImage(`flags/${$store.app.locale.toUpperCase()}.svg`)}`" alt="image"
-                            class="w-5 h-5 object-cover rounded-full" />
-                    </a>
-                    <ul x-cloak x-show="open" x-transition x-transition.duration.300ms
-                        class="ltr:-right-14 sm:ltr:-right-2 rtl:-left-14 sm:rtl:-left-2 top-11 !px-2 text-dark dark:text-white-dark grid grid-cols-2 gap-y-2 font-semibold dark:text-white-light/90 w-[280px]">
-                        <template x-for="item in languages">
-                            <li>
-                                <a href="javascript:;" class="hover:text-primary"
-                                    @click="$store.app.toggleLocale(item.value),toggle()"
-                                    :class="{ 'bg-primary/10 text-primary': $store.app.locale == item.value }">
-                                    <img class="w-5 h-5 object-cover rounded-full"
-                                        :src="`${adminImage(`flags/${item.value.toUpperCase()}.svg`)}`" alt="image" />
-                                    <span class="ltr:ml-3 rtl:mr-3" x-text="item.key"></span>
-                                </a>
-                            </li>
-                        </template>
-                    </ul>
-                </div>
-
                 <div class="dropdown" x-data="dropdown" @click.outside="open = false">
                     <a href="javascript:;"
                         class="block p-2 rounded-full bg-white-light/40 dark:bg-dark/40 hover:text-primary hover:bg-white-light/90 dark:hover:bg-dark/60"
@@ -243,7 +220,7 @@
                             <li class="border-t border-white-light text-center dark:border-white/10 mt-5 ">
                                 <div class="flex items-center px-4 py-4 text-primary font-semibold group dark:text-gray-400  justify-center cursor-pointer"
                                     @click="toggle">
-                                    <span class="group-hover:underline ltr:mr-1 rtl:ml-1">VIEW ALL ACTIVITIES</span>
+                                    <span class="group-hover:underline ltr:mr-1 rtl:ml-1">VOIR TOUTE L’ACTIVITÉ</span>
                                     <svg class="w-4 h-4 group-hover:translate-x-1 transition duration-300 ltr:ml-1 rtl:mr-1"
                                         viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                         <path d="M4 12H20M20 12L14 6M20 12L14 18" stroke="currentColor"
@@ -269,7 +246,7 @@
                                                 fill="currentColor" />
                                         </svg>
                                     </div>
-                                    No data available.
+                                    Aucune donnée.
                                 </div>
                             </li>
                         </template>
@@ -343,8 +320,7 @@
                         <template x-if="notifications.length">
                             <li>
                                 <div class="p-4">
-                                    <button class="btn btn-primary block w-full btn-small" @click="toggle">Read All
-                                        Notifications</button>
+                                    <button class="btn btn-primary block w-full btn-small" @click="toggle">Lire toutes les notifications</button>
                                 </div>
                             </li>
                         </template>
@@ -365,7 +341,7 @@
                                                 fill="currentColor" />
                                         </svg>
                                     </div>
-                                    No data available.
+                                    Aucune donnée.
                                 </div>
                             </li>
                         </template>
@@ -404,7 +380,7 @@
                                         d="M20 17.5C20 19.9853 20 22 12 22C4 22 4 19.9853 4 17.5C4 15.0147 7.58172 13 12 13C16.4183 13 20 15.0147 20 17.5Z"
                                         stroke="currentColor" stroke-width="1.5" />
                                 </svg>
-                                Profile</a>
+                                Profil</a>
                         </li>
                         <li>
                             <a href="{{ path('app_admin_apps_mailbox') }}" class="dark:hover:text-white" @click="toggle">
@@ -417,7 +393,7 @@
                                         d="M6 8L8.1589 9.79908C9.99553 11.3296 10.9139 12.0949 12 12.0949C13.0861 12.0949 14.0045 11.3296 15.8411 9.79908L18 8"
                                         stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
                                 </svg>
-                                Inbox</a>
+                                Boîte de réception</a>
                         </li>
                         <li>
                             <a href="{{ path('app_admin_auth_boxed_lockscreen') }}" class="dark:hover:text-white" @click="toggle">
@@ -441,7 +417,7 @@
                                             fill="currentColor" />
                                     </g>
                                 </svg>
-                                Lock Screen</a>
+                                Verrouiller l’écran</a>
                         </li>
                         <li class="border-t border-white-light dark:border-white-light/10">
                             <form method="post" action="{{ path('_logout_admin') }}">
@@ -455,7 +431,7 @@
                                     <path d="M12 15L12 2M12 2L15 5.5M12 2L9 5.5" stroke="currentColor"
                                         stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
                                 </svg>
-                                Sign Out
+                                Déconnexion
 </button>
 </form>
                         </li>
@@ -479,7 +455,7 @@
                                 d="M9 17.25C8.58579 17.25 8.25 17.5858 8.25 18C8.25 18.4142 8.58579 18.75 9 18.75H15C15.4142 18.75 15.75 18.4142 15.75 18C15.75 17.5858 15.4142 17.25 15 17.25H9Z"
                                 fill="currentColor" />
                         </svg>
-                        <span class="px-1">Dashboard</span>
+                        <span class="px-1">Tableau de bord</span>
                     </div>
                     <div class="right_arrow">
                         <svg class="w-4 h-4 rotate-90" width="16" height="16" viewBox="0 0 24 24"
@@ -491,16 +467,16 @@
                 </a>
                 <ul class="sub-menu">
                     <li>
-                        <a href="{{ path('app_admin_dashboard') }}">Sales</a>
+                        <a href="{{ path('app_admin_dashboard') }}">Ventes</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_analytics') }}">Analytics</a>
+                        <a href="{{ path('app_admin_analytics') }}">Statistiques</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_finance') }}">Finance</a>
+                        <a href="{{ path('app_admin_finance') }}">Finances</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_crypto') }}">Crypto</a>
+                        <a href="{{ path('app_admin_crypto') }}">Cryptomonnaies</a>
                     </li>
                 </ul>
             </li>
@@ -536,7 +512,7 @@
                                 d="M13.3515 18.6485C13 18.2971 13 17.7314 13 16.6V15.4C13 14.2686 13 13.7029 13.3515 13.3515C13.7029 13 14.2686 13 15.4 13H16.6C17.7314 13 18.2971 13 18.6485 13.3515C19 13.7029 19 14.2686 19 15.4C19 17.097 19 17.9456 18.4728 18.4728C17.9456 19 17.0971 19 15.4 19C14.2687 19 13.7029 19 13.3515 18.6485Z"
                                 fill="currentColor" />
                         </svg>
-                        <span class="px-1">Apps</span>
+                        <span class="px-1">Applications</span>
                     </div>
                     <div class="right_arrow">
                         <svg class="w-4 h-4 rotate-90" width="16" height="16" viewBox="0 0 24 24"
@@ -548,25 +524,25 @@
                 </a>
                 <ul class="sub-menu">
                     <li>
-                        <a href="{{ path('app_admin_apps_chat') }}">Chat</a>
+                        <a href="{{ path('app_admin_apps_chat') }}">Discussion</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_apps_mailbox') }}">Mailbox</a>
+                        <a href="{{ path('app_admin_apps_mailbox') }}">Messagerie</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_apps_todo_list') }}">Todo List</a>
+                        <a href="{{ path('app_admin_apps_todo_list') }}">Tâches</a>
                     </li>
                     <li>
                         <a href="{{ path('app_admin_apps_notes') }}">Notes</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_apps_scrumboard') }}">Scrumboard</a>
+                        <a href="{{ path('app_admin_apps_scrumboard') }}">Tableau de tâches</a>
                     </li>
                     <li>
                         <a href="{{ path('app_admin_apps_contacts') }}">Contacts</a>
                     </li>
                     <li class="relative">
-                        <a href="javascript:;">Invoice
+                        <a href="javascript:;">Facture
                             <div class="ltr:ml-auto rtl:mr-auto rtl:rotate-180">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
                                     xmlns="http://www.w3.org/2000/svg">
@@ -578,21 +554,21 @@
                         <ul
                             class="rounded absolute top-0 ltr:left-[95%] rtl:right-[95%] min-w-[180px] bg-white z-[10] text-dark dark:text-white-dark dark:bg-[#1b2e4b] shadow p-0 py-2 hidden">
                             <li>
-                                <a href="{{ path('app_admin_apps_invoice_list') }}">List</a>
+                                <a href="{{ path('app_admin_apps_invoice_list') }}">Liste</a>
                             </li>
                             <li>
-                                <a href="{{ path('app_admin_apps_invoice_preview') }}">Preview</a>
+                                <a href="{{ path('app_admin_apps_invoice_preview') }}">Aperçu</a>
                             </li>
                             <li>
-                                <a href="{{ path('app_admin_apps_invoice_add') }}">Add</a>
+                                <a href="{{ path('app_admin_apps_invoice_add') }}">Ajouter</a>
                             </li>
                             <li>
-                                <a href="{{ path('app_admin_apps_invoice_edit') }}">Edit</a>
+                                <a href="{{ path('app_admin_apps_invoice_edit') }}">Modifier</a>
                             </li>
                         </ul>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_apps_calendar') }}">Calendar</a>
+                        <a href="{{ path('app_admin_apps_calendar') }}">Calendrier</a>
                     </li>
                 </ul>
             </li>
@@ -611,7 +587,7 @@
                                 d="M21.4026 7.13986C21.3893 7.11727 21.3758 7.09491 21.362 7.07275L12 12.0001V22.0001C12.9443 22.0001 13.8221 21.5395 15.5777 20.6181L17.5777 19.5686C19.7294 18.4395 20.8052 17.8749 21.4026 16.8604C22 15.8459 22 14.5834 22 12.0586V11.9416C22 9.41678 22 8.15436 21.4026 7.13986Z"
                                 fill="currentColor" />
                         </svg>
-                        <span class="px-1">Components</span>
+                        <span class="px-1">Composants</span>
                     </div>
                     <div class="right_arrow">
                         <svg class="w-4 h-4 rotate-90" width="16" height="16" viewBox="0 0 24 24"
@@ -623,46 +599,46 @@
                 </a>
                 <ul class="sub-menu">
                     <li>
-                        <a href="{{ path('app_admin_ui_components_tabs') }}">Tabs</a>
+                        <a href="{{ path('app_admin_ui_components_tabs') }}">Onglets</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_ui_components_accordions') }}">Accordions</a>
+                        <a href="{{ path('app_admin_ui_components_accordions') }}">Accordéons</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_ui_components_modals') }}">Modals</a>
+                        <a href="{{ path('app_admin_ui_components_modals') }}">Fenêtres modales</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_ui_components_cards') }}">Cards</a>
+                        <a href="{{ path('app_admin_ui_components_cards') }}">Cartes</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_ui_components_carousel') }}">Carousel</a>
+                        <a href="{{ path('app_admin_ui_components_carousel') }}">Carrousel</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_ui_components_countdown') }}">Countdown</a>
+                        <a href="{{ path('app_admin_ui_components_countdown') }}">Compte à rebours</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_ui_components_counter') }}">Counter</a>
+                        <a href="{{ path('app_admin_ui_components_counter') }}">Compteur</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_ui_components_sweetalert') }}">Sweet Alerts</a>
+                        <a href="{{ path('app_admin_ui_components_sweetalert') }}">Alertes Sweet</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_ui_components_timeline') }}">Timeline</a>
+                        <a href="{{ path('app_admin_ui_components_timeline') }}">Chronologie</a>
                     </li>
                     <li>
                         <a href="{{ path('app_admin_ui_components_notifications') }}">Notifications</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_ui_components_media_object') }}">Media Object</a>
+                        <a href="{{ path('app_admin_ui_components_media_object') }}">Objet média</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_ui_components_list_group') }}">List Group</a>
+                        <a href="{{ path('app_admin_ui_components_list_group') }}">Groupe de liste</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_ui_components_pricing_table') }}">Pricing Tables</a>
+                        <a href="{{ path('app_admin_ui_components_pricing_table') }}">Grilles tarifaires</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_ui_components_lightbox') }}">Lightbox</a>
+                        <a href="{{ path('app_admin_ui_components_lightbox') }}">Visionneuse</a>
                     </li>
                 </ul>
             </li>
@@ -678,7 +654,7 @@
                                 d="M10.4527 16.4432L10.4527 16.7528C10.4527 20.0374 10.4527 21.6798 11.376 21.9627C12.2994 22.2457 13.2891 20.9067 15.2685 18.2286L18.3306 14.0856C19.6154 12.3474 20.2577 11.4783 19.9038 10.7949C19.8979 10.7836 19.8919 10.7724 19.8857 10.7613C19.5107 10.0883 18.4013 10.0883 16.1824 10.0883C14.9494 10.0883 14.3329 10.0883 13.9462 9.72461L10.0742 14.2946C10.4528 14.6661 10.4527 15.2585 10.4527 16.4432Z"
                                 fill="currentColor"></path>
                         </svg>
-                        <span class="px-1">Elements</span>
+                        <span class="px-1">Éléments</span>
                     </div>
                     <div class="right_arrow">
                         <svg class="w-4 h-4 rotate-90" width="16" height="16" viewBox="0 0 24 24"
@@ -690,7 +666,7 @@
                 </a>
                 <ul class="sub-menu">
                     <li>
-                        <a href="{{ path('app_admin_ui_elements_alerts') }}">Alerts</a>
+                        <a href="{{ path('app_admin_ui_elements_alerts') }}">Alertes</a>
                     </li>
                     <li>
                         <a href="{{ path('app_admin_ui_elements_avatar') }}">Avatar</a>
@@ -699,49 +675,49 @@
                         <a href="{{ path('app_admin_ui_elements_badges') }}">Badges</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_ui_elements_breadcrumbs') }}">Breadcrumbs</a>
+                        <a href="{{ path('app_admin_ui_elements_breadcrumbs') }}">Fil d’Ariane</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_ui_elements_buttons') }}">Buttons</a>
+                        <a href="{{ path('app_admin_ui_elements_buttons') }}">Boutons</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_ui_elements_buttons_group') }}">Button Groups</a>
+                        <a href="{{ path('app_admin_ui_elements_buttons_group') }}">Groupes de boutons</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_ui_elements_color_library') }}">Color Library</a>
+                        <a href="{{ path('app_admin_ui_elements_color_library') }}">Couleurs</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_ui_elements_dropdown') }}">Dropdown</a>
+                        <a href="{{ path('app_admin_ui_elements_dropdown') }}">Menu déroulant</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_ui_elements_infobox') }}">Infobox</a>
+                        <a href="{{ path('app_admin_ui_elements_infobox') }}">Encadré</a>
                     </li>
                     <li>
                         <a href="{{ path('app_admin_ui_elements_jumbotron') }}">Jumbotron</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_ui_elements_loader') }}">Loader</a>
+                        <a href="{{ path('app_admin_ui_elements_loader') }}">Chargement</a>
                     </li>
                     <li>
                         <a href="{{ path('app_admin_ui_elements_pagination') }}">Pagination</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_ui_elements_popovers') }}">Popovers</a>
+                        <a href="{{ path('app_admin_ui_elements_popovers') }}">Bulles d’aide</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_ui_elements_progress_bar') }}">Progress Bar</a>
+                        <a href="{{ path('app_admin_ui_elements_progress_bar') }}">Barre de progression</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_ui_elements_search') }}">Search</a>
+                        <a href="{{ path('app_admin_ui_elements_search') }}">Recherche</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_ui_elements_tooltips') }}">Tooltips</a>
+                        <a href="{{ path('app_admin_ui_elements_tooltips') }}">Infobulles</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_ui_elements_treeview') }}">Treeview</a>
+                        <a href="{{ path('app_admin_ui_elements_treeview') }}">Arborescence</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_ui_elements_typography') }}">Typography</a>
+                        <a href="{{ path('app_admin_ui_elements_typography') }}">Typographie</a>
                     </li>
                 </ul>
             </li>
@@ -763,7 +739,7 @@
                                 d="M5.76613 14L4.97883 14.3149C2.99294 15.1093 2 15.5065 2 16C2 16.4935 2.99294 16.8907 4.97883 17.6851L7.7873 18.8085C9.77318 19.6028 10.7661 20 12 20C13.2339 20 14.2268 19.6028 16.2127 18.8085L19.0212 17.6851C21.0071 16.8907 22 16.4935 22 16C22 15.5065 21.0071 15.1093 19.0212 14.3149L18.2339 14L16.2127 14.8085C14.2268 15.6028 13.2339 16 12 16C10.7661 16 9.77318 15.6028 7.7873 14.8085L5.76613 14Z"
                                 fill="currentColor" />
                         </svg>
-                        <span class="px-1">Tables</span>
+                        <span class="px-1">Tableaux</span>
                     </div>
                     <div class="right_arrow">
                         <svg class="w-4 h-4 rotate-90" width="16" height="16" viewBox="0 0 24 24"
@@ -775,10 +751,10 @@
                 </a>
                 <ul class="sub-menu">
                     <li>
-                        <a href="{{ path('app_admin_tables') }}">Tables</a>
+                        <a href="{{ path('app_admin_tables') }}">Tableaux</a>
                     </li>
                     <li class="relative">
-                        <a href="javascript:;">Data Tables
+                        <a href="javascript:;">Tableaux de données
                             <div class="ltr:ml-auto rtl:mr-auto  rtl:rotate-180">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
                                     xmlns="http://www.w3.org/2000/svg">
@@ -790,43 +766,43 @@
                         <ul
                             class="rounded absolute top-0 ltr:left-[95%] rtl:right-[95%] min-w-[180px] bg-white z-[10] text-dark dark:text-white-dark dark:bg-[#1b2e4b] shadow p-0 py-2 hidden">
                             <li>
-                                <a href="{{ path('app_admin_datatables_basic') }}">Basic</a>
+                                <a href="{{ path('app_admin_datatables_basic') }}">Simple</a>
                             </li>
                             <li>
-                                <a href="{{ path('app_admin_datatables_advanced') }}">Advanced</a>
+                                <a href="{{ path('app_admin_datatables_advanced') }}">Avancé</a>
                             </li>
                             <li>
-                                <a href="{{ path('app_admin_datatables_skin') }}">Skin</a>
+                                <a href="{{ path('app_admin_datatables_skin') }}">Apparence</a>
                             </li>
                             <li>
-                                <a href="{{ path('app_admin_datatables_order_sorting') }}">Order Sorting</a>
+                                <a href="{{ path('app_admin_datatables_order_sorting') }}">Tri</a>
                             </li>
                             <li>
-                                <a href="{{ path('app_admin_datatables_multi_column') }}">Multi Column</a>
+                                <a href="{{ path('app_admin_datatables_multi_column') }}">Colonnes multiples</a>
                             </li>
                             <li>
-                                <a href="{{ path('app_admin_datatables_multiple_tables') }}">Multiple Tables</a>
+                                <a href="{{ path('app_admin_datatables_multiple_tables') }}">Tableaux multiples</a>
                             </li>
                             <li>
-                                <a href="{{ path('app_admin_datatables_alt_pagination') }}">Alt. Pagination</a>
+                                <a href="{{ path('app_admin_datatables_alt_pagination') }}">Autre pagination</a>
                             </li>
                             <li>
-                                <a href="{{ path('app_admin_datatables_checkbox') }}">Checkbox</a>
+                                <a href="{{ path('app_admin_datatables_checkbox') }}">Cases à cocher</a>
                             </li>
                             <li>
-                                <a href="{{ path('app_admin_datatables_range_search') }}">Range Search</a>
+                                <a href="{{ path('app_admin_datatables_range_search') }}">Recherche par plage</a>
                             </li>
                             <li>
-                                <a href="{{ path('app_admin_datatables_export') }}">Export</a>
+                                <a href="{{ path('app_admin_datatables_export') }}">Exporter</a>
                             </li>
                             <li>
-                                <a href="{{ path('app_admin_datatables_sticky_header') }}">Sticky Header</a>
+                                <a href="{{ path('app_admin_datatables_sticky_header') }}">En-tête fixe</a>
                             </li>
                             <li>
-                                <a href="{{ path('app_admin_datatables_clone_header') }}">Clone Header</a>
+                                <a href="{{ path('app_admin_datatables_clone_header') }}">En-tête dupliqué</a>
                             </li>
                             <li>
-                                <a href="{{ path('app_admin_datatables_column_chooser') }}">Column Chooser</a>
+                                <a href="{{ path('app_admin_datatables_column_chooser') }}">Choix des colonnes</a>
                             </li>
                         </ul>
                     </li>
@@ -850,7 +826,7 @@
                                 d="M7.25 9C7.25 8.58579 7.58579 8.25 8 8.25H14.5C14.9142 8.25 15.25 8.58579 15.25 9C15.25 9.41421 14.9142 9.75 14.5 9.75H8C7.58579 9.75 7.25 9.41421 7.25 9ZM7.25 13C7.25 12.5858 7.58579 12.25 8 12.25H11C11.4142 12.25 11.75 12.5858 11.75 13C11.75 13.4142 11.4142 13.75 11 13.75H8C7.58579 13.75 7.25 13.4142 7.25 13ZM7.25 17C7.25 16.5858 7.58579 16.25 8 16.25H9.5C9.91421 16.25 10.25 16.5858 10.25 17C10.25 17.4142 9.91421 17.75 9.5 17.75H8C7.58579 17.75 7.25 17.4142 7.25 17Z"
                                 fill="currentColor" />
                         </svg>
-                        <span class="px-1">Forms</span>
+                        <span class="px-1">Formulaires</span>
                     </div>
                     <div class="right_arrow">
                         <svg class="w-4 h-4 rotate-90" width="16" height="16" viewBox="0 0 24 24"
@@ -862,19 +838,19 @@
                 </a>
                 <ul class="sub-menu">
                     <li>
-                        <a href="{{ path('app_admin_forms_basic') }}">Basic</a>
+                        <a href="{{ path('app_admin_forms_basic') }}">Simple</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_forms_input_group') }}">Input Group</a>
+                        <a href="{{ path('app_admin_forms_input_group') }}">Groupe de champs</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_forms_layouts') }}">Layouts</a>
+                        <a href="{{ path('app_admin_forms_layouts') }}">Mises en page</a>
                     </li>
                     <li>
                         <a href="{{ path('app_admin_forms_validation') }}">Validation</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_forms_input_mask') }}">Input Mask</a>
+                        <a href="{{ path('app_admin_forms_input_mask') }}">Masque de saisie</a>
                     </li>
                     <li>
                         <a href="{{ path('app_admin_forms_select2') }}">Select2</a>
@@ -883,28 +859,28 @@
                         <a href="{{ path('app_admin_forms_touchspin') }}">TouchSpin</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_forms_checkbox_radio') }}">Checkbox & Radio</a>
+                        <a href="{{ path('app_admin_forms_checkbox_radio') }}">Cases et boutons radio</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_forms_switches') }}">Switches</a>
+                        <a href="{{ path('app_admin_forms_switches') }}">Interrupteurs</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_forms_wizards') }}">Wizards</a>
+                        <a href="{{ path('app_admin_forms_wizards') }}">Assistants</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_forms_file_upload') }}">File Upload</a>
+                        <a href="{{ path('app_admin_forms_file_upload') }}">Envoi de fichiers</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_forms_quill_editor') }}">Quill Editor</a>
+                        <a href="{{ path('app_admin_forms_quill_editor') }}">Éditeur Quill</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_forms_markdown_editor') }}">Markdown Editor</a>
+                        <a href="{{ path('app_admin_forms_markdown_editor') }}">Éditeur Markdown</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_forms_date_picker') }}">Date & Range Picker</a>
+                        <a href="{{ path('app_admin_forms_date_picker') }}">Sélecteur de dates</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_forms_clipboard') }}">Clipboard</a>
+                        <a href="{{ path('app_admin_forms_clipboard') }}">Presse-papiers</a>
                     </li>
                 </ul>
             </li>
@@ -938,7 +914,7 @@
                 </a>
                 <ul class="sub-menu">
                     <li class="relative">
-                        <a href="javascript:;">Users
+                        <a href="javascript:;">Utilisateurs
                             <div class="ltr:ml-auto rtl:mr-auto rtl:rotate-180">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
                                     xmlns="http://www.w3.org/2000/svg">
@@ -950,36 +926,36 @@
                         <ul
                             class="rounded absolute top-0 ltr:left-[95%] rtl:right-[95%] min-w-[180px] bg-white z-[10] text-dark dark:text-white-dark dark:bg-[#1b2e4b] shadow p-0 py-2 hidden">
                             <li>
-                                <a href="{{ path('app_admin_users_profile') }}">Profile</a>
+                                <a href="{{ path('app_admin_users_profile') }}">Profil</a>
                             </li>
                             <li>
-                                <a href="{{ path('app_admin_users_account_settings') }}">Account Settings</a>
+                                <a href="{{ path('app_admin_users_account_settings') }}">Paramètres du compte</a>
                             </li>
                         </ul>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_pages_knowledge_base') }}">Knowledge Base</a>
+                        <a href="{{ path('app_admin_pages_knowledge_base') }}">Base de connaissances</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_pages_contact_us_boxed') }}" target="_blank">Contact Us Boxed</a>
+                        <a href="{{ path('app_admin_pages_contact_us_boxed') }}" target="_blank">Contact, encadré</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_pages_contact_us_cover') }}" target="_blank">Contact Us Cover</a>
+                        <a href="{{ path('app_admin_pages_contact_us_cover') }}" target="_blank">Contact, pleine page</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_pages_faq') }}">Faq</a>
+                        <a href="{{ path('app_admin_pages_faq') }}">Questions fréquentes</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_pages_coming_soon_boxed') }}" target="_blank">Coming Soon Boxed</a>
+                        <a href="{{ path('app_admin_pages_coming_soon_boxed') }}" target="_blank">Bientôt disponible, encadré</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_pages_coming_soon_cover') }}" target="_blank">Coming Soon Cover</a>
+                        <a href="{{ path('app_admin_pages_coming_soon_cover') }}" target="_blank">Bientôt disponible, pleine page</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_pages_maintenence') }}" target="_blank">Maintanence</a>
+                        <a href="{{ path('app_admin_pages_maintenence') }}" target="_blank">Maintenance</a>
                     </li>
                     <li class="relative">
-                        <a href="javascript:;">Error
+                        <a href="javascript:;">Erreur
                             <div class="ltr:ml-auto rtl:mr-auto rtl:rotate-180">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
                                     xmlns="http://www.w3.org/2000/svg">
@@ -1002,7 +978,7 @@
                         </ul>
                     </li>
                     <li class="relative">
-                        <a href="javascript:;">Login
+                        <a href="javascript:;">Connexion
                             <div class="ltr:ml-auto rtl:mr-auto rtl:rotate-180">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
                                     xmlns="http://www.w3.org/2000/svg">
@@ -1014,15 +990,15 @@
                         <ul
                             class="rounded absolute top-0 ltr:left-[95%] rtl:right-[95%] min-w-[180px] bg-white z-[10] text-dark dark:text-white-dark dark:bg-[#1b2e4b] shadow p-0 py-2 hidden">
                             <li>
-                                <a href="{{ path('app_admin_auth_cover_login') }}" target="_blank">Login Cover</a>
+                                <a href="{{ path('app_admin_auth_cover_login') }}" target="_blank">Connexion, pleine page</a>
                             </li>
                             <li>
-                                <a href="{{ path('app_admin_auth_boxed_signin') }}" target="_blank">Login Boxed</a>
+                                <a href="{{ path('app_admin_auth_boxed_signin') }}" target="_blank">Connexion, encadrée</a>
                             </li>
                         </ul>
                     </li>
                     <li class="relative">
-                        <a href="javascript:;">Register
+                        <a href="javascript:;">Inscription
                             <div class="ltr:ml-auto rtl:mr-auto rtl:rotate-180">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
                                     xmlns="http://www.w3.org/2000/svg">
@@ -1034,15 +1010,15 @@
                         <ul
                             class="rounded absolute top-0 ltr:left-[95%] rtl:right-[95%] min-w-[180px] bg-white z-[10] text-dark dark:text-white-dark dark:bg-[#1b2e4b] shadow p-0 py-2 hidden">
                             <li>
-                                <a href="{{ path('app_admin_auth_cover_register') }}" target="_blank">Register Cover</a>
+                                <a href="{{ path('app_admin_auth_cover_register') }}" target="_blank">Inscription, pleine page</a>
                             </li>
                             <li>
-                                <a href="{{ path('app_admin_auth_boxed_signup') }}" target="_blank">Register Boxed</a>
+                                <a href="{{ path('app_admin_auth_boxed_signup') }}" target="_blank">Inscription, encadrée</a>
                             </li>
                         </ul>
                     </li>
                     <li class="relative">
-                        <a href="javascript:;">Password Recovery
+                        <a href="javascript:;">Mot de passe oublié
                             <div class="ltr:ml-auto rtl:mr-auto rtl:rotate-180">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
                                     xmlns="http://www.w3.org/2000/svg">
@@ -1054,15 +1030,15 @@
                         <ul
                             class="rounded absolute top-0 ltr:left-[95%] rtl:right-[95%] min-w-[180px] bg-white z-[10] text-dark dark:text-white-dark dark:bg-[#1b2e4b] shadow p-0 py-2 hidden">
                             <li>
-                                <a href="{{ path('app_admin_auth_cover_password_reset') }}" target="_blank">Recover ID Cover</a>
+                                <a href="{{ path('app_admin_auth_cover_password_reset') }}" target="_blank">Récupération, pleine page</a>
                             </li>
                             <li>
-                                <a href="{{ path('app_admin_auth_boxed_password_reset') }}" target="_blank">Recover ID Boxed</a>
+                                <a href="{{ path('app_admin_auth_boxed_password_reset') }}" target="_blank">Récupération, encadrée</a>
                             </li>
                         </ul>
                     </li>
                     <li class="relative">
-                        <a href="javascript:;">Lockscreen
+                        <a href="javascript:;">Écran verrouillé
                             <div class="ltr:ml-auto rtl:mr-auto rtl:rotate-180">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
                                     xmlns="http://www.w3.org/2000/svg">
@@ -1074,10 +1050,10 @@
                         <ul
                             class="rounded absolute top-0 ltr:left-[95%] rtl:right-[95%] min-w-[180px] bg-white z-[10] text-dark dark:text-white-dark dark:bg-[#1b2e4b] shadow p-0 py-2 hidden">
                             <li>
-                                <a href="{{ path('app_admin_auth_cover_lockscreen') }}" target="_blank">Unlock Cover</a>
+                                <a href="{{ path('app_admin_auth_cover_lockscreen') }}" target="_blank">Déverrouillage, pleine page</a>
                             </li>
                             <li>
-                                <a href="{{ path('app_admin_auth_boxed_lockscreen') }}" target="_blank">Unlock Boxed</a>
+                                <a href="{{ path('app_admin_auth_boxed_lockscreen') }}" target="_blank">Déverrouillage, encadré</a>
                             </li>
                         </ul>
                     </li>
@@ -1095,7 +1071,7 @@
                                 d="M12.75 9C12.75 8.58579 12.4142 8.25 12 8.25C11.5858 8.25 11.25 8.58579 11.25 9L11.25 11.25H9C8.58579 11.25 8.25 11.5858 8.25 12C8.25 12.4142 8.58579 12.75 9 12.75H11.25V15C11.25 15.4142 11.5858 15.75 12 15.75C12.4142 15.75 12.75 15.4142 12.75 15L12.75 12.75H15C15.4142 12.75 15.75 12.4142 15.75 12C15.75 11.5858 15.4142 11.25 15 11.25H12.75V9Z"
                                 fill="currentColor" />
                         </svg>
-                        <span class="px-1">More</span>
+                        <span class="px-1">Plus</span>
                     </div>
                     <div class="right_arrow">
                         <svg class="w-4 h-4 rotate-90" width="16" height="16" viewBox="0 0 24 24"
@@ -1107,13 +1083,13 @@
                 </a>
                 <ul class="sub-menu">
                     <li>
-                        <a href="{{ path('app_admin_drag_and_drop') }}">Drag and Drop</a>
+                        <a href="{{ path('app_admin_drag_and_drop') }}">Glisser-déposer</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_charts') }}">Charts</a>
+                        <a href="{{ path('app_admin_charts') }}">Graphiques</a>
                     </li>
                     <li>
-                        <a href="{{ path('app_admin_font_icons') }}">Font Icons</a>
+                        <a href="{{ path('app_admin_font_icons') }}">Icônes</a>
                     </li>
                     <li>
                         <a href="{{ path('app_admin_widgets') }}">Widgets</a>
@@ -1150,19 +1126,19 @@
             notifications: [{
                     id: 1,
                     profile: 'user-profile.jpeg',
-                    message: '<strong class="text-sm mr-1">John Doe</strong>invite you to <strong>Prototyping</strong>',
+                    message: '<strong class="text-sm mr-1">John Doe</strong>vous invite à <strong>Prototyping</strong>',
                     time: '45 min ago',
                 },
                 {
                     id: 2,
                     profile: 'profile-34.jpeg',
-                    message: '<strong class="text-sm mr-1">Adam Nolan</strong>mentioned you to <strong>UX Basics</strong>',
+                    message: '<strong class="text-sm mr-1">Adam Nolan</strong>vous a mentionné dans <strong>UX Basics</strong>',
                     time: '9h Ago',
                 },
                 {
                     id: 3,
                     profile: 'profile-16.jpeg',
-                    message: '<strong class="text-sm mr-1">Anna Morgan</strong>Upload a file',
+                    message: '<strong class="text-sm mr-1">Anna Morgan</strong>a envoyé un fichier',
                     time: '9h Ago',
                 }
             ],
@@ -1170,114 +1146,33 @@
             messages: [{
                     id: 1,
                     image: '<span class="grid place-content-center w-9 h-9 rounded-full bg-success-light dark:bg-success text-success dark:text-success-light"><svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg></span>',
-                    title: 'Congratulations!',
-                    message: 'Your OS has been updated.',
+                    title: 'Félicitations !',
+                    message: 'Votre système est à jour.',
                     time: '1hr',
                 },
                 {
                     id: 2,
                     image: '<span class="grid place-content-center w-9 h-9 rounded-full bg-info-light dark:bg-info text-info dark:text-info-light"><svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></span>',
-                    title: 'Did you know?',
-                    message: 'You can switch between artboards.',
+                    title: 'Le saviez-vous ?',
+                    message: 'Vous pouvez changer de plan de travail.',
                     time: '2hr',
                 },
                 {
                     id: 3,
                     image: '<span class="grid place-content-center w-9 h-9 rounded-full bg-danger-light dark:bg-danger text-danger dark:text-danger-light"><svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></span>',
-                    title: 'Something went wrong!',
-                    message: 'Send Reposrt',
+                    title: 'Une erreur est survenue',
+                    message: 'Envoyer un rapport',
                     time: '2days',
                 },
                 {
                     id: 4,
                     image: '<span class="grid place-content-center w-9 h-9 rounded-full bg-warning-light dark:bg-warning text-warning dark:text-warning-light"><svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">    <circle cx="12" cy="12" r="10"></circle>    <line x1="12" y1="8" x2="12" y2="12"></line>    <line x1="12" y1="16" x2="12.01" y2="16"></line></svg></span>',
-                    title: 'Warning',
-                    message: 'Your password strength is low.',
+                    title: 'Attention',
+                    message: 'Votre mot de passe est faible.',
                     time: '5days',
                 },
             ],
 
-            languages: [{
-                    id: 1,
-                    key: 'Chinese',
-                    value: 'zh',
-                },
-                {
-                    id: 2,
-                    key: 'Danish',
-                    value: 'da',
-                },
-                {
-                    id: 3,
-                    key: 'English',
-                    value: 'en',
-                },
-                {
-                    id: 4,
-                    key: 'French',
-                    value: 'fr',
-                },
-                {
-                    id: 5,
-                    key: 'German',
-                    value: 'de',
-                },
-                {
-                    id: 6,
-                    key: 'Greek',
-                    value: 'el',
-                },
-                {
-                    id: 7,
-                    key: 'Hungarian',
-                    value: 'hu',
-                },
-                {
-                    id: 8,
-                    key: 'Italian',
-                    value: 'it',
-                },
-                {
-                    id: 9,
-                    key: 'Japanese',
-                    value: 'ja',
-                },
-                {
-                    id: 10,
-                    key: 'Polish',
-                    value: 'pl',
-                },
-                {
-                    id: 11,
-                    key: 'Portuguese',
-                    value: 'pt',
-                },
-                {
-                    id: 12,
-                    key: 'Russian',
-                    value: 'ru',
-                },
-                {
-                    id: 13,
-                    key: 'Spanish',
-                    value: 'es',
-                },
-                {
-                    id: 14,
-                    key: 'Swedish',
-                    value: 'sv',
-                },
-                {
-                    id: 15,
-                    key: 'Turkish',
-                    value: 'tr',
-                },
-                {
-                    id: 16,
-                    key: 'Arabic',
-                    value: 'ae',
-                },
-            ],
 
 
             removeNotification(value) {

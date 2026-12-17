@@ -3,9 +3,9 @@
 {% block title %}{{ 'Profil'|trans }} | Cityscape{% endblock %}
 
 {% block body %}
-{% set user = account.user %}
-{% set trip_count = account.trips|length %}
-{% set posted = app.request.isMethod('POST') ? app.request.request.all : user %}
+{% set user = app.user %}
+{% set trip_count = demo_trips.all|length %}
+{% set posted = app.request.isMethod('POST') ? app.request.request.all : {firstname: user.profile.firstName, lastname: user.profile.lastName, email: user.email} %}
 <div class="account-page">
     <h1>{{ 'Profil'|trans }}</h1>
     {% for message in app.flashes('success') %}<p class="form-success" role="status">{{ message|trans }}</p>{% endfor %}
@@ -13,8 +13,8 @@
     <div class="profile">
         <aside>
             <div class="profile__card">
-                <span class="avatar avatar--large" aria-hidden="true">{{ user.firstname|first|upper }}</span>
-                <h2>{{ user.firstname }}</h2>
+                <span class="avatar avatar--large" aria-hidden="true">{{ user.profile.firstName|first|upper }}</span>
+                <h2>{{ user.profile.firstName }}</h2>
                 <p>{{ 'Voyageur'|trans }}</p>
             </div>
             <ul class="profile__links">
@@ -23,7 +23,7 @@
                 <li><a href="{{ path('app_messages') }}"><i class="las la-comment" aria-hidden="true"></i>{{ 'Messages'|trans }}</a></li>
                 <li><a href="{{ path('app_host_dashboard') }}"><i class="las la-key" aria-hidden="true"></i>{{ 'Mode hôte'|trans }}</a></li>
                 <li><a href="{{ path('app_help') }}"><i class="las la-question-circle" aria-hidden="true"></i>{{ 'Centre d’aide'|trans }}</a></li>
-                <li><form action="{{ path('app_logout') }}" method="post"><button type="submit"><i class="las la-sign-out-alt" aria-hidden="true"></i>{{ 'Déconnexion'|trans }}</button></form></li>
+                <li><form action="{{ path('app_logout') }}" method="post"><input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}"><button type="submit"><i class="las la-sign-out-alt" aria-hidden="true"></i>{{ 'Déconnexion'|trans }}</button></form></li>
             </ul>
         </aside>
 
@@ -31,6 +31,7 @@
             <h2>{{ 'Informations personnelles'|trans }}</h2>
             {% if error is defined %}<p class="form-error" role="alert">{{ error|trans }}</p>{% endif %}
             <form method="post">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('profile') }}">
                 <label for="firstname">{{ 'Prénom'|trans }}</label>
                 <input type="text" id="firstname" name="firstname" value="{{ posted.firstname|default }}" class="common-input" autocomplete="given-name" maxlength="60" required>
                 <label for="lastname">{{ 'Nom'|trans }}</label>

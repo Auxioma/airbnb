@@ -5,4 +5,6 @@ framework:
         stateless_token_ids:
             - authenticate
             - logout
+            - register
+            - profile
             - switch_user

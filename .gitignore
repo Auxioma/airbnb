@@ -22,3 +22,8 @@
 ###> administration ###
 /assets/admin/tailwind/node_modules/
 ###< administration ###
+
+###> phpunit/phpunit ###
+/phpunit.xml
+/.phpunit.cache/
+###< phpunit/phpunit ###

@@ -5,10 +5,10 @@
     <div x-data="form">
         <ul class="flex space-x-2 rtl:space-x-reverse">
             <li>
-                <a href="javascript:;" class="text-primary hover:underline">Forms</a>
+                <a href="javascript:;" class="text-primary hover:underline">Formulaires</a>
             </li>
             <li class="before:content-['/'] ltr:before:mr-1 rtl:before:ml-1">
-                <span>Input Group</span>
+                <span>Groupe de champs</span>
             </li>
         </ul>
         <div class="pt-5 space-y-4">
@@ -889,7 +889,7 @@
                                 <label for="dropdownLeftButton">Left</label>
                                 <div class="flex">
                                     <div class="bg-primary text-white flex justify-center items-center ltr:rounded-l-md rtl:rounded-r-md px-3 font-semibold border ltr:border-r-0 rtl:border-l-0 border-[#e0e6ed] dark:border-[#17263c] cursor-pointer"
-                                        @click="toggle" @click.outside="open = false">Dropdown</div>
+                                        @click="toggle" @click.outside="open = false">Menu déroulant</div>
                                     <input id="dropdownLeftButton" type="text" placeholder=""
                                         class="form-input ltr:rounded-l-none rtl:rounded-r-none" />
                                 </div>
@@ -907,7 +907,7 @@
                                     <input id="dropdownRightButton" type="text" placeholder=""
                                         class="form-input ltr:rounded-r-none rtl:rounded-l-none" />
                                     <div class="bg-danger text-white flex justify-center items-center ltr:rounded-r-md rtl:rounded-l-md px-3 font-semibold border ltr:border-l-0 rtl:border-r-0 border-[#e0e6ed] dark:border-[#17263c] cursor-pointer"
-                                        @click="toggle" @click.outside="open = false">Dropdown</div>
+                                        @click="toggle" @click.outside="open = false">Menu déroulant</div>
                                 </div>
                                 <ul x-cloak x-show="open" x-transition x-transition.duration.300ms
                                     class="ltr:right-0 rtl:left-0">

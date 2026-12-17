@@ -16,8 +16,8 @@
        ils ne sont jamais envoyés. À remplacer par un prestataire de paiement (Stripe, etc.). #}
     <form class="checkout__steps" action="{{ path('app_booking_confirm', {id: listing.id, arrivee: checkin|date('d/m/Y'), depart: checkout|date('d/m/Y'), voyageurs: guests}) }}" method="post" data-checkout-form>
         {# Une personne connectée passe directement au paiement. #}
-        {% set offset = account.user ? 1 : 0 %}
-        {% if not account.user %}
+        {% set offset = app.user ? 1 : 0 %}
+        {% if not app.user %}
         <section class="step" data-step>
             <div class="step__head">
                 <h2 tabindex="-1">1. {{ 'Indiquez vos coordonnées'|trans }}</h2>

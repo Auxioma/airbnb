@@ -8,7 +8,7 @@
         <div>
             <h1>{{ 'Votre logement peut accueillir des voyageurs'|trans }}</h1>
             <p>{{ 'Créez votre annonce, fixez vos prix et choisissez vos disponibilités.'|trans }}</p>
-            {% if account.user %}
+            {% if app.user %}
                 <a href="{{ path('app_host_dashboard') }}" class="button-primary">{{ 'Ouvrir mon espace hôte'|trans }}</a>
             {% else %}
                 <a href="{{ path('app_register', {vers: path('app_host_dashboard')}) }}" class="button-primary">{{ 'Créer mon compte hôte'|trans }}</a>

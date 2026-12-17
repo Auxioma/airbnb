@@ -4,7 +4,8 @@ security:
         Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
 
     providers:
-        # À remplacer par un provider "entity" quand la base de données existera.
+        users:
+            entity: { class: App\Entity\Account\User }
         admins:
             memory:
                 users:
@@ -15,7 +16,6 @@ security:
             # Ensure dev tools and static assets are always allowed
             pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
             security: false
-        # Le reste du site utilise encore DemoAccount et n'a pas de pare-feu.
         admin:
             pattern: ^/admin(/|$)
             lazy: true
@@ -30,6 +30,23 @@ security:
             logout:
                 path: /admin/deconnexion
                 target: app_admin_login
+                enable_csrf: true
+        main:
+            lazy: true
+            provider: users
+            user_checker: App\Security\UserChecker
+            user_checker_on_refresh: true
+            form_login:
+                login_path: app_login
+                check_path: app_login
+                default_target_path: app_home
+                username_parameter: email
+                password_parameter: password
+                enable_csrf: true
+            login_throttling: ~
+            logout:
+                path: app_logout
+                target: app_home
                 enable_csrf: true
 
     # Note: Only the *first* matching rule is applied

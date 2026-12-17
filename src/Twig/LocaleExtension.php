@@ -44,6 +44,26 @@ final class LocaleExtension
         return array_map(fn (int $count): array => [$count, $this->translator->trans($message, ['count' => $count])], self::PLURAL_SAMPLES);
     }
 
+    /**
+     * Noms affichés par le calendrier. Les navigateurs n'ont pas de données pour l'irlandais et le maltais.
+     *
+     * @return array{monthNames: list<string>, dayNames: list<string>, dayNamesMin: list<string>} à partir de janvier et de dimanche
+     */
+    #[AsTwigFunction('calendar_names')]
+    public function getCalendarNames(): array
+    {
+        $names = fn (int $count, string $pattern, string $interval): array => array_map(
+            fn (int $i): string => \IntlDateFormatter::formatObject(new \DateTimeImmutable("2023-01-01 +$i $interval"), $pattern, $this->getFormatLocale()),
+            range(0, $count - 1),
+        );
+
+        return [
+            'monthNames' => $names(12, 'LLLL', 'months'),
+            'dayNames' => $names(7, 'cccc', 'days'),
+            'dayNamesMin' => $names(7, 'ccc', 'days'),
+        ];
+    }
+
     /** @param string $skeleton Champs voulus (yMMMMd, MMMd...) : la langue décide de leur ordre */
     #[AsTwigFilter('local_date')]
     public function formatDate(\DateTimeInterface $date, string $skeleton): string

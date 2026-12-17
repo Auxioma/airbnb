@@ -14,7 +14,7 @@ const plural = (samples, count) => {
     const [number, text] = samples.find(([n]) => n === count) ?? samples.find(([n]) => pluralRules.select(n) === form) ?? samples.at(-1);
     return text.replace(number, count);
 };
-const euros = (amount) => new Intl.NumberFormat(lang, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(amount);
+const euros = (amount) => new Intl.NumberFormat([lang, 'en-GB'], { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(amount);
 
 const store = {
     get(key, fallback) {
@@ -120,17 +120,12 @@ const saveTrip = () => store.set('trip', {
 
 if (checkin && checkout && guestsSelect) {
     const today = addDays(new Date(), 0);
-    const names = (count, format, date) => Array.from({ length: count }, (_, i) => new Intl.DateTimeFormat(lang, format).format(date(i)));
-    const monthDate = (i) => new Date(2024, i, 1);
-    const dayDate = (i) => new Date(2023, 0, 1 + i); // le 1er janvier 2023 est un dimanche
     const options = {
         dateFormat: DATE_FORMAT,
         firstDay: 1,
         prevText: texts.previous,
         nextText: texts.next,
-        monthNames: names(12, { month: 'long' }, monthDate),
-        dayNames: names(7, { weekday: 'long' }, dayDate),
-        dayNamesMin: names(7, { weekday: 'short' }, dayDate),
+        ...texts.calendar,
     };
     const syncCheckout = () => {
         const start = $(checkin).datepicker('getDate');

@@ -5,7 +5,7 @@
     <div>
         <ul class="flex space-x-2 rtl:space-x-reverse">
             <li>
-                <a href="javascript:;" class="text-primary hover:underline">Components</a>
+                <a href="javascript:;" class="text-primary hover:underline">Composants</a>
             </li>
             <li class="before:content-['/'] ltr:before:mr-1 rtl:before:ml-1">
                 <span>Pricing Table</span>
@@ -15,7 +15,7 @@
             <!-- Basic -->
             <div class="panel">
                 <div class="flex items-center justify-between mb-5">
-                    <h5 class="font-semibold text-lg dark:text-white-light">Basic</h5>
+                    <h5 class="font-semibold text-lg dark:text-white-light">Simple</h5>
                     <a class="font-semibold hover:text-gray-400 dark:text-gray-400 dark:hover:text-gray-600"
                         href="javascript:;" @click="toggleCode('code1')">
                         <span class="flex items-center">
@@ -275,7 +275,7 @@
                     <div class="max-w-[320px] md:max-w-[1140px] mx-auto dark:text-white-dark">
                         <div
                             class="mt-5 md:mt-10 text-center flex justify-center space-x-4 rtl:space-x-reverse font-semibold text-base">
-                            <span :class="!yearlyPrice ? 'text-primary' : 'text-white-dark'">Monthly</span>
+                            <span :class="!yearlyPrice ? 'text-primary' : 'text-white-dark'">Par mois</span>
 
                             <label class="w-12 h-6 relative">
                                 <input id="custom_switch_checkbox1" type="checkbox"
@@ -284,7 +284,7 @@
                                 <span for="custom_switch_checkbox1"
                                     class="outline_checkbox bg-icon border-2 border-[#ebedf2] dark:border-white-dark block h-full rounded-full before:absolute ltr:before:left-1 rtl:before:right-1 before:bg-[#ebedf2] dark:before:bg-white-dark before:bottom-1 before:w-4 before:h-4 before:rounded-full before:bg-admin-close before:bg-no-repeat before:bg-center ltr:peer-checked:before:left-7 rtl:peer-checked:before:right-7 peer-checked:before:bg-admin-checked peer-checked:border-primary peer-checked:before:bg-primary before:transition-all before:duration-300"></span>
                             </label>
-                            <span class="relative" :class="yearlyPrice ? 'text-primary' : 'text-white-dark'">Yearly
+                            <span class="relative" :class="yearlyPrice ? 'text-primary' : 'text-white-dark'">Par an
                                 <span
                                     class="badge bg-success rounded-full absolute ltr:left-full rtl:right-full whitespace-nowrap ltr:ml-2 rtl:mr-2 my-auto hidden">20%
                                     Off</span></span>

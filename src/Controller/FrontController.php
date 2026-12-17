@@ -2,7 +2,7 @@
 
 namespace App\Controller;
 
-use App\Service\DemoAccount;
+use App\Service\DemoTrips;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -99,13 +99,13 @@ final class FrontController extends AbstractController
     }
 
     #[Route('/reservation/{id<\d+>}/confirmer', name: 'app_booking_confirm', methods: ['POST'])]
-    public function confirmBooking(int $id, Request $request, DemoAccount $account): Response
+    public function confirmBooking(int $id, Request $request, DemoTrips $trips): Response
     {
         if (!$stay = $this->findStay($id, $request)) {
             return $this->redirectToListing($id);
         }
 
-        $account->addTrip([
+        $trips->add([
             'listing_id' => $id,
             'title' => $stay['listing']['title'],
             'city' => $stay['listing']['city'],

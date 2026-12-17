@@ -2,28 +2,27 @@
 
 namespace App\Controller;
 
-use App\Service\DemoAccount;
 use App\Service\HostSpace;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Translation\TranslatableMessage;
 
 /** Espace professionnel des hôtes (démonstration, voir HostSpace). */
 #[Route('/hote', name: 'app_host_')]
+#[IsGranted('ROLE_USER')]
 final class HostController extends AbstractController
 {
-    public function __construct(
-        private readonly HostSpace $host,
-        private readonly DemoAccount $account,
-    ) {
+    public function __construct(private readonly HostSpace $host)
+    {
     }
 
     #[Route('', name: 'dashboard', methods: ['GET'])]
     public function dashboard(): Response
     {
-        return $this->renderHost('host/dashboard.html.twig', fn (): array => [
+        return $this->render('host/dashboard.html.twig', [
             'reservations' => $this->host->getReservations(),
             'earnings' => $this->host->getEarnings(),
         ]);
@@ -32,15 +31,12 @@ final class HostController extends AbstractController
     #[Route('/reservations', name: 'reservations', methods: ['GET'])]
     public function reservations(): Response
     {
-        return $this->renderHost('host/reservations.html.twig', fn (): array => ['reservations' => $this->host->getReservations()]);
+        return $this->render('host/reservations.html.twig', ['reservations' => $this->host->getReservations()]);
     }
 
     #[Route('/reservations/{id<\d+>}/{decision<accepter|refuser>}', name: 'decide', methods: ['POST'])]
     public function decide(int $id, string $decision): Response
     {
-        if (!$this->account->getUser()) {
-            return $this->redirectToLogin();
-        }
         if ($this->host->decide($id, 'accepter' === $decision)) {
             $this->addFlash('success', 'accepter' === $decision ? 'La réservation est acceptée.' : 'La demande est refusée.');
         }
@@ -51,10 +47,6 @@ final class HostController extends AbstractController
     #[Route('/calendrier', name: 'calendar', methods: ['GET', 'POST'])]
     public function calendar(Request $request): Response
     {
-        if (!$this->account->getUser()) {
-            return $this->redirectToLogin();
-        }
-
         $listings = $this->host->getListings();
         $listing = $listings[(int) $request->query->getString('logement')] ?? reset($listings);
         $current = new \DateTimeImmutable('first day of this month midnight');
@@ -83,17 +75,13 @@ final class HostController extends AbstractController
     #[Route('/annonces', name: 'listings', methods: ['GET'])]
     public function listings(): Response
     {
-        return $this->renderHost('host/listings.html.twig', fn (): array => ['listings' => $this->host->getListings()]);
+        return $this->render('host/listings.html.twig', ['listings' => $this->host->getListings()]);
     }
 
     #[Route('/annonces/nouvelle', name: 'listing_new', methods: ['GET', 'POST'])]
     #[Route('/annonces/{id<\d+>}', name: 'listing_edit', methods: ['GET', 'POST'])]
     public function listingForm(Request $request, ?int $id = null): Response
     {
-        if (!$this->account->getUser()) {
-            return $this->redirectToLogin();
-        }
-
         $listing = ['title' => '', 'city' => '', 'country' => '', 'price' => '', 'guests' => 2, 'bedrooms' => 1, 'beds' => 1, 'baths' => 1, 'photo' => HostSpace::PHOTOS[0], 'description' => ''];
         if (null !== $id) {
             $listing = $this->host->getListings()[$id] ?? throw $this->createNotFoundException('Annonce introuvable.');
@@ -122,9 +110,6 @@ final class HostController extends AbstractController
     #[Route('/annonces/{id<\d+>}/publication', name: 'listing_toggle', methods: ['POST'])]
     public function toggleListing(int $id): Response
     {
-        if (!$this->account->getUser()) {
-            return $this->redirectToLogin();
-        }
         if (!isset($this->host->getListings()[$id])) {
             throw $this->createNotFoundException('Annonce introuvable.');
         }
@@ -136,27 +121,16 @@ final class HostController extends AbstractController
     #[Route('/messages', name: 'messages', methods: ['GET'])]
     public function messages(): Response
     {
-        return $this->renderHost('host/messages.html.twig', fn (): array => ['reservations' => $this->host->getReservations()]);
+        return $this->render('host/messages.html.twig', ['reservations' => $this->host->getReservations()]);
     }
 
     #[Route('/revenus', name: 'earnings', methods: ['GET'])]
     public function earnings(): Response
     {
-        return $this->renderHost('host/earnings.html.twig', fn (): array => [
+        return $this->render('host/earnings.html.twig', [
             'earnings' => $this->host->getEarnings(),
             'reservations' => $this->host->getReservations(),
         ]);
-    }
-
-    /** @param \Closure(): array $data */
-    private function renderHost(string $template, \Closure $data): Response
-    {
-        return $this->account->getUser() ? $this->render($template, $data()) : $this->redirectToLogin();
-    }
-
-    private function redirectToLogin(): Response
-    {
-        return $this->redirectToRoute('app_login', ['vers' => $this->generateUrl('app_host_dashboard')]);
     }
 
     /** @return array{array<string, mixed>, array<string, string|TranslatableMessage>} données et erreurs par champ */

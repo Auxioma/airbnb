@@ -8,10 +8,10 @@
     <div x-data="modals">
         <ul class="flex space-x-2 rtl:space-x-reverse">
             <li>
-                <a href="javascript:;" class="text-primary hover:underline">Components</a>
+                <a href="javascript:;" class="text-primary hover:underline">Composants</a>
             </li>
             <li class="before:content-['/'] ltr:before:mr-1 rtl:before:ml-1">
-                <span>Modals</span>
+                <span>Fenêtres modales</span>
             </li>
         </ul>
 
@@ -37,7 +37,7 @@
                 <!-- basic -->
                 <div class="panel">
                     <div class="flex items-center justify-between mb-5">
-                        <h5 class="font-semibold text-lg dark:text-white-light">Basic</h5>
+                        <h5 class="font-semibold text-lg dark:text-white-light">Simple</h5>
                         <a class="font-semibold hover:text-gray-400 dark:text-gray-400 dark:hover:text-gray-600"
                             href="javascript:;" @click="toggleCode('code1')">
                             <span class="flex items-center">
@@ -273,7 +273,7 @@
                 <!-- static -->
                 <div class="panel">
                     <div class="flex items-center justify-between mb-5">
-                        <h5 class="font-semibold text-lg dark:text-white-light">Static</h5>
+                        <h5 class="font-semibold text-lg dark:text-white-light">Statique</h5>
                         <a class="font-semibold hover:text-gray-400 dark:text-gray-400 dark:hover:text-gray-600"
                             href="javascript:;" @click="toggleCode('code3')">
                             <span class="flex items-center">
@@ -1584,7 +1584,7 @@
 
                             <!-- tabs -->
                             <div x-data="modal">
-                                <button type="button" class="btn btn-info" @click="toggle">Tabs</button>
+                                <button type="button" class="btn btn-info" @click="toggle">Onglets</button>
                                 <div class="fixed inset-0 bg-[black]/60 z-[999] hidden overflow-y-auto"
                                     :class="open && '!block'">
                                     <div class="flex items-start justify-center min-h-screen px-4"
@@ -1630,7 +1630,7 @@
                                                                         '!border-white-light !border-b-white text-primary dark:!border-[#191e3a] dark:!border-b-black': tab ===
                                                                             'profile'
                                                                     }"
-                                                                    @click="tab = 'profile'">Profile</a>
+                                                                    @click="tab = 'profile'">Profil</a>
                                                             </li>
                                                             <li>
                                                                 <a href="javascript:;"
@@ -1719,7 +1719,7 @@
 
                             <!-- profile -->
                             <div x-data="modal">
-                                <button type="button" class="btn btn-success" @click="toggle">Profile</button>
+                                <button type="button" class="btn btn-success" @click="toggle">Profil</button>
                                 <div class="fixed inset-0 bg-[black]/60 z-[999] hidden overflow-y-auto"
                                     :class="open && '!block'">
                                     <div class="flex items-start justify-center min-h-screen px-4"
@@ -1764,7 +1764,7 @@
 
                             <!-- login -->
                             <div x-data="modal">
-                                <button type="button" class="btn btn-warning" @click="toggle">Login</button>
+                                <button type="button" class="btn btn-warning" @click="toggle">Connexion</button>
                                 <div class="fixed inset-0 bg-[black]/60 z-[999] hidden overflow-y-auto"
                                     :class="open && '!block'">
                                     <div class="flex items-start justify-center min-h-screen px-4"
@@ -1773,7 +1773,7 @@
                                             class="panel border-0 py-1 px-4 rounded-lg overflow-hidden w-full max-w-sm my-8">
                                             <div
                                                 class="flex items-center justify-between p-5 font-semibold text-lg dark:text-white">
-                                                Login
+                                                Connexion
                                                 <button type="button" @click="toggle"
                                                     class="text-white-dark hover:text-dark">
 
@@ -1829,7 +1829,7 @@
                                                             class="form-input ltr:pl-10 rtl:pr-10" />
                                                     </div>
                                                     <button type="button"
-                                                        class="btn btn-primary w-full">Login</button>
+                                                        class="btn btn-primary w-full">Connexion</button>
                                                 </form>
                                             </div>
                                             <div
@@ -1879,7 +1879,7 @@
 
                             <!-- Register -->
                             <div x-data="modal">
-                                <button type="button" class="btn btn-danger" @click="toggle">Register</button>
+                                <button type="button" class="btn btn-danger" @click="toggle">Inscription</button>
                                 <div class="fixed inset-0 bg-[black]/60 z-[999] hidden overflow-y-auto"
                                     :class="open && '!block'">
                                     <div class="flex items-start justify-center min-h-screen px-4"
@@ -1888,7 +1888,7 @@
                                             class="panel border-0 py-1 px-4 rounded-lg overflow-hidden w-full max-w-sm my-8">
                                             <div
                                                 class="flex items-center justify-between p-5 font-semibold text-lg dark:text-white">
-                                                Register
+                                                Inscription
                                                 <button type="button" @click="toggle"
                                                     class="text-white-dark hover:text-dark">
 

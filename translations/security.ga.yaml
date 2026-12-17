@@ -1,0 +1,5 @@
+# Symfony ne fournit pas ces messages dans cette langue. Traduction automatique, à faire relire.
+'Invalid credentials.': 'Seoladh ríomhphoist nó pasfhocal mícheart.'
+'Invalid CSRF token.': 'Comhartha CSRF neamhbhailí.'
+'Too many failed login attempts, please try again in %minutes% minute.': 'An iomarca iarrachtaí. Bain triail eile as i gceann %minutes% nóiméad.'
+'Too many failed login attempts, please try again in %minutes% minutes.': 'An iomarca iarrachtaí. Bain triail eile as i gceann %minutes% nóiméad.'

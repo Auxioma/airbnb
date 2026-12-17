@@ -4,9 +4,9 @@
 
 {% block body %}
 {# Conversations de démo : une par voyage réservé, plus le message d'accueil. #}
-{% set threads = [{name: 'Cityscape', subject: 'Bienvenue'|trans, photo: null, text: 'Bonjour {name}, bienvenue sur Cityscape. Vos échanges avec les hôtes arriveront ici.'|trans({name: account.user.firstname})}] %}
-{% for trip in account.trips %}
-    {% set threads = [{name: 'Léa', subject: trip.city ~ ', ' ~ trip.title|trans, photo: 'hote', text: 'Bonjour {name}, merci pour votre réservation. À quelle heure pensez-vous arriver ?'|trans({name: account.user.firstname})}]|merge(threads) %}
+{% set threads = [{name: 'Cityscape', subject: 'Bienvenue'|trans, photo: null, text: 'Bonjour {name}, bienvenue sur Cityscape. Vos échanges avec les hôtes arriveront ici.'|trans({name: app.user.profile.firstName})}] %}
+{% for trip in demo_trips.all %}
+    {% set threads = [{name: 'Léa', subject: trip.city ~ ', ' ~ trip.title|trans, photo: 'hote', text: 'Bonjour {name}, merci pour votre réservation. À quelle heure pensez-vous arriver ?'|trans({name: app.user.profile.firstName})}]|merge(threads) %}
 {% endfor %}
 
 <div class="account-page account-page--wide">

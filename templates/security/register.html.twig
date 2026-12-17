@@ -6,10 +6,9 @@
 <section class="auth">
     <div class="auth__card">
         <h1>{{ 'Créer un compte'|trans }}</h1>
-        <p class="demo-note"><i class="las la-info-circle" aria-hidden="true"></i> {{ 'Compte de démonstration : n’importe quel mot de passe convient et il n’est jamais envoyé.'|trans }}</p>
         {% if error is defined %}<p class="form-error" role="alert">{{ error|trans }}</p>{% endif %}
-        {# Le mot de passe n'a volontairement pas d'attribut "name" tant que l'authentification est fictive. #}
         <form method="post">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('register') }}">
             <div class="auth__row">
                 <div>
                     <label for="firstname">{{ 'Prénom'|trans }}</label>
@@ -26,14 +25,14 @@
 
             <label for="password">{{ 'Mot de passe'|trans }}</label>
             <div class="password-field">
-                <input type="password" id="password" class="common-input" autocomplete="new-password" minlength="8" aria-describedby="password-help" required>
+                <input type="password" id="password" name="password" class="common-input" autocomplete="new-password" minlength="8" aria-describedby="password-help" required>
                 <button type="button" data-toggle-password="password">{{ 'Afficher'|trans }}</button>
             </div>
             <p class="auth__help" id="password-help">{{ '8 caractères minimum.'|trans }}</p>
 
             <button type="submit" class="button-primary">{{ 'Créer un compte'|trans }}</button>
         </form>
-        <p class="auth__switch">{{ 'Déjà inscrit ?'|trans }} <a href="{{ path('app_login', app.request.query.has('vers') ? {vers: app.request.query.get('vers')} : {}) }}">{{ 'Connexion'|trans }}</a></p>
+        <p class="auth__switch">{{ 'Déjà inscrit ?'|trans }} <a href="{{ path('app_login') }}">{{ 'Connexion'|trans }}</a></p>
     </div>
 </section>
 {% endblock %}

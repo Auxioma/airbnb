@@ -1,0 +1,5 @@
+# Symfony ne fournit pas ces messages dans cette langue. Traduction automatique, à faire relire.
+'Invalid credentials.': 'Indirizz tal-email jew password ħżiena.'
+'Invalid CSRF token.': 'Token CSRF mhux validu.'
+'Too many failed login attempts, please try again in %minutes% minute.': 'Wisq tentattivi. Erġa’ pprova fi żmien %minutes% minuta.'
+'Too many failed login attempts, please try again in %minutes% minutes.': 'Wisq tentattivi. Erġa’ pprova fi żmien %minutes% minuta.'

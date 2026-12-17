@@ -7,7 +7,7 @@
         <div class="grid xl:grid-cols-3 gap-6 mb-6">
             <div class="panel h-full xl:col-span-2">
                 <div class="flex items-center dark:text-white-light mb-5">
-                    <h5 class="font-semibold text-lg">Revenue</h5>
+                    <h5 class="font-semibold text-lg">Revenus</h5>
                     <div x-data="dropdown" @click.outside="open = false"
                         class="dropdown ltr:ml-auto rtl:mr-auto">
                         <a href="javascript:;" @click="toggle">
@@ -23,13 +23,13 @@
                         </a>
                         <ul x-cloak x-show="open" x-transition x-transition.duration.300ms
                             class="ltr:right-0 rtl:left-0">
-                            <li><a href="javascript:;" @click="toggle">Weekly</a></li>
-                            <li><a href="javascript:;" @click="toggle">Monthly</a></li>
-                            <li><a href="javascript:;" @click="toggle">Yearly</a></li>
+                            <li><a href="javascript:;" @click="toggle">Par semaine</a></li>
+                            <li><a href="javascript:;" @click="toggle">Par mois</a></li>
+                            <li><a href="javascript:;" @click="toggle">Par an</a></li>
                         </ul>
                     </div>
                 </div>
-                <p class="text-lg dark:text-white-light/90">Total Profit <span
+                <p class="text-lg dark:text-white-light/90">Bénéfice total <span
                         class="text-primary ml-2">$10,840</span></p>
                 <div class="relative overflow-hidden">
                     <div x-ref="revenueChart" class="bg-white dark:bg-black rounded-lg">
@@ -45,7 +45,7 @@
 
             <div class="panel h-full">
                 <div class="flex items-center mb-5">
-                    <h5 class="font-semibold text-lg dark:text-white-light">Sales By Category</h5>
+                    <h5 class="font-semibold text-lg dark:text-white-light">Ventes par catégorie</h5>
                 </div>
                 <div class="overflow-hidden">
                     <div x-ref="salesByCategory" class="bg-white dark:bg-black rounded-lg">
@@ -63,8 +63,8 @@
         <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-6 mb-6">
             <div class="panel h-full sm:col-span-2 xl:col-span-1">
                 <div class="flex items-center mb-5">
-                    <h5 class="font-semibold text-lg dark:text-white-light">Daily Sales <span
-                            class="block text-white-dark text-sm font-normal">Go to columns for details.</span></h5>
+                    <h5 class="font-semibold text-lg dark:text-white-light">Ventes du jour <span
+                            class="block text-white-dark text-sm font-normal">Le détail est dans les colonnes.</span></h5>
                     <div class="ltr:ml-auto rtl:mr-auto relative">
                         <div
                             class="w-11 h-11 text-warning bg-[#ffeccb] dark:bg-warning dark:text-[#ffeccb] grid place-content-center rounded-full">
@@ -93,7 +93,7 @@
 
             <div class="panel h-full">
                 <div class="flex items-center dark:text-white-light mb-5">
-                    <h5 class="font-semibold text-lg">Summary</h5>
+                    <h5 class="font-semibold text-lg">Résumé</h5>
                     <div x-data="dropdown" @click.outside="open = false"
                         class="dropdown ltr:ml-auto rtl:mr-auto">
                         <a href="javascript:;" @click="toggle">
@@ -109,9 +109,9 @@
                         </a>
                         <ul x-cloak x-show="open" x-transition x-transition.duration.300ms
                             class="ltr:right-0 rtl:left-0">
-                            <li><a href="javascript:;" @click="toggle">View Report</a></li>
-                            <li><a href="javascript:;" @click="toggle">Edit Report</a></li>
-                            <li><a href="javascript:;" @click="toggle">Mark as Done</a></li>
+                            <li><a href="javascript:;" @click="toggle">Voir le rapport</a></li>
+                            <li><a href="javascript:;" @click="toggle">Modifier le rapport</a></li>
+                            <li><a href="javascript:;" @click="toggle">Marquer comme terminé</a></li>
                         </ul>
                     </div>
                 </div>
@@ -133,7 +133,7 @@
                         </div>
                         <div class="flex-1">
                             <div class="flex font-semibold text-white-dark mb-2">
-                                <h6>Income</h6>
+                                <h6>Recettes</h6>
                                 <p class="ltr:ml-auto rtl:mr-auto">$92,600</p>
                             </div>
                             <div class="rounded-full h-2 bg-dark-light dark:bg-[#1b2e4b] shadow">
@@ -162,7 +162,7 @@
                         </div>
                         <div class="flex-1">
                             <div class="flex font-semibold text-white-dark mb-2">
-                                <h6>Profit</h6>
+                                <h6>Bénéfice</h6>
                                 <p class="ltr:ml-auto rtl:mr-auto">$37,515</p>
                             </div>
                             <div class="w-full rounded-full h-2 bg-dark-light dark:bg-[#1b2e4b] shadow">
@@ -191,7 +191,7 @@
                         </div>
                         <div class="flex-1">
                             <div class="flex font-semibold text-white-dark mb-2">
-                                <h6>Expenses</h6>
+                                <h6>Dépenses</h6>
                                 <p class="ltr:ml-auto rtl:mr-auto">$55,085</p>
                             </div>
                             <div class="w-full rounded-full h-2 bg-dark-light dark:bg-[#1b2e4b] shadow">
@@ -229,7 +229,7 @@
                     </div>
                     <h5 class="font-semibold text-2xl ltr:text-right rtl:text-left dark:text-white-light">
                         3,192
-                        <span class="block text-sm font-normal">Total Orders</span>
+                        <span class="block text-sm font-normal">Commandes</span>
                     </h5>
                 </div>
                 <div x-ref="totalOrders" class="bg-transparent rounded-lg overflow-hidden">
@@ -245,144 +245,138 @@
 
         <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-6 mb-6">
             <div class="panel h-full sm:col-span-2 xl:col-span-1 pb-0">
-                <h5 class="font-semibold text-lg dark:text-white-light mb-5">Recent Activities</h5>
+                <h5 class="font-semibold text-lg dark:text-white-light mb-5">Activité récente</h5>
 
                 <div class="perfect-scrollbar relative mb-4 h-[290px] pr-3 -mr-3">
                     <div class="text-sm cursor-pointer">
                         <div class="flex items-center py-1.5 relative group">
                             <div class="bg-primary w-1.5 h-1.5 rounded-full ltr:mr-1 rtl:ml-1.5"></div>
-                            <div class="flex-1">Updated Server Logs</div>
-                            <div class="ltr:ml-auto rtl:mr-auto text-xs text-white-dark dark:text-gray-500">Just
-                                Now</div>
+                            <div class="flex-1">Journaux du serveur mis à jour</div>
+                            <div class="ltr:ml-auto rtl:mr-auto text-xs text-white-dark dark:text-gray-500">À l’instant</div>
 
                             <span
-                                class="badge badge-outline-primary absolute ltr:right-0 rtl:left-0 text-xs bg-primary-light dark:bg-[#0e1726] opacity-0 group-hover:opacity-100">Pending</span>
+                                class="badge badge-outline-primary absolute ltr:right-0 rtl:left-0 text-xs bg-primary-light dark:bg-[#0e1726] opacity-0 group-hover:opacity-100">En attente</span>
                         </div>
                         <div class="flex items-center py-1.5 relative group">
                             <div class="bg-success w-1.5 h-1.5 rounded-full ltr:mr-1 rtl:ml-1.5"></div>
-                            <div class="flex-1">Send Mail to HR and Admin</div>
-                            <div class="ltr:ml-auto rtl:mr-auto text-xs text-white-dark dark:text-gray-500">2 min
-                                ago</div>
+                            <div class="flex-1">E-mail envoyé aux RH et à l’administration</div>
+                            <div class="ltr:ml-auto rtl:mr-auto text-xs text-white-dark dark:text-gray-500">Il y a 2 min</div>
 
                             <span
-                                class="badge badge-outline-success absolute ltr:right-0 rtl:left-0 text-xs bg-success-light dark:bg-[#0e1726] opacity-0 group-hover:opacity-100">Completed</span>
+                                class="badge badge-outline-success absolute ltr:right-0 rtl:left-0 text-xs bg-success-light dark:bg-[#0e1726] opacity-0 group-hover:opacity-100">Terminé</span>
                         </div>
                         <div class="flex items-center py-1.5 relative group">
                             <div class="bg-danger w-1.5 h-1.5 rounded-full ltr:mr-1 rtl:ml-1.5"></div>
-                            <div class="flex-1">Backup Files EOD</div>
+                            <div class="flex-1">Sauvegarde des fichiers du soir</div>
                             <div class="ltr:ml-auto rtl:mr-auto text-xs text-white-dark dark:text-gray-500">14:00
                             </div>
 
                             <span
-                                class="badge badge-outline-danger absolute ltr:right-0 rtl:left-0 text-xs bg-danger-light dark:bg-[#0e1726] opacity-0 group-hover:opacity-100">Pending</span>
+                                class="badge badge-outline-danger absolute ltr:right-0 rtl:left-0 text-xs bg-danger-light dark:bg-[#0e1726] opacity-0 group-hover:opacity-100">En attente</span>
                         </div>
                         <div class="flex items-center py-1.5 relative group">
                             <div class="bg-black w-1.5 h-1.5 rounded-full ltr:mr-1 rtl:ml-1.5"></div>
-                            <div class="flex-1">Collect documents from Sara</div>
+                            <div class="flex-1">Récupérer les documents de Sara</div>
                             <div class="ltr:ml-auto rtl:mr-auto text-xs text-white-dark dark:text-gray-500">16:00
                             </div>
 
                             <span
-                                class="badge badge-outline-dark absolute ltr:right-0 rtl:left-0 text-xs bg-dark-light dark:bg-[#0e1726] opacity-0 group-hover:opacity-100">Completed</span>
+                                class="badge badge-outline-dark absolute ltr:right-0 rtl:left-0 text-xs bg-dark-light dark:bg-[#0e1726] opacity-0 group-hover:opacity-100">Terminé</span>
                         </div>
                         <div class="flex items-center py-1.5 relative group">
                             <div class="bg-warning w-1.5 h-1.5 rounded-full ltr:mr-1 rtl:ml-1.5"></div>
-                            <div class="flex-1">Conference call with Marketing Manager.</div>
+                            <div class="flex-1">Appel avec la direction marketing.</div>
                             <div class="ltr:ml-auto rtl:mr-auto text-xs text-white-dark dark:text-gray-500">17:00
                             </div>
 
                             <span
-                                class="badge badge-outline-warning absolute ltr:right-0 rtl:left-0 text-xs bg-warning-light dark:bg-[#0e1726] opacity-0 group-hover:opacity-100">In
-                                progress</span>
+                                class="badge badge-outline-warning absolute ltr:right-0 rtl:left-0 text-xs bg-warning-light dark:bg-[#0e1726] opacity-0 group-hover:opacity-100">En cours</span>
                         </div>
                         <div class="flex items-center py-1.5 relative group">
                             <div class="bg-info w-1.5 h-1.5 rounded-full ltr:mr-1 rtl:ml-1.5"></div>
-                            <div class="flex-1">Rebooted Server</div>
+                            <div class="flex-1">Serveur redémarré</div>
                             <div class="ltr:ml-auto rtl:mr-auto text-xs text-white-dark dark:text-gray-500">17:00
                             </div>
 
                             <span
-                                class="badge badge-outline-info absolute ltr:right-0 rtl:left-0 text-xs bg-info-light dark:bg-[#0e1726] opacity-0 group-hover:opacity-100">Completed</span>
+                                class="badge badge-outline-info absolute ltr:right-0 rtl:left-0 text-xs bg-info-light dark:bg-[#0e1726] opacity-0 group-hover:opacity-100">Terminé</span>
                         </div>
                         <div class="flex items-center py-1.5 relative group">
                             <div class="bg-secondary w-1.5 h-1.5 rounded-full ltr:mr-1 rtl:ml-1.5"></div>
-                            <div class="flex-1">Send contract details to Freelancer</div>
+                            <div class="flex-1">Envoyer le contrat au prestataire</div>
                             <div class="ltr:ml-auto rtl:mr-auto text-xs text-white-dark dark:text-gray-500">18:00
                             </div>
 
                             <span
-                                class="badge badge-outline-secondary absolute ltr:right-0 rtl:left-0 text-xs bg-secondary-light dark:bg-[#0e1726] opacity-0 group-hover:opacity-100">Pending</span>
+                                class="badge badge-outline-secondary absolute ltr:right-0 rtl:left-0 text-xs bg-secondary-light dark:bg-[#0e1726] opacity-0 group-hover:opacity-100">En attente</span>
                         </div>
                         <div class="flex items-center py-1.5 relative group">
                             <div class="bg-primary w-1.5 h-1.5 rounded-full ltr:mr-1 rtl:ml-1.5"></div>
-                            <div class="flex-1">Updated Server Logs</div>
-                            <div class="ltr:ml-auto rtl:mr-auto text-xs text-white-dark dark:text-gray-500">Just
-                                Now</div>
+                            <div class="flex-1">Journaux du serveur mis à jour</div>
+                            <div class="ltr:ml-auto rtl:mr-auto text-xs text-white-dark dark:text-gray-500">À l’instant</div>
 
                             <span
-                                class="badge badge-outline-primary absolute ltr:right-0 rtl:left-0 text-xs bg-primary-light dark:bg-[#0e1726] opacity-0 group-hover:opacity-100">Pending</span>
+                                class="badge badge-outline-primary absolute ltr:right-0 rtl:left-0 text-xs bg-primary-light dark:bg-[#0e1726] opacity-0 group-hover:opacity-100">En attente</span>
                         </div>
                         <div class="flex items-center py-1.5 relative group">
                             <div class="bg-success w-1.5 h-1.5 rounded-full ltr:mr-1 rtl:ml-1.5"></div>
-                            <div class="flex-1">Send Mail to HR and Admin</div>
-                            <div class="ltr:ml-auto rtl:mr-auto text-xs text-white-dark dark:text-gray-500">2 min
-                                ago</div>
+                            <div class="flex-1">E-mail envoyé aux RH et à l’administration</div>
+                            <div class="ltr:ml-auto rtl:mr-auto text-xs text-white-dark dark:text-gray-500">Il y a 2 min</div>
 
                             <span
-                                class="badge badge-outline-success absolute ltr:right-0 rtl:left-0 text-xs bg-success-light dark:bg-[#0e1726] opacity-0 group-hover:opacity-100">Completed</span>
+                                class="badge badge-outline-success absolute ltr:right-0 rtl:left-0 text-xs bg-success-light dark:bg-[#0e1726] opacity-0 group-hover:opacity-100">Terminé</span>
                         </div>
                         <div class="flex items-center py-1.5 relative group">
                             <div class="bg-danger w-1.5 h-1.5 rounded-full ltr:mr-1 rtl:ml-1.5"></div>
-                            <div class="flex-1">Backup Files EOD</div>
+                            <div class="flex-1">Sauvegarde des fichiers du soir</div>
                             <div class="ltr:ml-auto rtl:mr-auto text-xs text-white-dark dark:text-gray-500">14:00
                             </div>
 
                             <span
-                                class="badge badge-outline-danger absolute ltr:right-0 rtl:left-0 text-xs bg-danger-light dark:bg-[#0e1726] opacity-0 group-hover:opacity-100">Pending</span>
+                                class="badge badge-outline-danger absolute ltr:right-0 rtl:left-0 text-xs bg-danger-light dark:bg-[#0e1726] opacity-0 group-hover:opacity-100">En attente</span>
                         </div>
                         <div class="flex items-center py-1.5 relative group">
                             <div class="bg-black w-1.5 h-1.5 rounded-full ltr:mr-1 rtl:ml-1.5"></div>
-                            <div class="flex-1">Collect documents from Sara</div>
+                            <div class="flex-1">Récupérer les documents de Sara</div>
                             <div class="ltr:ml-auto rtl:mr-auto text-xs text-white-dark dark:text-gray-500">16:00
                             </div>
 
                             <span
-                                class="badge badge-outline-dark absolute ltr:right-0 rtl:left-0 text-xs bg-dark-light dark:bg-[#0e1726] opacity-0 group-hover:opacity-100">Completed</span>
+                                class="badge badge-outline-dark absolute ltr:right-0 rtl:left-0 text-xs bg-dark-light dark:bg-[#0e1726] opacity-0 group-hover:opacity-100">Terminé</span>
                         </div>
                         <div class="flex items-center py-1.5 relative group">
                             <div class="bg-warning w-1.5 h-1.5 rounded-full ltr:mr-1 rtl:ml-1.5"></div>
-                            <div class="flex-1">Conference call with Marketing Manager.</div>
+                            <div class="flex-1">Appel avec la direction marketing.</div>
                             <div class="ltr:ml-auto rtl:mr-auto text-xs text-white-dark dark:text-gray-500">17:00
                             </div>
 
                             <span
-                                class="badge badge-outline-warning absolute ltr:right-0 rtl:left-0 text-xs bg-warning-light dark:bg-[#0e1726] opacity-0 group-hover:opacity-100">In
-                                progress</span>
+                                class="badge badge-outline-warning absolute ltr:right-0 rtl:left-0 text-xs bg-warning-light dark:bg-[#0e1726] opacity-0 group-hover:opacity-100">En cours</span>
                         </div>
                         <div class="flex items-center py-1.5 relative group">
                             <div class="bg-info w-1.5 h-1.5 rounded-full ltr:mr-1 rtl:ml-1.5"></div>
-                            <div class="flex-1">Rebooted Server</div>
+                            <div class="flex-1">Serveur redémarré</div>
                             <div class="ltr:ml-auto rtl:mr-auto text-xs text-white-dark dark:text-gray-500">17:00
                             </div>
 
                             <span
-                                class="badge badge-outline-info absolute ltr:right-0 rtl:left-0 text-xs bg-info-light dark:bg-[#0e1726] opacity-0 group-hover:opacity-100">Completed</span>
+                                class="badge badge-outline-info absolute ltr:right-0 rtl:left-0 text-xs bg-info-light dark:bg-[#0e1726] opacity-0 group-hover:opacity-100">Terminé</span>
                         </div>
                         <div class="flex items-center py-1.5 relative group">
                             <div class="bg-secondary w-1.5 h-1.5 rounded-full ltr:mr-1 rtl:ml-1.5"></div>
-                            <div class="flex-1">Send contract details to Freelancer</div>
+                            <div class="flex-1">Envoyer le contrat au prestataire</div>
                             <div class="ltr:ml-auto rtl:mr-auto text-xs text-white-dark dark:text-gray-500">18:00
                             </div>
 
                             <span
-                                class="badge badge-outline-secondary absolute ltr:right-0 rtl:left-0 text-xs bg-secondary-light dark:bg-[#0e1726] opacity-0 group-hover:opacity-100">Pending</span>
+                                class="badge badge-outline-secondary absolute ltr:right-0 rtl:left-0 text-xs bg-secondary-light dark:bg-[#0e1726] opacity-0 group-hover:opacity-100">En attente</span>
                         </div>
                     </div>
                 </div>
                 <div class="border-t border-white-light dark:border-white/10">
                     <a href="javascript:;"
                         class=" font-semibold group hover:text-primary p-4 flex items-center justify-center group">
-                        View All
+                        Tout voir
                         <svg class="w-4 h-4 rtl:rotate-180 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 transition duration-300 ltr:ml-1 rtl:mr-1"
                             viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path d="M4 12H20M20 12L14 6M20 12L14 18" stroke="currentColor" stroke-width="1.5"
@@ -409,9 +403,9 @@
                         </a>
                         <ul x-cloak x-show="open" x-transition x-transition.duration.300ms
                             class="ltr:right-0 rtl:left-0">
-                            <li><a href="javascript:;" @click="toggle">View Report</a></li>
-                            <li><a href="javascript:;" @click="toggle">Edit Report</a></li>
-                            <li><a href="javascript:;" @click="toggle">Mark as Done</a></li>
+                            <li><a href="javascript:;" @click="toggle">Voir le rapport</a></li>
+                            <li><a href="javascript:;" @click="toggle">Modifier le rapport</a></li>
+                            <li><a href="javascript:;" @click="toggle">Marquer comme terminé</a></li>
                         </ul>
                     </div>
                 </div>
@@ -448,7 +442,7 @@
                                 </svg>
                             </span>
                             <div class="px-3 flex-1">
-                                <div>Cash withdrawal</div>
+                                <div>Retrait d’espèces</div>
                                 <div class="text-xs text-white-dark dark:text-gray-500">04 Jan 1:00PM</div>
                             </div>
                             <span
@@ -513,7 +507,7 @@
                                 </svg>
                             </span>
                             <div class="px-3 flex-1">
-                                <div>Electricity Bill</div>
+                                <div>Facture d’électricité</div>
                                 <div class="text-xs text-white-dark dark:text-gray-500">04 Jan 1:00PM</div>
                             </div>
                             <span
@@ -543,7 +537,7 @@
                         </button>
                     </div>
                     <div class="text-white flex justify-between items-center">
-                        <p class="text-xl">Wallet Balance</p>
+                        <p class="text-xl">Solde</p>
                         <h5 class="ltr:ml-auto rtl:mr-auto text-2xl">
                             <span class="text-white-light">$</span>2953
                         </h5>
@@ -551,7 +545,7 @@
                 </div>
                 <div class="-mt-12 px-8 grid grid-cols-2 gap-2">
                     <div class="bg-white rounded-md shadow px-4 py-2.5 dark:bg-[#060818]">
-                        <span class="flex justify-between items-center mb-4 dark:text-white">Received
+                        <span class="flex justify-between items-center mb-4 dark:text-white">Reçu
                             <svg class="w-4 h-4 text-success" viewBox="0 0 24 24" fill="none"
                                 xmlns="http://www.w3.org/2000/svg">
                                 <path d="M19 15L12 9L5 15" stroke="currentColor" stroke-width="1.5"
@@ -563,7 +557,7 @@
                             $97.99</div>
                     </div>
                     <div class="bg-white rounded-md shadow px-4 py-2.5 dark:bg-[#060818]">
-                        <span class="flex justify-between items-center mb-4 dark:text-white">Spent
+                        <span class="flex justify-between items-center mb-4 dark:text-white">Dépensé
                             <svg class="w-4 h-4 text-danger" viewBox="0 0 24 24" fill="none"
                                 xmlns="http://www.w3.org/2000/svg">
                                 <path d="M19 9L12 15L5 9" stroke="currentColor" stroke-width="1.5"
@@ -578,7 +572,7 @@
                 <div class="p-5">
                     <div class="mb-5">
                         <span
-                            class="bg-[#1b2e4b] text-white text-xs rounded-full px-4 py-1.5 before:bg-white before:w-1.5 before:h-1.5 before:rounded-full ltr:before:mr-2 rtl:before:ml-2 before:inline-block">Pending</span>
+                            class="bg-[#1b2e4b] text-white text-xs rounded-full px-4 py-1.5 before:bg-white before:w-1.5 before:h-1.5 before:rounded-full ltr:before:mr-2 rtl:before:ml-2 before:inline-block">En attente</span>
                     </div>
                     <div class="mb-5 space-y-1">
                         <div class="flex items-center justify-between">
@@ -591,8 +585,8 @@
                         </div>
                     </div>
                     <div class="text-center px-2 flex justify-around">
-                        <button type="button" class="btn btn-secondary ltr:mr-2 rtl:ml-2">View Details</button>
-                        <button type="button" class="btn btn-success">Pay Now $29.51</button>
+                        <button type="button" class="btn btn-secondary ltr:mr-2 rtl:ml-2">Voir le détail</button>
+                        <button type="button" class="btn btn-success">Payer 29,51 $</button>
                     </div>
                 </div>
             </div>
@@ -601,17 +595,17 @@
         <div class="grid lg:grid-cols-2 grid-cols-1 gap-6 mb-6">
             <div class="panel h-full w-full">
                 <div class="flex items-center justify-between mb-5">
-                    <h5 class="font-semibold text-lg dark:text-white-light">Recent Orders</h5>
+                    <h5 class="font-semibold text-lg dark:text-white-light">Commandes récentes</h5>
                 </div>
                 <div class="table-responsive">
                     <table>
                         <thead>
                             <tr>
-                                <th class="ltr:rounded-l-md rtl:rounded-r-md">Customer</th>
-                                <th>Product</th>
-                                <th>Invoice</th>
-                                <th>Price</th>
-                                <th class="ltr:rounded-r-md rtl:rounded-l-md">Status</th>
+                                <th class="ltr:rounded-l-md rtl:rounded-r-md">Client</th>
+                                <th>Produit</th>
+                                <th>Facture</th>
+                                <th>Prix</th>
+                                <th class="ltr:rounded-r-md rtl:rounded-l-md">Statut</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -624,11 +618,11 @@
                                         <span class="whitespace-nowrap">Luke Ivory</span>
                                     </div>
                                 </td>
-                                <td class="text-primary">Headphone</td>
+                                <td class="text-primary">Casque</td>
                                 <td><a href="{{ path('app_admin_apps_invoice_preview') }}">#46894</a></td>
                                 <td>$56.07</td>
                                 <td><span
-                                        class="badge bg-success shadow-md dark:group-hover:bg-transparent">Paid</span>
+                                        class="badge bg-success shadow-md dark:group-hover:bg-transparent">Payée</span>
                                 </td>
                             </tr>
                             <tr class="text-white-dark hover:text-black dark:hover:text-white-light/90 group">
@@ -644,7 +638,7 @@
                                 <td><a href="{{ path('app_admin_apps_invoice_preview') }}">#76894</a></td>
                                 <td>$126.04</td>
                                 <td><span
-                                        class="badge bg-secondary shadow-md dark:group-hover:bg-transparent">Shipped</span>
+                                        class="badge bg-secondary shadow-md dark:group-hover:bg-transparent">Expédiée</span>
                                 </td>
                             </tr>
                             <tr class="text-white-dark hover:text-black dark:hover:text-white-light/90 group">
@@ -656,11 +650,11 @@
                                         <span class="whitespace-nowrap">Laurie Fox</span>
                                     </div>
                                 </td>
-                                <td class="text-warning">Sunglasses</td>
+                                <td class="text-warning">Lunettes de soleil</td>
                                 <td><a href="{{ path('app_admin_apps_invoice_preview') }}">#66894</a></td>
                                 <td>$56.07</td>
                                 <td><span
-                                        class="badge bg-success shadow-md dark:group-hover:bg-transparent">Paid</span>
+                                        class="badge bg-success shadow-md dark:group-hover:bg-transparent">Payée</span>
                                 </td>
                             </tr>
                             <tr class="text-white-dark hover:text-black dark:hover:text-white-light/90 group">
@@ -676,7 +670,7 @@
                                 <td><a href="{{ path('app_admin_apps_invoice_preview') }}">#75844</a></td>
                                 <td>$110.00</td>
                                 <td><span
-                                        class="badge bg-secondary shadow-md dark:group-hover:bg-transparent">Shipped</span>
+                                        class="badge bg-secondary shadow-md dark:group-hover:bg-transparent">Expédiée</span>
                                 </td>
                             </tr>
                             <tr class="text-white-dark hover:text-black dark:hover:text-white-light/90 group">
@@ -688,11 +682,11 @@
                                         <span class="whitespace-nowrap">Irene Collins</span>
                                     </div>
                                 </td>
-                                <td class="text-secondary">Speakers</td>
+                                <td class="text-secondary">Enceintes</td>
                                 <td><a href="{{ path('app_admin_apps_invoice_preview') }}">#46894</a></td>
                                 <td>$56.07</td>
                                 <td><span
-                                        class="badge bg-success shadow-md dark:group-hover:bg-transparent">Paid</span>
+                                        class="badge bg-success shadow-md dark:group-hover:bg-transparent">Payée</span>
                                 </td>
                             </tr>
                         </tbody>
@@ -702,16 +696,16 @@
 
             <div class="panel h-full w-full">
                 <div class="flex items-center justify-between mb-5">
-                    <h5 class="font-semibold text-lg dark:text-white-light">Top Selling Product</h5>
+                    <h5 class="font-semibold text-lg dark:text-white-light">Meilleures ventes</h5>
                 </div>
                 <div class="table-responsive">
                     <table>
                         <thead>
                             <tr class="border-b-0">
-                                <th class="ltr:rounded-l-md rtl:rounded-r-md">Product</th>
-                                <th>Price</th>
-                                <th>Discount</th>
-                                <th>Sold</th>
+                                <th class="ltr:rounded-l-md rtl:rounded-r-md">Produit</th>
+                                <th>Prix</th>
+                                <th>Remise</th>
+                                <th>Vendus</th>
                                 <th class="ltr:rounded-r-md rtl:rounded-l-md">Source</th>
                             </tr>
                         </thead>
@@ -722,8 +716,8 @@
                                             class="w-8 h-8 rounded-md ltr:mr-3 rtl:ml-3 object-cover"
                                             src="{{ asset('admin/images/product-headphones.jpg') }}"
                                             alt="avatar" />
-                                        <p class="whitespace-nowrap">Headphone <span
-                                                class="text-primary block text-xs">Digital</span></p>
+                                        <p class="whitespace-nowrap">Casque <span
+                                                class="text-primary block text-xs">Numérique</span></p>
                                     </div>
                                 </td>
                                 <td>$168.09</td>
@@ -754,8 +748,8 @@
                                             class="w-8 h-8 rounded-md ltr:mr-3 rtl:ml-3 object-cover"
                                             src="{{ asset('admin/images/product-shoes.jpg') }}"
                                             alt="avatar" />
-                                        <p class="whitespace-nowrap">Shoes <span
-                                                class="text-warning block text-xs">Faishon</span></p>
+                                        <p class="whitespace-nowrap">Chaussures <span
+                                                class="text-warning block text-xs">Mode</span></p>
                                     </div>
                                 </td>
                                 <td>$126.04</td>
@@ -785,8 +779,8 @@
                                             class="w-8 h-8 rounded-md ltr:mr-3 rtl:ml-3 object-cover"
                                             src="{{ asset('admin/images/product-watch.jpg') }}"
                                             alt="avatar" />
-                                        <p class="whitespace-nowrap">Watch <span
-                                                class="text-danger block text-xs">Accessories</span></p>
+                                        <p class="whitespace-nowrap">Montre <span
+                                                class="text-danger block text-xs">Accessoires</span></p>
                                     </div>
                                 </td>
                                 <td>$56.07</td>
@@ -806,7 +800,7 @@
                                                 stroke="currentColor" stroke-width="1.5"
                                                 stroke-linecap="round" />
                                         </svg>
-                                        Ads
+                                        Publicités
                                     </a>
                                 </td>
                             </tr>
@@ -816,8 +810,8 @@
                                             class="w-8 h-8 rounded-md ltr:mr-3 rtl:ml-3 object-cover"
                                             src="{{ asset('admin/images/product-laptop.jpg') }}"
                                             alt="avatar" />
-                                        <p class="whitespace-nowrap">Laptop <span
-                                                class="text-primary block text-xs">Digital</span></p>
+                                        <p class="whitespace-nowrap">Ordinateur portable <span
+                                                class="text-primary block text-xs">Numérique</span></p>
                                     </div>
                                 </td>
                                 <td>$110.00</td>
@@ -837,7 +831,7 @@
                                                 stroke="currentColor" stroke-width="1.5"
                                                 stroke-linecap="round" />
                                         </svg>
-                                        Email
+                                        E-mail
                                     </a>
                                 </td>
                             </tr>
@@ -847,8 +841,8 @@
                                             class="w-8 h-8 rounded-md ltr:mr-3 rtl:ml-3 object-cover"
                                             src="{{ asset('admin/images/product-camera.jpg') }}"
                                             alt="avatar" />
-                                        <p class="whitespace-nowrap">Camera <span
-                                                class="text-primary block text-xs">Digital</span></p>
+                                        <p class="whitespace-nowrap">Appareil photo <span
+                                                class="text-primary block text-xs">Numérique</span></p>
                                     </div>
                                 </td>
                                 <td>$56.07</td>
@@ -868,7 +862,7 @@
                                                 stroke="currentColor" stroke-width="1.5"
                                                 stroke-linecap="round" />
                                         </svg>
-                                        Referral
+                                        Parrainage
                                     </a>
                                 </td>
                             </tr>
@@ -926,7 +920,7 @@
 
             <div class="panel h-full">
                 <div class="flex items-center justify-between dark:text-white-light mb-5">
-                    <h5 class="font-semibold text-lg ">Expenses</h5>
+                    <h5 class="font-semibold text-lg ">Dépenses</h5>
                     <div x-data="dropdown" @click.outside="open = false" class="dropdown">
                         <a href="javascript:;" @click="toggle">
                             <svg class="w-5 h-5 text-black/70 dark:text-white/70 hover:!text-primary"
@@ -1072,7 +1066,7 @@
                         </a>
                         <ul x-cloak x-show="open" x-transition x-transition.duration.300ms
                             class="ltr:right-0 rtl:left-0">
-                            <li><a href="javascript:;" @click="toggle">View All</a></li>
+                            <li><a href="javascript:;" @click="toggle">Tout voir</a></li>
                             <li><a href="javascript:;" @click="toggle">Mark as Read</a></li>
                         </ul>
                     </div>
@@ -1366,7 +1360,7 @@
                     </div>
                     <div class="ltr:ml-3 rtl:mr-3 font-semibold">
                         <p class="text-xl dark:text-white-light">1,900</p>
-                        <h5 class="text-[#506690] text-xs">Referral</h5>
+                        <h5 class="text-[#506690] text-xs">Parrainage</h5>
                     </div>
                 </div>
                 <div class="h-40 overflow-hidden">
@@ -1488,8 +1482,7 @@
 
                     <div class="w-full absolute bottom-0 flex items-center justify-between p-5 -mx-5">
                         <a href="javascript:;"
-                            class="btn btn-secondary btn-lg w-full border-0 bg-gradient-to-r from-[#3d38e1] to-[#1e9afe]">View
-                            Details</a>
+                            class="btn btn-secondary btn-lg w-full border-0 bg-gradient-to-r from-[#3d38e1] to-[#1e9afe]">Voir le détail</a>
                     </div>
                 </div>
             </div>
@@ -1523,7 +1516,7 @@
                             class="ltr:right-0 rtl:left-0">
                             <li><a href="javascript:;" @click="toggle">View Project</a></li>
                             <li><a href="javascript:;" @click="toggle">Edit Project</a></li>
-                            <li><a href="javascript:;" @click="toggle">Mark as Done</a></li>
+                            <li><a href="javascript:;" @click="toggle">Marquer comme terminé</a></li>
                         </ul>
                     </div>
                 </div>

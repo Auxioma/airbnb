@@ -25,7 +25,7 @@
         <div class="host-header__actions">
             {{ include('partials/_language_menu.html.twig') }}
             <a href="{{ path('app_home') }}" class="site-header__host">{{ 'Mode voyageur'|trans }}</a>
-            <a href="{{ path('app_profile') }}" class="avatar" aria-label="{{ 'Profil'|trans }}">{{ account.user.firstname|first|upper }}</a>
+            <a href="{{ path('app_profile') }}" class="avatar" aria-label="{{ 'Profil'|trans }}">{{ app.user.profile.firstName|first|upper }}</a>
         </div>
     </div>
 </header>

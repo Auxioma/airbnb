@@ -6,7 +6,7 @@
     <div>
         <ul class="flex space-x-2 rtl:space-x-reverse">
             <li>
-                <a href="javascript:;" class="text-primary hover:underline">Forms</a>
+                <a href="javascript:;" class="text-primary hover:underline">Formulaires</a>
             </li>
             <li class="before:content-['/'] ltr:before:mr-1 rtl:before:ml-1">
                 <span>Validation</span>
@@ -16,7 +16,7 @@
             <!-- Basic -->
             <div class="panel">
                 <div class="flex items-center justify-between mb-5">
-                    <h5 class="font-semibold text-lg dark:text-white-light">Basic</h5>
+                    <h5 class="font-semibold text-lg dark:text-white-light">Simple</h5>
                     <a class="font-semibold hover:text-gray-400 dark:text-gray-400 dark:hover:text-gray-600"
                         href="javascript:;" @click="toggleCode('code1')">
                         <span class="flex items-center">
@@ -108,7 +108,7 @@
             <!-- Email -->
             <div class="panel">
                 <div class="flex items-center justify-between mb-5">
-                    <h5 class="font-semibold text-lg dark:text-white-light">Email</h5>
+                    <h5 class="font-semibold text-lg dark:text-white-light">E-mail</h5>
                     <a class="font-semibold hover:text-gray-400 dark:text-gray-400 dark:hover:text-gray-600"
                         href="javascript:;" @click="toggleCode('code2')">
                         <span class="flex items-center">
@@ -134,7 +134,7 @@
                             :class="[isSubmitForm2 ? (form2.email && emailValidate(form2.email) ? 'has-success' : 'has-error') :
                                 ''
                             ]">
-                            <label for="Email">Email</label>
+                            <label for="Email">E-mail</label>
                             <input id="Email" type="text" placeholder="Enter Email" class="form-input"
                                 x-model="form2.email" />
                             <template x-if="isSubmitForm2 && form2.email && emailValidate(form2.email)">
@@ -703,7 +703,7 @@
             <!-- Tooltips -->
             <div class="panel">
                 <div class="flex items-center justify-between mb-5">
-                    <h5 class="font-semibold text-lg dark:text-white-light">Tooltips</h5>
+                    <h5 class="font-semibold text-lg dark:text-white-light">Infobulles</h5>
                     <a class="font-semibold hover:text-gray-400 dark:text-gray-400 dark:hover:text-gray-600"
                         href="javascript:;" @click="toggleCode('code6')">
                         <span class="flex items-center">

@@ -8,7 +8,7 @@
 {% set today = reservations|filter(r => r.state in ['arriving', 'current', 'leaving']) %}
 {% set upcoming = reservations|filter(r => r.state == 'upcoming') %}
 
-<h1>{{ 'Bonjour {name}'|trans({name: account.user.firstname}) }}</h1>
+<h1>{{ 'Bonjour {name}'|trans({name: app.user.profile.firstName}) }}</h1>
 
 <dl class="stats">
     <div><dt>{{ 'Revenus ce mois-ci'|trans }}</dt><dd>{{ format.euros(earnings.current) }}</dd></div>

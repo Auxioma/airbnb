@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../schema.json
 twig:
     globals:
-        account: '@App\Service\DemoAccount'
+        demo_trips: '@App\Service\DemoTrips'
     file_name_pattern: '*.twig'
 
 when@test:

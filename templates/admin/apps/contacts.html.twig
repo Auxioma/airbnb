@@ -49,7 +49,7 @@
                                                     class="form-input" x-model="params.name" />
                                             </div>
                                             <div class="mb-5">
-                                                <label for="email">Email</label>
+                                                <label for="email">E-mail</label>
                                                 <input id="email" type="email" placeholder="Enter Email"
                                                     class="form-input" x-model="params.email" />
                                             </div>
@@ -151,7 +151,7 @@
                         <thead>
                             <tr>
                                 <th>Name</th>
-                                <th>Email</th>
+                                <th>E-mail</th>
                                 <th>Location</th>
                                 <th>Phone</th>
                                 <th class="!text-center">Actions</th>
@@ -193,7 +193,7 @@
                                     <td>
                                         <div class="flex gap-4 items-center justify-center">
                                             <button type="button" class="btn btn-sm btn-outline-primary"
-                                                @click="editUser(contact)">Edit</button>
+                                                @click="editUser(contact)">Modifier</button>
                                             <button type="button" class="btn btn-sm btn-outline-danger"
                                                 @click="deleteUser(contact)">Delete</button>
                                         </div>
@@ -317,7 +317,7 @@
                         </div>
                         <div class="mt-6 flex gap-4 absolute bottom-0 w-full ltr:left-0 rtl:right-0 p-6">
                             <button type="button" class="btn btn-outline-primary w-1/2"
-                                @click="editUser(contact)">Edit</button>
+                                @click="editUser(contact)">Modifier</button>
                             <button type="button" class="btn btn-outline-danger w-1/2"
                                 @click="deleteUser(contact)">Delete</button>
                         </div>

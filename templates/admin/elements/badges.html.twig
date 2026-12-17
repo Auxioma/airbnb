@@ -5,7 +5,7 @@
     <div>
         <ul class="flex space-x-2 rtl:space-x-reverse">
             <li>
-                <a href="javascript:;" class="text-primary hover:underline">Elements</a>
+                <a href="javascript:;" class="text-primary hover:underline">Éléments</a>
             </li>
             <li class="before:content-['/'] ltr:before:mr-1 rtl:before:ml-1">
                 <span>Badges</span>
@@ -14,7 +14,7 @@
         <div class="pt-5 grid grid-cols-1 lg:grid-cols-2 gap-6" x-data="form">
             <div class="panel">
                 <div class="flex items-center justify-between mb-5">
-                    <h5 class="font-semibold text-lg dark:text-white-light">Basic</h5>
+                    <h5 class="font-semibold text-lg dark:text-white-light">Simple</h5>
                     <a class="font-semibold hover:text-gray-400 dark:text-gray-400 dark:hover:text-gray-600"
                         href="javascript:;" @click="toggleCode('code1')"><span class="flex items-center">
 
@@ -39,7 +39,7 @@
                         <span class="badge bg-danger">Danger</span>
                         <span class="badge bg-warning">Warning</span>
                         <span class="badge bg-info">Info</span>
-                        <span class="badge bg-dark">Dark</span>
+                        <span class="badge bg-dark">Sombre</span>
                     </div>
                 </div>
                 <template x-if="codeArr.includes('code1')">
@@ -95,7 +95,7 @@
                         <span class="badge badge-outline-danger">Danger</span>
                         <span class="badge badge-outline-warning">Warning</span>
                         <span class="badge badge-outline-info">Info</span>
-                        <span class="badge badge-outline-dark">Dark</span>
+                        <span class="badge badge-outline-dark">Sombre</span>
                     </div>
                 </div>
                 <template x-if="codeArr.includes('code2')">
@@ -232,7 +232,7 @@
                         <h3>Example heading <span class="badge bg-info">Info</span></h3>
                         <h4>Example heading <span class="badge bg-warning">Warning</span></h4>
                         <h5>Example heading <span class="badge bg-danger">Danger</span></h5>
-                        <h6>Example heading <span class="badge bg-dark">Dark</span></h6>
+                        <h6>Example heading <span class="badge bg-dark">Sombre</span></h6>
                     </div>
                 </div>
                 <template x-if="codeArr.includes('code5')">

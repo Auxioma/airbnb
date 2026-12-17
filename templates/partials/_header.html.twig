@@ -7,20 +7,20 @@
         </nav>
 
         <div class="site-header__actions">
-            <a href="{{ path(account.user ? 'app_host_dashboard' : 'app_host') }}" class="site-header__host">{{ account.user ? 'Mode hôte'|trans : 'Devenir hôte'|trans }}</a>
+            <a href="{{ path(app.user ? 'app_host_dashboard' : 'app_host') }}" class="site-header__host">{{ app.user ? 'Mode hôte'|trans : 'Devenir hôte'|trans }}</a>
             {{ include('partials/_language_menu.html.twig') }}
             <div class="dropdown">
                 <button type="button" class="user-menu" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'Menu du compte'|trans }}">
                     <i class="las la-bars" aria-hidden="true"></i>
-                    {% if account.user %}
-                        <span class="avatar" aria-hidden="true">{{ account.user.firstname|first|upper }}</span>
+                    {% if app.user %}
+                        <span class="avatar" aria-hidden="true">{{ app.user.profile.firstName|first|upper }}</span>
                     {% else %}
                         <i class="las la-user-circle user-menu__avatar" aria-hidden="true"></i>
                     {% endif %}
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end user-menu__list">
                     <li><a class="dropdown-item" href="{{ path('app_favorites') }}"><i class="las la-heart" aria-hidden="true"></i>{{ 'Favoris'|trans }}</a></li>
-                    {% if account.user %}
+                    {% if app.user %}
                         <li><a class="dropdown-item" href="{{ path('app_trips') }}"><i class="las la-suitcase" aria-hidden="true"></i>{{ 'Voyages'|trans }}</a></li>
                         <li><a class="dropdown-item" href="{{ path('app_messages') }}"><i class="las la-comment" aria-hidden="true"></i>{{ 'Messages'|trans }}</a></li>
                         <li><a class="dropdown-item" href="{{ path('app_profile') }}"><i class="las la-user" aria-hidden="true"></i>{{ 'Profil'|trans }}</a></li>
@@ -28,10 +28,10 @@
                     {% endif %}
                     <li><a class="dropdown-item" href="{{ path('app_help') }}"><i class="las la-question-circle" aria-hidden="true"></i>{{ 'Centre d’aide'|trans }}</a></li>
                     <li><hr class="dropdown-divider"></li>
-                    <li>{% if account.user %}<a class="dropdown-item user-menu__host" href="{{ path('app_host_dashboard') }}"><strong>{{ 'Mode hôte'|trans }}</strong><small>{{ 'Gérez vos annonces et vos réservations.'|trans }}</small></a>{% else %}<a class="dropdown-item user-menu__host" href="{{ path('app_host') }}"><strong>{{ 'Devenir hôte'|trans }}</strong><small>{{ 'Accueillez des voyageurs et gagnez un revenu.'|trans }}</small></a>{% endif %}</li>
+                    <li>{% if app.user %}<a class="dropdown-item user-menu__host" href="{{ path('app_host_dashboard') }}"><strong>{{ 'Mode hôte'|trans }}</strong><small>{{ 'Gérez vos annonces et vos réservations.'|trans }}</small></a>{% else %}<a class="dropdown-item user-menu__host" href="{{ path('app_host') }}"><strong>{{ 'Devenir hôte'|trans }}</strong><small>{{ 'Accueillez des voyageurs et gagnez un revenu.'|trans }}</small></a>{% endif %}</li>
                     <li><hr class="dropdown-divider"></li>
-                    {% if account.user %}
-                        <li><form action="{{ path('app_logout') }}" method="post"><button type="submit" class="dropdown-item">{{ 'Déconnexion'|trans }}</button></form></li>
+                    {% if app.user %}
+                        <li><form action="{{ path('app_logout') }}" method="post"><input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}"><button type="submit" class="dropdown-item">{{ 'Déconnexion'|trans }}</button></form></li>
                     {% else %}
                         <li><a class="dropdown-item" href="{{ path('app_login') }}">{{ 'Connexion'|trans }}</a></li>
                         <li><a class="dropdown-item" href="{{ path('app_register') }}">{{ 'Inscription'|trans }}</a></li>

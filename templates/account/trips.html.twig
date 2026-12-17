@@ -6,9 +6,9 @@
 {% block body %}
 <div class="account-page">
     <h1>{{ 'Voyages'|trans }}</h1>
-    {% if account.trips %}
+    {% if demo_trips.all %}
         <div class="trips">
-            {% for trip in account.trips %}
+            {% for trip in demo_trips.all %}
                 <a class="trip" href="{{ path('app_booking_confirmation', {id: trip.listing_id, arrivee: trip.checkin|date('d/m/Y'), depart: trip.checkout|date('d/m/Y'), voyageurs: trip.guests}) }}">
                     <img src="{{ asset('images/listings/' ~ trip.photo ~ '.jpg') }}" alt="" width="960" height="912">
                     <div>

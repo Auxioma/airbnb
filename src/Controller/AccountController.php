@@ -2,104 +2,164 @@
 
 namespace App\Controller;
 
-use App\Service\DemoAccount;
+use App\Entity\Account\User;
+use App\Entity\Account\UserProfile;
+use App\Entity\Reference\Locale;
+use App\Enum\UserStatus;
+use App\Repository\UserRepository;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
+use Symfony\Component\Security\Http\Util\TargetPathTrait;
 
-/** Connexion et espace voyageur (démonstration, voir DemoAccount). */
+/** Connexion, inscription et espace voyageur. */
 final class AccountController extends AbstractController
 {
-    public function __construct(private readonly DemoAccount $account)
-    {
+    use TargetPathTrait;
+
+    private const EMAIL_TAKEN = 'Un compte utilise déjà cette adresse e-mail.';
+
+    public function __construct(
+        private readonly EntityManagerInterface $em,
+        private readonly UserRepository $users,
+    ) {
     }
 
+    /** Le pare-feu "main" traite l'envoi du formulaire. */
     #[Route('/connexion', name: 'app_login', methods: ['GET', 'POST'])]
-    public function login(Request $request): Response
+    public function login(Request $request, AuthenticationUtils $authentication): Response
     {
-        return $this->handleAccess('security/login.html.twig', $request);
+        $this->rememberTarget($request);
+
+        return $this->getUser() ? $this->redirectToRoute('app_home') : $this->render('security/login.html.twig', [
+            'email' => $authentication->getLastUsername(),
+            'error' => $authentication->getLastAuthenticationError(),
+        ]);
     }
 
     #[Route('/inscription', name: 'app_register', methods: ['GET', 'POST'])]
-    public function register(Request $request): Response
+    #[IsCsrfTokenValid('register', tokenKey: '_csrf_token', methods: ['POST'])]
+    public function register(Request $request, UserPasswordHasherInterface $hasher, Security $security): Response
     {
-        return $this->handleAccess('security/register.html.twig', $request);
-    }
-
-    #[Route('/deconnexion', name: 'app_logout', methods: ['POST'])]
-    public function logout(): Response
-    {
-        $this->account->logout();
-
-        return $this->redirectToRoute('app_home');
-    }
-
-    #[Route('/voyages', name: 'app_trips', methods: ['GET'])]
-    public function trips(Request $request): Response
-    {
-        return $this->renderPrivate('account/trips.html.twig', $request);
-    }
-
-    #[Route('/messages', name: 'app_messages', methods: ['GET'])]
-    public function messages(Request $request): Response
-    {
-        return $this->renderPrivate('account/messages.html.twig', $request);
-    }
-
-    #[Route('/profil', name: 'app_profile', methods: ['GET', 'POST'])]
-    public function profile(Request $request): Response
-    {
-        if (!$request->isMethod('POST') || !$this->account->getUser()) {
-            return $this->renderPrivate('account/profile.html.twig', $request);
+        $this->rememberTarget($request);
+        if ($this->getUser()) {
+            return $this->redirectToRoute('app_home');
+        }
+        if (!$request->isMethod('POST')) {
+            return $this->render('security/register.html.twig');
         }
 
         [$email, $firstname, $lastname] = self::readIdentity($request);
-        if (!$email || '' === $firstname) {
-            return $this->render('account/profile.html.twig', ['error' => 'Indiquez un prénom et une adresse e-mail valide.'], new Response(status: 422));
+        $password = $request->request->getString('password');
+        $length = mb_strlen($password);
+        $error = match (true) {
+            !$email || '' === $firstname => 'Indiquez un prénom et une adresse e-mail valide.',
+            $length < 8 || $length > 1000 => '8 caractères minimum.',
+            null !== $this->users->findOneByEmail($email) => self::EMAIL_TAKEN,
+            default => null,
+        };
+
+        if (!$error) {
+            $user = new User();
+            $user->email = $email;
+            $user->passwordHash = $hasher->hashPassword($user, $password);
+            $user->status = UserStatus::Active;
+            $user->preferredLocale = $this->em->getRepository(Locale::class)->findOneBy(['code' => $request->getLocale()]);
+            $user->profile = new UserProfile();
+            $user->profile->user = $user;
+            $user->profile->firstName = $firstname;
+            $user->profile->lastName = $lastname ?: null;
+            $this->em->persist($user);
+            try {
+                $this->em->flush();
+
+                return $security->login($user, 'form_login', 'main') ?? $this->redirectToRoute('app_home');
+            } catch (UniqueConstraintViolationException) {
+                // Le même formulaire a été envoyé deux fois en même temps.
+                $error = self::EMAIL_TAKEN;
+            }
         }
-        $this->account->update($email, $firstname, $lastname);
+
+        return $this->render('security/register.html.twig', ['error' => $error], new Response(status: 422));
+    }
+
+    /** Le pare-feu "main" intercepte cette route. */
+    #[Route('/deconnexion', name: 'app_logout', methods: ['POST'])]
+    public function logout(): never
+    {
+        throw new \LogicException('Le pare-feu "main" doit intercepter cette route.');
+    }
+
+    #[Route('/voyages', name: 'app_trips', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    public function trips(): Response
+    {
+        return $this->render('account/trips.html.twig');
+    }
+
+    #[Route('/messages', name: 'app_messages', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    public function messages(): Response
+    {
+        return $this->render('account/messages.html.twig');
+    }
+
+    #[Route('/profil', name: 'app_profile', methods: ['GET', 'POST'])]
+    #[IsGranted('ROLE_USER')]
+    #[IsCsrfTokenValid('profile', tokenKey: '_csrf_token', methods: ['POST'])]
+    public function profile(Request $request, #[CurrentUser] User $user): Response
+    {
+        if (!$request->isMethod('POST')) {
+            return $this->render('account/profile.html.twig');
+        }
+
+        [$email, $firstname, $lastname] = self::readIdentity($request);
+        $error = match (true) {
+            !$email || '' === $firstname => 'Indiquez un prénom et une adresse e-mail valide.',
+            !\in_array($this->users->findOneByEmail($email), [null, $user], true) => self::EMAIL_TAKEN,
+            default => null,
+        };
+        if ($error) {
+            return $this->render('account/profile.html.twig', ['error' => $error], new Response(status: 422));
+        }
+
+        if (mb_strtolower($email) !== $user->emailNormalized) {
+            $user->emailVerifiedAt = null;
+        }
+        $user->email = $email;
+        $user->profile->firstName = $firstname;
+        $user->profile->lastName = $lastname ?: null;
+        $this->em->flush();
         $this->addFlash('success', 'Vos informations sont à jour.');
 
         return $this->redirectToRoute('app_profile');
     }
 
-    private function handleAccess(string $template, Request $request): Response
+    /** Garde la page à ouvrir après la connexion ou l'inscription. */
+    private function rememberTarget(Request $request): void
     {
-        // Uniquement un chemin interne, pour ne jamais rediriger vers un autre site.
         $target = $request->query->getString('vers');
-        if (!preg_match('#^/(?![/\\\\])[^\s\\\\]*$#D', $target)) {
-            $target = $this->generateUrl('app_home');
+        // Uniquement un chemin interne, pour ne jamais rediriger vers un autre site.
+        if (preg_match('#^/(?![/\\\\])[^\s\\\\]*$#D', $target)) {
+            $this->saveTargetPath($request->getSession(), 'main', $target);
         }
-
-        if ($this->account->getUser()) {
-            return $this->redirect($target);
-        }
-        if (!$request->isMethod('POST')) {
-            return $this->render($template);
-        }
-
-        [$email, $firstname, $lastname] = self::readIdentity($request);
-        if (!$email) {
-            return $this->render($template, ['error' => 'Cette adresse e-mail n’est pas valide.'], new Response(status: 422));
-        }
-        $this->account->login($email, $firstname, $lastname);
-
-        return $this->redirect($target);
-    }
-
-    private function renderPrivate(string $template, Request $request): Response
-    {
-        return $this->account->getUser()
-            ? $this->render($template)
-            : $this->redirectToRoute('app_login', ['vers' => $request->getPathInfo()]);
     }
 
     /** @return array{string|false, string, string} e-mail (false si invalide), prénom, nom */
     private static function readIdentity(Request $request): array
     {
         $text = static fn (string $key): string => mb_substr(trim($request->request->getString($key)), 0, 60);
+        $email = trim($request->request->getString('email'));
 
-        return [filter_var(trim($request->request->getString('email')), \FILTER_VALIDATE_EMAIL), $text('firstname'), $text('lastname')];
+        return [\strlen($email) <= 254 ? filter_var($email, \FILTER_VALIDATE_EMAIL) : false, $text('firstname'), $text('lastname')];
     }
 }
