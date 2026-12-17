@@ -1,10 +1,17 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="{{ app.locale }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}Cityscape : logements et séjours{% endblock %}</title>
+    <title>{% block title %}Cityscape: {{ 'Logements et séjours'|trans }}{% endblock %}</title>
     <link rel="icon" href="{{ asset('images/logo/favicon.png') }}">
+
+    {% if app.current_route and not account.user %}
+        {% for code in languages()|keys %}
+            <link rel="alternate" hreflang="{{ code }}" href="{{ url(app.current_route, app.current_route_parameters|merge({_locale: code})) }}">
+        {% endfor %}
+        <link rel="alternate" hreflang="x-default" href="{{ url(app.current_route, app.current_route_parameters|merge({_locale: 'en'})) }}">
+    {% endif %}
 
     {% block stylesheets %}
         <link rel="stylesheet" href="{{ asset('css/bootstrap.min.css') }}">
@@ -17,6 +24,18 @@
     {% endblock %}
 
     {% block javascripts %}
+        {# Textes utilisés par app.js #}
+        <script type="application/json" id="translations">{{ {
+            save: 'Enregistrer'|trans,
+            saved: 'Enregistré'|trans,
+            show: 'Afficher'|trans,
+            hide: 'Masquer'|trans,
+            previous: 'Précédent'|trans,
+            next: 'Suivant'|trans,
+            noMessage: 'Aucun message'|trans,
+            nights: plural_samples('nights'),
+            listings: plural_samples('listings'),
+        }|json_encode|raw }}</script>
         {# Scripts du template : "defer" garde l'ordre, app.js (module) passe en dernier. #}
         <script src="{{ asset('js/jquery-3.7.1.min.js') }}" defer></script>
         <script src="{{ asset('js/boostrap.bundle.min.js') }}" defer></script>
@@ -31,7 +50,7 @@
     {% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}{{ account.user ? ' is-logged-in' }}">
-    <a class="skip-link" href="#contenu">Aller au contenu</a>
+    <a class="skip-link" href="#contenu">{{ 'Aller au contenu'|trans }}</a>
     <div class="side-overlay"></div>
 
     {# Requis par main.js (retour en haut de page) #}

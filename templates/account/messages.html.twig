@@ -1,16 +1,16 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Messages | Cityscape{% endblock %}
+{% block title %}{{ 'Messages'|trans }} | Cityscape{% endblock %}
 
 {% block body %}
 {# Conversations de démo : une par voyage réservé, plus le message d'accueil. #}
-{% set threads = [{name: 'Équipe Cityscape', subject: 'Bienvenue', photo: null, text: 'Bonjour ' ~ account.user.firstname ~ ', bienvenue sur Cityscape. Vos échanges avec les hôtes arriveront ici.'}] %}
+{% set threads = [{name: 'Cityscape', subject: 'Bienvenue'|trans, photo: null, text: 'Bonjour {name}, bienvenue sur Cityscape. Vos échanges avec les hôtes arriveront ici.'|trans({name: account.user.firstname})}] %}
 {% for trip in account.trips %}
-    {% set threads = [{name: 'Léa', subject: trip.city ~ ', ' ~ trip.title, photo: 'hote', text: 'Bonjour ' ~ account.user.firstname ~ ', merci pour votre réservation à ' ~ trip.city ~ '. À quelle heure pensez-vous arriver ?'}]|merge(threads) %}
+    {% set threads = [{name: 'Léa', subject: trip.city ~ ', ' ~ trip.title|trans, photo: 'hote', text: 'Bonjour {name}, merci pour votre réservation. À quelle heure pensez-vous arriver ?'|trans({name: account.user.firstname})}]|merge(threads) %}
 {% endfor %}
 
 <div class="account-page account-page--wide">
-    <h1>Messages</h1>
+    <h1>{{ 'Messages'|trans }}</h1>
     {{ include('account/_inbox.html.twig') }}
 </div>
 {% endblock %}

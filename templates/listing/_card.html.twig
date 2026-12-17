@@ -3,7 +3,7 @@
 {% set photos = listing.photos|slice(0, single|default(false) ? 1 : 4) %}
 <article class="listing-card" data-listing
          data-categories="{{ listing.categories|join(' ') }}"
-         data-place="{{ listing.city }} {{ listing.country }}"
+         data-place="{{ listing.city }} {{ listing.country|country_name }}"
          data-guests="{{ listing.guests }}">
     <div class="listing-card__media"{% if photos|length > 1 %} data-carousel{% endif %}>
         <a href="{{ url }}" class="listing-card__track" data-carousel-track tabindex="-1" aria-hidden="true">
@@ -11,13 +11,13 @@
                 <img src="{{ asset('images/listings/' ~ photo ~ '.jpg') }}" alt="" width="960" height="912" loading="lazy">
             {% endfor %}
         </a>
-        {% if listing.favorite %}<span class="listing-card__badge">Coup de cœur</span>{% endif %}
-        <button type="button" class="heart-button" data-favorite="{{ listing.id }}" aria-pressed="false" aria-label="Ajouter {{ listing.title }} aux favoris">
+        {% if listing.favorite %}<span class="listing-card__badge">{{ 'Coup de cœur'|trans }}</span>{% endif %}
+        <button type="button" class="heart-button" data-favorite="{{ listing.id }}" aria-pressed="false" aria-label="{{ 'Ajouter aux favoris : {title}'|trans({title: listing.title|trans}) }}">
             <i class="las la-heart" aria-hidden="true"></i>
         </button>
         {% if photos|length > 1 %}
-        <button type="button" class="carousel-button carousel-button--prev" data-carousel-prev aria-label="Photo précédente" hidden><i class="las la-angle-left" aria-hidden="true"></i></button>
-        <button type="button" class="carousel-button carousel-button--next" data-carousel-next aria-label="Photo suivante"><i class="las la-angle-right" aria-hidden="true"></i></button>
+        <button type="button" class="carousel-button carousel-button--prev" data-carousel-prev aria-label="{{ 'Précédent'|trans }}" hidden><i class="las la-angle-left" aria-hidden="true"></i></button>
+        <button type="button" class="carousel-button carousel-button--next" data-carousel-next aria-label="{{ 'Suivant'|trans }}"><i class="las la-angle-right" aria-hidden="true"></i></button>
         <div class="carousel-dots" aria-hidden="true">
             {% for photo in photos %}<span{% if loop.first %} class="is-active"{% endif %}></span>{% endfor %}
         </div>
@@ -25,11 +25,11 @@
     </div>
     <a href="{{ url }}" class="listing-card__body">
         <span class="listing-card__line">
-            <strong>{{ listing.city }}, {{ listing.country }}</strong>
-            <span class="rating"><i class="las la-star" aria-hidden="true"></i> {{ listing.rating|number_format(2, ',') }}</span>
+            <strong>{{ listing.city }}, {{ listing.country|country_name }}</strong>
+            <span class="rating"><i class="las la-star" aria-hidden="true"></i> {{ listing.rating|local_number(2) }}</span>
         </span>
-        <span class="listing-card__text">{{ listing.title }}</span>
-        <span class="listing-card__text">{{ listing.guests }} voyageurs · {{ listing.beds }} lit{{ listing.beds > 1 ? 's' }}</span>
-        <span class="listing-card__price"><strong>{{ listing.price }} €</strong> par nuit</span>
+        <span class="listing-card__text">{{ listing.title|trans }}</span>
+        <span class="listing-card__text">{{ 'guests'|trans({count: listing.guests}) }} · {{ 'beds'|trans({count: listing.beds}) }}</span>
+        <span class="listing-card__price">{{ '{price} par nuit'|trans({price: '<strong>' ~ listing.price|money ~ '</strong>'})|raw }}</span>
     </a>
 </article>

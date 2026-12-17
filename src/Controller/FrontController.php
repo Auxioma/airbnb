@@ -24,18 +24,18 @@ final class FrontController extends AbstractController
     ];
 
     private const LISTINGS = [
-        ['id' => 1, 'title' => 'Villa contemporaine avec piscine', 'city' => 'Marbella', 'country' => 'Espagne', 'price' => 320, 'rating' => 4.94, 'reviews' => 128, 'guests' => 8, 'bedrooms' => 4, 'beds' => 5, 'baths' => 3, 'categories' => ['piscine'], 'favorite' => true, 'photos' => ['villa-piscine', 'salon', 'lit', 'cuisine', 'bain']],
-        ['id' => 2, 'title' => 'Bungalow les pieds dans l’eau', 'city' => 'Malé', 'country' => 'Maldives', 'price' => 410, 'rating' => 4.98, 'reviews' => 86, 'guests' => 4, 'bedrooms' => 2, 'beds' => 2, 'baths' => 2, 'categories' => ['plage'], 'favorite' => true, 'photos' => ['plage', 'ocean', 'lit', 'bain', 'salon']],
-        ['id' => 3, 'title' => 'Chalet en rondins au bord du lac', 'city' => 'Field', 'country' => 'Canada', 'price' => 245, 'rating' => 4.91, 'reviews' => 203, 'guests' => 6, 'bedrooms' => 3, 'beds' => 4, 'baths' => 2, 'categories' => ['montagne', 'foret'], 'favorite' => true, 'photos' => ['cabane', 'salon', 'lit', 'cuisine', 'bain']],
-        ['id' => 4, 'title' => 'Loft lumineux, parquet ancien', 'city' => 'Vienne', 'country' => 'Autriche', 'price' => 118, 'rating' => 4.82, 'reviews' => 64, 'guests' => 2, 'bedrooms' => 1, 'beds' => 1, 'baths' => 1, 'categories' => ['ville'], 'favorite' => false, 'photos' => ['loft', 'cuisine', 'lit', 'bain', 'studio']],
-        ['id' => 5, 'title' => 'Cabane isolée en pleine forêt', 'city' => 'Rovaniemi', 'country' => 'Finlande', 'price' => 89, 'rating' => 4.87, 'reviews' => 151, 'guests' => 3, 'bedrooms' => 1, 'beds' => 2, 'baths' => 1, 'categories' => ['foret'], 'favorite' => false, 'photos' => ['foret', 'lit', 'bain', 'cuisine', 'cabane']],
-        ['id' => 6, 'title' => 'Maison familiale et grand bassin', 'city' => 'Brisbane', 'country' => 'Australie', 'price' => 275, 'rating' => 4.89, 'reviews' => 97, 'guests' => 10, 'bedrooms' => 5, 'beds' => 7, 'baths' => 3, 'categories' => ['piscine'], 'favorite' => false, 'photos' => ['maison', 'salon', 'cuisine', 'lit', 'bain']],
-        ['id' => 7, 'title' => 'Pavillon tropical face aux montagnes', 'city' => 'Krabi', 'country' => 'Thaïlande', 'price' => 165, 'rating' => 4.96, 'reviews' => 312, 'guests' => 4, 'bedrooms' => 2, 'beds' => 2, 'baths' => 2, 'categories' => ['piscine', 'montagne'], 'favorite' => true, 'photos' => ['resort', 'lit', 'bain', 'ocean', 'salon']],
-        ['id' => 8, 'title' => 'Appartement végétal et cosy', 'city' => 'Lyon', 'country' => 'France', 'price' => 95, 'rating' => 4.79, 'reviews' => 45, 'guests' => 3, 'bedrooms' => 1, 'beds' => 2, 'baths' => 1, 'categories' => ['ville'], 'favorite' => false, 'photos' => ['appart', 'bain', 'cuisine', 'lit', 'loft']],
-        ['id' => 9, 'title' => 'Petite maison rouge dans la lande', 'city' => 'Vik', 'country' => 'Islande', 'price' => 140, 'rating' => 4.93, 'reviews' => 178, 'guests' => 2, 'bedrooms' => 1, 'beds' => 1, 'baths' => 1, 'categories' => ['campagne'], 'favorite' => true, 'photos' => ['maison-rouge', 'lit', 'bain', 'cuisine', 'salon']],
-        ['id' => 10, 'title' => 'Studio de charme au centre', 'city' => 'Rome', 'country' => 'Italie', 'price' => 105, 'rating' => 4.75, 'reviews' => 59, 'guests' => 2, 'bedrooms' => 1, 'beds' => 1, 'baths' => 1, 'categories' => ['ville'], 'favorite' => false, 'photos' => ['studio', 'lit', 'cuisine', 'bain', 'appart']],
-        ['id' => 11, 'title' => 'Appartement élégant près du port', 'city' => 'Nice', 'country' => 'France', 'price' => 150, 'rating' => 4.85, 'reviews' => 112, 'guests' => 4, 'bedrooms' => 2, 'beds' => 2, 'baths' => 1, 'categories' => ['ville', 'plage'], 'favorite' => false, 'photos' => ['salon-bleu', 'ocean', 'cuisine', 'lit', 'bain']],
-        ['id' => 12, 'title' => 'Grande maison avec cheminée', 'city' => 'Sarlat', 'country' => 'France', 'price' => 190, 'rating' => 4.9, 'reviews' => 73, 'guests' => 7, 'bedrooms' => 4, 'beds' => 5, 'baths' => 2, 'categories' => ['campagne'], 'favorite' => false, 'photos' => ['salon', 'cuisine', 'lit', 'bain', 'salon-bleu']],
+        ['id' => 1, 'title' => 'Villa contemporaine avec piscine', 'city' => 'Marbella', 'country' => 'ES', 'price' => 320, 'rating' => 4.94, 'reviews' => 128, 'guests' => 8, 'bedrooms' => 4, 'beds' => 5, 'baths' => 3, 'categories' => ['piscine'], 'favorite' => true, 'photos' => ['villa-piscine', 'salon', 'lit', 'cuisine', 'bain']],
+        ['id' => 2, 'title' => 'Bungalow les pieds dans l’eau', 'city' => 'Malé', 'country' => 'MV', 'price' => 410, 'rating' => 4.98, 'reviews' => 86, 'guests' => 4, 'bedrooms' => 2, 'beds' => 2, 'baths' => 2, 'categories' => ['plage'], 'favorite' => true, 'photos' => ['plage', 'ocean', 'lit', 'bain', 'salon']],
+        ['id' => 3, 'title' => 'Chalet en rondins au bord du lac', 'city' => 'Field', 'country' => 'CA', 'price' => 245, 'rating' => 4.91, 'reviews' => 203, 'guests' => 6, 'bedrooms' => 3, 'beds' => 4, 'baths' => 2, 'categories' => ['montagne', 'foret'], 'favorite' => true, 'photos' => ['cabane', 'salon', 'lit', 'cuisine', 'bain']],
+        ['id' => 4, 'title' => 'Loft lumineux, parquet ancien', 'city' => 'Vienne', 'country' => 'AT', 'price' => 118, 'rating' => 4.82, 'reviews' => 64, 'guests' => 2, 'bedrooms' => 1, 'beds' => 1, 'baths' => 1, 'categories' => ['ville'], 'favorite' => false, 'photos' => ['loft', 'cuisine', 'lit', 'bain', 'studio']],
+        ['id' => 5, 'title' => 'Cabane isolée en pleine forêt', 'city' => 'Rovaniemi', 'country' => 'FI', 'price' => 89, 'rating' => 4.87, 'reviews' => 151, 'guests' => 3, 'bedrooms' => 1, 'beds' => 2, 'baths' => 1, 'categories' => ['foret'], 'favorite' => false, 'photos' => ['foret', 'lit', 'bain', 'cuisine', 'cabane']],
+        ['id' => 6, 'title' => 'Maison familiale et grand bassin', 'city' => 'Brisbane', 'country' => 'AU', 'price' => 275, 'rating' => 4.89, 'reviews' => 97, 'guests' => 10, 'bedrooms' => 5, 'beds' => 7, 'baths' => 3, 'categories' => ['piscine'], 'favorite' => false, 'photos' => ['maison', 'salon', 'cuisine', 'lit', 'bain']],
+        ['id' => 7, 'title' => 'Pavillon tropical face aux montagnes', 'city' => 'Krabi', 'country' => 'TH', 'price' => 165, 'rating' => 4.96, 'reviews' => 312, 'guests' => 4, 'bedrooms' => 2, 'beds' => 2, 'baths' => 2, 'categories' => ['piscine', 'montagne'], 'favorite' => true, 'photos' => ['resort', 'lit', 'bain', 'ocean', 'salon']],
+        ['id' => 8, 'title' => 'Appartement végétal et cosy', 'city' => 'Lyon', 'country' => 'FR', 'price' => 95, 'rating' => 4.79, 'reviews' => 45, 'guests' => 3, 'bedrooms' => 1, 'beds' => 2, 'baths' => 1, 'categories' => ['ville'], 'favorite' => false, 'photos' => ['appart', 'bain', 'cuisine', 'lit', 'loft']],
+        ['id' => 9, 'title' => 'Petite maison rouge dans la lande', 'city' => 'Vik', 'country' => 'IS', 'price' => 140, 'rating' => 4.93, 'reviews' => 178, 'guests' => 2, 'bedrooms' => 1, 'beds' => 1, 'baths' => 1, 'categories' => ['campagne'], 'favorite' => true, 'photos' => ['maison-rouge', 'lit', 'bain', 'cuisine', 'salon']],
+        ['id' => 10, 'title' => 'Studio de charme au centre', 'city' => 'Rome', 'country' => 'IT', 'price' => 105, 'rating' => 4.75, 'reviews' => 59, 'guests' => 2, 'bedrooms' => 1, 'beds' => 1, 'baths' => 1, 'categories' => ['ville'], 'favorite' => false, 'photos' => ['studio', 'lit', 'cuisine', 'bain', 'appart']],
+        ['id' => 11, 'title' => 'Appartement élégant près du port', 'city' => 'Nice', 'country' => 'FR', 'price' => 150, 'rating' => 4.85, 'reviews' => 112, 'guests' => 4, 'bedrooms' => 2, 'beds' => 2, 'baths' => 1, 'categories' => ['ville', 'plage'], 'favorite' => false, 'photos' => ['salon-bleu', 'ocean', 'cuisine', 'lit', 'bain']],
+        ['id' => 12, 'title' => 'Grande maison avec cheminée', 'city' => 'Sarlat', 'country' => 'FR', 'price' => 190, 'rating' => 4.9, 'reviews' => 73, 'guests' => 7, 'bedrooms' => 4, 'beds' => 5, 'baths' => 2, 'categories' => ['campagne'], 'favorite' => false, 'photos' => ['salon', 'cuisine', 'lit', 'bain', 'salon-bleu']],
     ];
 
     private const EXPERIENCES = [
@@ -60,7 +60,6 @@ final class FrontController extends AbstractController
     public function home(): Response
     {
         $countries = array_unique(array_column(self::LISTINGS, 'country'));
-        sort($countries);
 
         return $this->render('home/index.html.twig', [
             'categories' => self::CATEGORIES,
@@ -68,7 +67,7 @@ final class FrontController extends AbstractController
             'listings' => self::LISTINGS,
             'sections' => [
                 ['title' => 'Coups de cœur des voyageurs', 'listings' => array_filter(self::LISTINGS, static fn (array $l): bool => $l['favorite'])],
-                ['title' => 'À 150 € ou moins par nuit', 'listings' => array_filter(self::LISTINGS, static fn (array $l): bool => $l['price'] <= 150)],
+                ['title' => 'À {price} ou moins par nuit', 'listings' => array_filter(self::LISTINGS, static fn (array $l): bool => $l['price'] <= 150)],
                 ['title' => 'Au bord de l’eau', 'listings' => self::listingsIn('plage', 'piscine')],
                 ['title' => 'Au vert, loin de la ville', 'listings' => self::listingsIn('foret', 'montagne', 'campagne')],
             ],

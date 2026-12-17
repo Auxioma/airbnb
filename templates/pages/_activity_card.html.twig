@@ -4,10 +4,10 @@
     </div>
     <div class="listing-card__body">
         <span class="listing-card__line">
-            <strong>{{ item.title }}</strong>
-            <span class="rating"><i class="las la-star" aria-hidden="true"></i> {{ item.rating|number_format(2, ',') }}</span>
+            <strong>{{ item.title|trans }}</strong>
+            <span class="rating"><i class="las la-star" aria-hidden="true"></i> {{ item.rating|local_number(2) }}</span>
         </span>
-        <span class="listing-card__text">{{ item.city }} · {{ item.duration }}</span>
-        <span class="listing-card__price">Dès <strong>{{ item.price }} €</strong> par {{ item.unit }}</span>
+        <span class="listing-card__text">{{ item.city }} · {{ item.duration|trans }}</span>
+        <span class="listing-card__price">{{ ('personne' == item.unit ? 'Dès {price} par personne' : 'Dès {price} par séance')|trans({price: '<strong>' ~ item.price|money ~ '</strong>'})|raw }}</span>
     </div>
 </article>

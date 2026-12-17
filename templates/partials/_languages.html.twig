@@ -1,0 +1,5 @@
+{% set route = app.current_route ?? 'app_home' %}
+{% set params = app.current_route ? app.request.query.all|merge(app.current_route_parameters) : {} %}
+{% for code, name in languages() %}
+    <a class="{{ class|default }}" href="{{ path(route, params|merge({_locale: code})) }}" lang="{{ code }}" hreflang="{{ code }}"{% if code == app.locale %} aria-current="true"{% endif %}>{{ name }}{% if code == app.locale %} <i class="las la-check" aria-hidden="true"></i>{% endif %}</a>
+{% endfor %}

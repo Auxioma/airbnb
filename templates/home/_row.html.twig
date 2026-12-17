@@ -3,8 +3,8 @@
     <div class="home-row__head">
         <h2>{% if url|default %}<a href="{{ url }}">{{ title }} <i class="las la-angle-right" aria-hidden="true"></i></a>{% else %}{{ title }}{% endif %}</h2>
         <div class="home-row__arrows" data-row-arrows>
-            <button type="button" data-row-prev aria-label="{{ title }} : précédents" disabled><i class="las la-angle-left" aria-hidden="true"></i></button>
-            <button type="button" data-row-next aria-label="{{ title }} : suivants"><i class="las la-angle-right" aria-hidden="true"></i></button>
+            <button type="button" data-row-prev aria-label="{{ title }}, {{ 'Précédent'|trans }}" disabled><i class="las la-angle-left" aria-hidden="true"></i></button>
+            <button type="button" data-row-next aria-label="{{ title }}, {{ 'Suivant'|trans }}"><i class="las la-angle-right" aria-hidden="true"></i></button>
         </div>
     </div>
     <div class="home-row__track" data-row-track>{{ cards }}</div>

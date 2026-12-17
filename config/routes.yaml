@@ -7,5 +7,37 @@
 # To list all registered routes, run the following command:
 #   bin/console debug:router
 
-controllers:
-    resource: routing.controllers
+# Site public : en français à la racine, dans les autres langues sous leur code.
+front:
+    resource: ../src/Controller/*Controller.php
+    type: attribute
+    prefix:
+        fr: ''
+        bg: /bg
+        cs: /cs
+        da: /da
+        de: /de
+        el: /el
+        en: /en
+        es: /es
+        et: /et
+        fi: /fi
+        ga: /ga
+        hr: /hr
+        hu: /hu
+        it: /it
+        lt: /lt
+        lv: /lv
+        mt: /mt
+        nl: /nl
+        pl: /pl
+        pt: /pt
+        ro: /ro
+        sk: /sk
+        sl: /sl
+        sv: /sv
+
+# Administration : uniquement en français.
+admin:
+    resource: ../src/Controller/Admin/
+    type: attribute

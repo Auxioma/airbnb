@@ -1,26 +1,26 @@
 {% extends 'host/base.html.twig' %}
 {% import 'booking/_format.html.twig' as format %}
 
-{% block page_title %}Annonces{% endblock %}
+{% block page_title %}{{ 'Annonces'|trans }}{% endblock %}
 
 {% block host_body %}
 <div class="host-title">
-    <h1>Vos annonces</h1>
-    <a href="{{ path('app_host_listing_new') }}" class="button-dark"><i class="las la-plus" aria-hidden="true"></i> Créer une annonce</a>
+    <h1>{{ 'Vos annonces'|trans }}</h1>
+    <a href="{{ path('app_host_listing_new') }}" class="button-dark"><i class="las la-plus" aria-hidden="true"></i> {{ 'Créer une annonce'|trans }}</a>
 </div>
 <div class="host-listings">
     {% for listing in listings %}
         <article class="host-listing">
             <img src="{{ asset('images/listings/' ~ listing.photo ~ '.jpg') }}" alt="" width="960" height="912">
             <div class="host-listing__body">
-                <span class="status {{ listing.published ? 'status--current' : 'status--past' }}"><i class="las {{ listing.published ? 'la-check-circle' : 'la-eye-slash' }}" aria-hidden="true"></i>{{ listing.published ? 'En ligne' : 'Masquée' }}</span>
-                <h2>{{ listing.title }}</h2>
-                <p>{{ listing.city }}, {{ listing.country }}</p>
-                <p><strong>{{ format.euros(listing.price) }}</strong> par nuit · {{ listing.guests }} voyageur{{ listing.guests > 1 ? 's' }}</p>
+                <span class="status {{ listing.published ? 'status--current' : 'status--past' }}"><i class="las {{ listing.published ? 'la-check-circle' : 'la-eye-slash' }}" aria-hidden="true"></i>{{ listing.published ? 'En ligne'|trans : 'Masquée'|trans }}</span>
+                <h2>{{ listing.title|trans }}</h2>
+                <p>{{ listing.city }}, {{ listing.country|country_name }}</p>
+                <p>{{ '{price} par nuit'|trans({price: '<strong>' ~ listing.price|money ~ '</strong>'})|raw }} · {{ 'guests'|trans({count: listing.guests}) }}</p>
                 <div class="host-listing__actions">
-                    <a href="{{ path('app_host_listing_edit', {id: listing.id}) }}" class="button-small" aria-label="Modifier {{ listing.title }}">Modifier</a>
-                    <a href="{{ path('app_host_calendar', {logement: listing.id}) }}" class="button-small" aria-label="Calendrier de {{ listing.title }}">Calendrier</a>
-                    <form action="{{ path('app_host_listing_toggle', {id: listing.id}) }}" method="post"><button type="submit" class="button-small" aria-label="{{ listing.published ? 'Masquer' : 'Publier' }} {{ listing.title }}">{{ listing.published ? 'Masquer' : 'Publier' }}</button></form>
+                    <a href="{{ path('app_host_listing_edit', {id: listing.id}) }}" class="button-small" aria-label="{{ 'Modifier'|trans }}, {{ listing.title|trans }}">{{ 'Modifier'|trans }}</a>
+                    <a href="{{ path('app_host_calendar', {logement: listing.id}) }}" class="button-small" aria-label="{{ 'Calendrier'|trans }}, {{ listing.title|trans }}">{{ 'Calendrier'|trans }}</a>
+                    <form action="{{ path('app_host_listing_toggle', {id: listing.id}) }}" method="post"><button type="submit" class="button-small" aria-label="{{ listing.published ? 'Masquer'|trans : 'Publier'|trans }}, {{ listing.title|trans }}">{{ listing.published ? 'Masquer'|trans : 'Publier'|trans }}</button></form>
                 </div>
             </div>
         </article>

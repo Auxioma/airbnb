@@ -1,39 +1,39 @@
 {% extends 'host/base.html.twig' %}
 {% import 'booking/_format.html.twig' as format %}
 
-{% block page_title %}Aujourd’hui{% endblock %}
+{% block page_title %}{{ 'Aujourd’hui'|trans }}{% endblock %}
 
 {% block host_body %}
 {% set pending = reservations|filter(r => r.state == 'pending') %}
 {% set today = reservations|filter(r => r.state in ['arriving', 'current', 'leaving']) %}
 {% set upcoming = reservations|filter(r => r.state == 'upcoming') %}
 
-<h1>Bonjour {{ account.user.firstname }}</h1>
+<h1>{{ 'Bonjour {name}'|trans({name: account.user.firstname}) }}</h1>
 
 <dl class="stats">
-    <div><dt>Revenus ce mois-ci</dt><dd>{{ format.euros(earnings.current) }}</dd></div>
-    <div><dt>Revenus à venir</dt><dd>{{ format.euros(earnings.upcoming) }}</dd></div>
-    <div><dt>Réservations à venir</dt><dd>{{ upcoming|length }}</dd></div>
+    <div><dt>{{ 'Revenus ce mois-ci'|trans }}</dt><dd>{{ format.euros(earnings.current) }}</dd></div>
+    <div><dt>{{ 'Revenus à venir'|trans }}</dt><dd>{{ format.euros(earnings.upcoming) }}</dd></div>
+    <div><dt>{{ 'Réservations à venir'|trans }}</dt><dd>{{ upcoming|length }}</dd></div>
 </dl>
 
 <section class="host-section">
-    <h2>Demandes à traiter</h2>
+    <h2>{{ 'Demandes à traiter'|trans }}</h2>
     {% for reservation in pending %}
         <article class="request">
             <img src="{{ asset('images/listings/' ~ reservation.listing.photo ~ '.jpg') }}" alt="" width="960" height="912">
             <div>
-                <h3>{{ reservation.guest }}, {{ reservation.guests }} voyageurs</h3>
-                <p>{{ reservation.listing.title }}</p>
+                <h3>{{ reservation.guest }}, {{ 'guests'|trans({count: reservation.guests}) }}</h3>
+                <p>{{ reservation.listing.title|trans }}</p>
                 <p>{{ format.short(reservation.checkin) }} – {{ format.short(reservation.checkout) }} · <strong>{{ format.euros(reservation.total) }}</strong></p>
             </div>
             {{ include('host/_decision.html.twig') }}
         </article>
     {% else %}
-        <p class="host-empty">Aucune demande en attente.</p>
+        <p class="host-empty">{{ 'Aucune demande en attente.'|trans }}</p>
     {% endfor %}
 </section>
 
-{% for group in [{title: 'Vos voyageurs aujourd’hui', items: today, empty: 'Personne ne séjourne chez vous aujourd’hui.'}, {title: 'Prochaines arrivées', items: upcoming, empty: 'Aucune arrivée prévue.'}] %}
+{% for group in [{title: 'Vos voyageurs aujourd’hui'|trans, items: today, empty: 'Personne ne séjourne chez vous aujourd’hui.'|trans}, {title: 'Prochaines arrivées'|trans, items: upcoming, empty: 'Aucune arrivée prévue.'|trans}] %}
 <section class="host-section">
     <h2>{{ group.title }}</h2>
     {% if group.items %}
@@ -45,7 +45,7 @@
                     <span class="avatar avatar--medium" aria-hidden="true">{{ reservation.guest|first }}</span>
                     <div><h3>{{ reservation.guest }}</h3><p>{{ format.short(reservation.checkin) }} – {{ format.short(reservation.checkout) }}</p></div>
                 </div>
-                <p>{{ reservation.listing.title }}, {{ reservation.listing.city }}</p>
+                <p>{{ reservation.listing.title|trans }}, {{ reservation.listing.city }}</p>
             </article>
         {% endfor %}
     </div>

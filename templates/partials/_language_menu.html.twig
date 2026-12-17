@@ -1,0 +1,8 @@
+<div class="dropdown">
+    {{ ''|trans }}<button type="button" class="round-button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'Langue'|trans }}">
+        {{ ''|trans }}<i class="las la-globe" aria-hidden="true">{{ ''|trans }}</i>
+    {{ ''|trans }}</button>
+    {{ ''|trans }}<div class="dropdown-menu dropdown-menu-end user-menu__list language-menu">
+        {{ include('partials/_languages.html.twig', {class: 'dropdown-item'}) }}
+    {{ ''|trans }}</div>
+{{ ''|trans }}</div>

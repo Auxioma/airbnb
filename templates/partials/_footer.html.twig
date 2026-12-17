@@ -1,12 +1,12 @@
 <footer class="site-footer">
     <div class="page-width site-footer__inner">
         <p>© {{ 'now'|date('Y') }} Cityscape</p>
-        <nav aria-label="Pied de page">
-            <a href="{{ path('app_home') }}">Logements</a>
-            <a href="{{ path('app_experiences') }}">Expériences</a>
-            <a href="{{ path('app_services') }}">Services</a>
-            <a href="{{ path('app_host') }}">Devenir hôte</a>
-            <a href="{{ path('app_help') }}">Centre d’aide</a>
+        <nav aria-label="{{ 'Pied de page'|trans }}">
+            <a href="{{ path('app_home') }}">{{ 'Logements'|trans }}</a>
+            <a href="{{ path('app_experiences') }}">{{ 'Expériences'|trans }}</a>
+            <a href="{{ path('app_services') }}">{{ 'Services'|trans }}</a>
+            <a href="{{ path('app_host') }}">{{ 'Devenir hôte'|trans }}</a>
+            <a href="{{ path('app_help') }}">{{ 'Centre d’aide'|trans }}</a>
         </nav>
     </div>
 </footer>

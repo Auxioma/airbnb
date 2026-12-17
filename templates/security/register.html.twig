@@ -1,39 +1,39 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Inscription | Cityscape{% endblock %}
+{% block title %}{{ 'Inscription'|trans }} | Cityscape{% endblock %}
 
 {% block body %}
 <section class="auth">
     <div class="auth__card">
-        <h1>Créer un compte</h1>
-        <p class="demo-note"><i class="las la-info-circle" aria-hidden="true"></i> Compte de démonstration : n’importe quel mot de passe convient et il n’est jamais envoyé.</p>
-        {% if error is defined %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+        <h1>{{ 'Créer un compte'|trans }}</h1>
+        <p class="demo-note"><i class="las la-info-circle" aria-hidden="true"></i> {{ 'Compte de démonstration : n’importe quel mot de passe convient et il n’est jamais envoyé.'|trans }}</p>
+        {% if error is defined %}<p class="form-error" role="alert">{{ error|trans }}</p>{% endif %}
         {# Le mot de passe n'a volontairement pas d'attribut "name" tant que l'authentification est fictive. #}
         <form method="post">
             <div class="auth__row">
                 <div>
-                    <label for="firstname">Prénom</label>
+                    <label for="firstname">{{ 'Prénom'|trans }}</label>
                     <input type="text" id="firstname" name="firstname" value="{{ app.request.request.get('firstname') }}" class="common-input" autocomplete="given-name" required>
                 </div>
                 <div>
-                    <label for="lastname">Nom</label>
+                    <label for="lastname">{{ 'Nom'|trans }}</label>
                     <input type="text" id="lastname" name="lastname" value="{{ app.request.request.get('lastname') }}" class="common-input" autocomplete="family-name" required>
                 </div>
             </div>
 
-            <label for="email">Adresse e-mail</label>
+            <label for="email">{{ 'Adresse e-mail'|trans }}</label>
             <input type="email" id="email" name="email" value="{{ app.request.request.get('email') }}" class="common-input" autocomplete="email" required>
 
-            <label for="password">Mot de passe</label>
+            <label for="password">{{ 'Mot de passe'|trans }}</label>
             <div class="password-field">
                 <input type="password" id="password" class="common-input" autocomplete="new-password" minlength="8" aria-describedby="password-help" required>
-                <button type="button" data-toggle-password="password">Afficher</button>
+                <button type="button" data-toggle-password="password">{{ 'Afficher'|trans }}</button>
             </div>
-            <p class="auth__help" id="password-help">8 caractères minimum.</p>
+            <p class="auth__help" id="password-help">{{ '8 caractères minimum.'|trans }}</p>
 
-            <button type="submit" class="button-primary">Créer mon compte</button>
+            <button type="submit" class="button-primary">{{ 'Créer un compte'|trans }}</button>
         </form>
-        <p class="auth__switch">Déjà inscrit ? <a href="{{ path('app_login', app.request.query.has('vers') ? {vers: app.request.query.get('vers')} : {}) }}">Connexion</a></p>
+        <p class="auth__switch">{{ 'Déjà inscrit ?'|trans }} <a href="{{ path('app_login', app.request.query.has('vers') ? {vers: app.request.query.get('vers')} : {}) }}">{{ 'Connexion'|trans }}</a></p>
     </div>
 </section>
 {% endblock %}

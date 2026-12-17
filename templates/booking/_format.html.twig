@@ -1,4 +1,4 @@
-{% macro date(value) %}{% set months = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'] %}{{ value|date('j') }} {{ months[value|date('n') - 1] }} {{ value|date('Y') }}{% endmacro %}
-{% macro euros(amount) %}{{ amount|number_format(amount == amount|round ? 0 : 2, ',', ' ') }} €{% endmacro %}
-{% macro short(value) %}{% set months = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'] %}{{ value|date('j') }} {{ months[value|date('n') - 1] }}{% endmacro %}
-{% macro month(value) %}{% set months = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'] %}{{ months[value|date('n') - 1] }} {{ value|date('Y') }}{% endmacro %}
+{% macro date(value) %}{{ value|local_date('yMMMMd') }}{% endmacro %}
+{% macro euros(amount) %}{{ amount|money }}{% endmacro %}
+{% macro short(value) %}{{ value|local_date('MMMd') }}{% endmacro %}
+{% macro month(value) %}{% set name = value|local_date('yMMMM') %}{{ name|first|upper ~ name|slice(1) }}{% endmacro %}

@@ -2,6 +2,10 @@
 # see https://symfony.com/doc/current/reference/configuration/framework.html
 framework:
     secret: '%env(APP_SECRET)%'
+    default_locale: fr
+    # Langues officielles de l'Union européenne. Garder la même liste dans config/routes.yaml.
+    enabled_locales: [bg, cs, da, de, el, en, es, et, fi, fr, ga, hr, hu, it, lt, lv, mt, nl, pl, pt, ro, sk, sl, sv]
+    set_content_language_from_locale: true
 
     # Note that the session will be started ONLY if you read or write from it.
     session:

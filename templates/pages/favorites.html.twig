@@ -1,11 +1,11 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Favoris | Cityscape{% endblock %}
+{% block title %}{{ 'Favoris'|trans }} | Cityscape{% endblock %}
 
 {% block body %}
 <section class="page-width listings" data-favorites-page>
     <div class="page-intro">
-        <h1>Favoris</h1>
+        <h1>{{ 'Favoris'|trans }}</h1>
     </div>
     {# Les favoris sont dans le navigateur : app.js affiche les cartes concernées. #}
     <div class="listing-grid">
@@ -14,9 +14,9 @@
         {% endfor %}
     </div>
     <div class="empty-state" data-empty hidden>
-        <h2>Aucun favori pour le moment</h2>
-        <p>Touchez le cœur d’un logement pour le retrouver ici.</p>
-        <a href="{{ path('app_home') }}" class="button-primary">Voir les logements</a>
+        <h2>{{ 'Aucun favori pour le moment'|trans }}</h2>
+        <p>{{ 'Touchez le cœur d’un logement pour le retrouver ici.'|trans }}</p>
+        <a href="{{ path('app_home') }}" class="button-primary">{{ 'Voir les logements'|trans }}</a>
     </div>
 </section>
 {% endblock %}

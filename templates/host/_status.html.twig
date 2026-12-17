@@ -1,10 +1,10 @@
 {% set statuses = {
-    pending: ['la-clock', 'À confirmer'],
-    declined: ['la-times', 'Refusée'],
-    past: ['la-check', 'Terminée'],
-    leaving: ['la-sign-out-alt', 'Départ aujourd’hui'],
-    arriving: ['la-sign-in-alt', 'Arrivée aujourd’hui'],
-    current: ['la-home', 'En cours'],
-    upcoming: ['la-calendar-check', 'Confirmée'],
+    pending: ['la-clock', 'À confirmer'|trans],
+    declined: ['la-times', 'Refusée'|trans],
+    past: ['la-check', 'Terminée'|trans],
+    leaving: ['la-sign-out-alt', 'Départ aujourd’hui'|trans],
+    arriving: ['la-sign-in-alt', 'Arrivée aujourd’hui'|trans],
+    current: ['la-home', 'En cours'|trans],
+    upcoming: ['la-calendar-check', 'Confirmée'|trans],
 } %}
 <span class="status status--{{ state }}"><i class="las {{ statuses[state][0] }}" aria-hidden="true"></i>{{ statuses[state][1] }}</span>

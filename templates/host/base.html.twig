@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ block('page_title') }} | Espace hôte{% endblock %}
+{% block title %}{{ block('page_title') }} | {{ 'Espace hôte'|trans }}{% endblock %}
 {% block page_title %}{% endblock %}
 {% block body_class %}page-host{% endblock %}
 {% block tab_bar %}{% endblock %}
@@ -10,21 +10,22 @@
 <header class="header site-header host-header">
     <div class="page-width host-header__inner">
         <a href="{{ path('app_host_dashboard') }}" class="site-logo"><i class="las la-igloo" aria-hidden="true"></i>cityscape</a>
-        <nav class="host-nav" aria-label="Espace hôte">
+        <nav class="host-nav" aria-label="{{ 'Espace hôte'|trans }}">
             {% for link in [
-                {routes: ['app_host_dashboard'], label: 'Aujourd’hui'},
-                {routes: ['app_host_reservations'], label: 'Réservations'},
-                {routes: ['app_host_calendar'], label: 'Calendrier'},
-                {routes: ['app_host_listings', 'app_host_listing_new', 'app_host_listing_edit'], label: 'Annonces'},
-                {routes: ['app_host_messages'], label: 'Messages'},
-                {routes: ['app_host_earnings'], label: 'Revenus'},
+                {routes: ['app_host_dashboard'], label: 'Aujourd’hui'|trans},
+                {routes: ['app_host_reservations'], label: 'Réservations'|trans},
+                {routes: ['app_host_calendar'], label: 'Calendrier'|trans},
+                {routes: ['app_host_listings', 'app_host_listing_new', 'app_host_listing_edit'], label: 'Annonces'|trans},
+                {routes: ['app_host_messages'], label: 'Messages'|trans},
+                {routes: ['app_host_earnings'], label: 'Revenus'|trans},
             ] %}
                 <a href="{{ path(link.routes|first) }}"{% if route in link.routes %} aria-current="page"{% endif %}>{{ link.label }}</a>
             {% endfor %}
         </nav>
         <div class="host-header__actions">
-            <a href="{{ path('app_home') }}" class="site-header__host">Mode voyageur</a>
-            <a href="{{ path('app_profile') }}" class="avatar" aria-label="Profil">{{ account.user.firstname|first|upper }}</a>
+            {{ include('partials/_language_menu.html.twig') }}
+            <a href="{{ path('app_home') }}" class="site-header__host">{{ 'Mode voyageur'|trans }}</a>
+            <a href="{{ path('app_profile') }}" class="avatar" aria-label="{{ 'Profil'|trans }}">{{ account.user.firstname|first|upper }}</a>
         </div>
     </div>
 </header>
@@ -32,7 +33,7 @@
 
 {% block body %}
 <div class="host-space">
-    {% for message in app.flashes('success') %}<p class="form-success" role="status">{{ message }}</p>{% endfor %}
+    {% for message in app.flashes('success') %}<p class="form-success" role="status">{{ message|trans }}</p>{% endfor %}
     {% block host_body %}{% endblock %}
 </div>
 {% endblock %}

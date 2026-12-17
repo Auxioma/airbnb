@@ -1,8 +1,8 @@
 {% set route = app.request.attributes.get('_route') %}
 {% for link in [
-    {route: 'app_home', label: 'Logements', icon: 'la-home', active: ['app_home', 'app_listing_show']},
-    {route: 'app_experiences', label: 'Expériences', icon: 'la-hiking', active: ['app_experiences']},
-    {route: 'app_services', label: 'Services', icon: 'la-concierge-bell', active: ['app_services']},
+    {route: 'app_home', label: 'Logements'|trans, icon: 'la-home', active: ['app_home', 'app_listing_show']},
+    {route: 'app_experiences', label: 'Expériences'|trans, icon: 'la-hiking', active: ['app_experiences']},
+    {route: 'app_services', label: 'Services'|trans, icon: 'la-concierge-bell', active: ['app_services']},
 ] %}
     <a href="{{ path(link.route) }}"{% if route in link.active %} aria-current="{{ route == link.route ? 'page' : 'true' }}"{% endif %}><i class="las {{ link.icon }}" aria-hidden="true"></i>{{ link.label }}</a>
 {% endfor %}

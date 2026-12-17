@@ -1,12 +1,12 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ title }} | Cityscape{% endblock %}
+{% block title %}{{ title|trans }} | Cityscape{% endblock %}
 
 {% block body %}
 <section class="page-width listings">
     <div class="page-intro">
-        <h1>{{ title }}</h1>
-        <p>{{ intro }}</p>
+        <h1>{{ title|trans }}</h1>
+        <p>{{ intro|trans }}</p>
     </div>
     <div class="listing-grid">
         {% for item in items %}

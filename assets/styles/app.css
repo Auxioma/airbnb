@@ -608,3 +608,8 @@ button.day:hover { border-color: var(--ink); }
     .search-bar__submit { width: 48px; padding: 0; justify-content: center; }
     .search-bar__submit span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
+
+/* Choix de la langue */
+.language-menu { max-height: min(420px, 70vh); overflow-y: auto; }
+.mobile-languages summary { display: flex; align-items: center; gap: 12px; padding: 14px 0; font-weight: 500; cursor: pointer; }
+.mobile-languages a { padding-left: 36px; }

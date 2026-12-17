@@ -5,6 +5,17 @@ const $ = window.jQuery;
 const all = (selector, root = document) => [...root.querySelectorAll(selector)];
 const one = (selector, root = document) => root.querySelector(selector);
 
+const lang = document.documentElement.lang;
+const texts = JSON.parse(one('#translations').textContent);
+const pluralRules = new Intl.PluralRules(lang);
+// samples : [[nombre, texte], ...], voir LocaleExtension::getPluralSamples().
+const plural = (samples, count) => {
+    const form = pluralRules.select(count);
+    const [number, text] = samples.find(([n]) => n === count) ?? samples.find(([n]) => pluralRules.select(n) === form) ?? samples.at(-1);
+    return text.replace(number, count);
+};
+const euros = (amount) => new Intl.NumberFormat(lang, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(amount);
+
 const store = {
     get(key, fallback) {
         try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
@@ -32,7 +43,7 @@ const renderFavorites = () => favoriteButtons.forEach((button) => {
     const active = favorites.has(button.dataset.favorite);
     const label = one('span', button);
     button.setAttribute('aria-pressed', active);
-    if (label) label.textContent = active ? 'Enregistré' : 'Enregistrer';
+    if (label) label.textContent = active ? texts.saved : texts.save;
 });
 favoriteButtons.forEach((button) => button.addEventListener('click', () => {
     const id = button.dataset.favorite;
@@ -109,14 +120,17 @@ const saveTrip = () => store.set('trip', {
 
 if (checkin && checkout && guestsSelect) {
     const today = addDays(new Date(), 0);
+    const names = (count, format, date) => Array.from({ length: count }, (_, i) => new Intl.DateTimeFormat(lang, format).format(date(i)));
+    const monthDate = (i) => new Date(2024, i, 1);
+    const dayDate = (i) => new Date(2023, 0, 1 + i); // le 1er janvier 2023 est un dimanche
     const options = {
         dateFormat: DATE_FORMAT,
         firstDay: 1,
-        prevText: 'Mois précédent',
-        nextText: 'Mois suivant',
-        monthNames: ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'],
-        dayNames: ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'],
-        dayNamesMin: ['D', 'L', 'M', 'M', 'J', 'V', 'S'],
+        prevText: texts.previous,
+        nextText: texts.next,
+        monthNames: names(12, { month: 'long' }, monthDate),
+        dayNames: names(7, { weekday: 'long' }, dayDate),
+        dayNamesMin: names(7, { weekday: 'short' }, dayDate),
     };
     const syncCheckout = () => {
         const start = $(checkin).datepicker('getDate');
@@ -154,12 +168,11 @@ function updateTotal() {
     const end = $(checkout).datepicker('getDate');
     const nights = start && end ? Math.round((end - start) / 86400000) : 0;
     const price = Number(form.dataset.price);
-    const euros = (amount) => `${amount.toLocaleString('fr-FR')} €`;
 
     one('[data-booking-total]').hidden = nights < 1;
     one('[data-booking-hint]').hidden = nights >= 1;
     if (nights >= 1) {
-        one('[data-booking-detail]').textContent = `${euros(price)} x ${nights} nuit${nights > 1 ? 's' : ''}`;
+        one('[data-booking-detail]').textContent = `${euros(price)} x ${plural(texts.nights, nights)}`;
         one('[data-booking-sum]').textContent = euros(price * nights);
     }
     return nights;
@@ -182,7 +195,7 @@ if (checkoutForm) {
     const summaryOf = (step) => {
         const field = one('[data-summary]:checked', step) ?? one('[data-summary]:not([type="radio"])', step);
         if (!field) return '';
-        return field.type === 'radio' ? field.dataset.summary : field.value.trim() || 'Aucun message';
+        return field.type === 'radio' ? field.dataset.summary : field.value.trim() || texts.noMessage;
     };
     const showStep = (index, focus = true) => {
         current = index;
@@ -261,7 +274,7 @@ if (search) {
         });
         one('[data-empty]').hidden = count > 0;
         one('[data-results-head]').hidden = count === 0;
-        one('[data-count]').textContent = `${count} logement${count > 1 ? 's' : ''}`;
+        one('[data-count]').textContent = plural(texts.listings, count);
     };
     const selectCategory = (value) => {
         category = value;
@@ -318,7 +331,7 @@ all('[data-toggle-password]').forEach((button) => button.addEventListener('click
     const input = document.getElementById(button.dataset.togglePassword);
     const show = input.type === 'password';
     input.type = show ? 'text' : 'password';
-    button.textContent = show ? 'Masquer' : 'Afficher';
+    button.textContent = show ? texts.hide : texts.show;
 }));
 
 // Espace hôte sur mobile : amène l'onglet actif dans la zone visible du menu défilant.

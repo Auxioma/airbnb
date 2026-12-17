@@ -8,6 +8,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Translation\TranslatableMessage;
 
 /** Espace professionnel des hôtes (démonstration, voir HostSpace). */
 #[Route('/hote', name: 'app_host_')]
@@ -158,7 +159,7 @@ final class HostController extends AbstractController
         return $this->redirectToRoute('app_login', ['vers' => $this->generateUrl('app_host_dashboard')]);
     }
 
-    /** @return array{array<string, mixed>, array<string, string>} données et erreurs par champ */
+    /** @return array{array<string, mixed>, array<string, string|TranslatableMessage>} données et erreurs par champ */
     private static function readListing(Request $request): array
     {
         $data = $errors = [];
@@ -172,7 +173,7 @@ final class HostController extends AbstractController
             $value = filter_var($request->request->getString($field), \FILTER_VALIDATE_INT, ['options' => ['min_range' => $min, 'max_range' => $max]]);
             $data[$field] = false === $value ? $request->request->getString($field) : $value;
             if (false === $value) {
-                $errors[$field] = \sprintf('Indiquez un nombre entre %d et %d.', $min, $max);
+                $errors[$field] = new TranslatableMessage('Indiquez un nombre entre {min} et {max}.', ['min' => $min, 'max' => $max]);
             }
         }
         $photo = $request->request->getString('photo');

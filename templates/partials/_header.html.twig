@@ -2,23 +2,15 @@
     <div class="page-width site-header__inner">
         {{ include('partials/_logo.html.twig') }}
 
-        <nav class="main-nav" aria-label="Navigation principale">
+        <nav class="main-nav" aria-label="{{ 'Navigation principale'|trans }}">
             {{ include('partials/_nav_links.html.twig') }}
         </nav>
 
         <div class="site-header__actions">
-            <a href="{{ path(account.user ? 'app_host_dashboard' : 'app_host') }}" class="site-header__host">{{ account.user ? 'Mode hôte' : 'Devenir hôte' }}</a>
+            <a href="{{ path(account.user ? 'app_host_dashboard' : 'app_host') }}" class="site-header__host">{{ account.user ? 'Mode hôte'|trans : 'Devenir hôte'|trans }}</a>
+            {{ include('partials/_language_menu.html.twig') }}
             <div class="dropdown">
-                <button type="button" class="round-button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Langue et devise">
-                    <i class="las la-globe" aria-hidden="true"></i>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end user-menu__list">
-                    <li><button type="button" class="dropdown-item" aria-current="true">Français (FR) · € EUR <i class="las la-check" aria-hidden="true"></i></button></li>
-                    <li><button type="button" class="dropdown-item" data-demo-action="La version anglaise n’est pas encore disponible." lang="en">English (UK) · £ GBP</button></li>
-                </ul>
-            </div>
-            <div class="dropdown">
-                <button type="button" class="user-menu" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Menu du compte">
+                <button type="button" class="user-menu" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'Menu du compte'|trans }}">
                     <i class="las la-bars" aria-hidden="true"></i>
                     {% if account.user %}
                         <span class="avatar" aria-hidden="true">{{ account.user.firstname|first|upper }}</span>
@@ -27,28 +19,28 @@
                     {% endif %}
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end user-menu__list">
-                    <li><a class="dropdown-item" href="{{ path('app_favorites') }}"><i class="las la-heart" aria-hidden="true"></i>Favoris</a></li>
+                    <li><a class="dropdown-item" href="{{ path('app_favorites') }}"><i class="las la-heart" aria-hidden="true"></i>{{ 'Favoris'|trans }}</a></li>
                     {% if account.user %}
-                        <li><a class="dropdown-item" href="{{ path('app_trips') }}"><i class="las la-suitcase" aria-hidden="true"></i>Voyages</a></li>
-                        <li><a class="dropdown-item" href="{{ path('app_messages') }}"><i class="las la-comment" aria-hidden="true"></i>Messages</a></li>
-                        <li><a class="dropdown-item" href="{{ path('app_profile') }}"><i class="las la-user" aria-hidden="true"></i>Profil</a></li>
+                        <li><a class="dropdown-item" href="{{ path('app_trips') }}"><i class="las la-suitcase" aria-hidden="true"></i>{{ 'Voyages'|trans }}</a></li>
+                        <li><a class="dropdown-item" href="{{ path('app_messages') }}"><i class="las la-comment" aria-hidden="true"></i>{{ 'Messages'|trans }}</a></li>
+                        <li><a class="dropdown-item" href="{{ path('app_profile') }}"><i class="las la-user" aria-hidden="true"></i>{{ 'Profil'|trans }}</a></li>
                         <li><hr class="dropdown-divider"></li>
                     {% endif %}
-                    <li><a class="dropdown-item" href="{{ path('app_help') }}"><i class="las la-question-circle" aria-hidden="true"></i>Centre d’aide</a></li>
+                    <li><a class="dropdown-item" href="{{ path('app_help') }}"><i class="las la-question-circle" aria-hidden="true"></i>{{ 'Centre d’aide'|trans }}</a></li>
                     <li><hr class="dropdown-divider"></li>
-                    <li>{% if account.user %}<a class="dropdown-item user-menu__host" href="{{ path('app_host_dashboard') }}"><strong>Mode hôte</strong><small>Gérez vos annonces et vos réservations.</small></a>{% else %}<a class="dropdown-item user-menu__host" href="{{ path('app_host') }}"><strong>Devenir hôte</strong><small>Accueillez des voyageurs et gagnez un revenu.</small></a>{% endif %}</li>
+                    <li>{% if account.user %}<a class="dropdown-item user-menu__host" href="{{ path('app_host_dashboard') }}"><strong>{{ 'Mode hôte'|trans }}</strong><small>{{ 'Gérez vos annonces et vos réservations.'|trans }}</small></a>{% else %}<a class="dropdown-item user-menu__host" href="{{ path('app_host') }}"><strong>{{ 'Devenir hôte'|trans }}</strong><small>{{ 'Accueillez des voyageurs et gagnez un revenu.'|trans }}</small></a>{% endif %}</li>
                     <li><hr class="dropdown-divider"></li>
                     {% if account.user %}
-                        <li><form action="{{ path('app_logout') }}" method="post"><button type="submit" class="dropdown-item">Déconnexion</button></form></li>
+                        <li><form action="{{ path('app_logout') }}" method="post"><button type="submit" class="dropdown-item">{{ 'Déconnexion'|trans }}</button></form></li>
                     {% else %}
-                        <li><a class="dropdown-item" href="{{ path('app_login') }}">Connexion</a></li>
-                        <li><a class="dropdown-item" href="{{ path('app_register') }}">Inscription</a></li>
+                        <li><a class="dropdown-item" href="{{ path('app_login') }}">{{ 'Connexion'|trans }}</a></li>
+                        <li><a class="dropdown-item" href="{{ path('app_register') }}">{{ 'Inscription'|trans }}</a></li>
                     {% endif %}
                 </ul>
             </div>
         </div>
 
-        <button type="button" class="toggle-mobileMenu site-header__burger" aria-label="Ouvrir le menu">
+        <button type="button" class="toggle-mobileMenu site-header__burger" aria-label="{{ 'Ouvrir le menu'|trans }}">
             <i class="las la-bars" aria-hidden="true"></i>
         </button>
     </div>

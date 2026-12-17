@@ -17,9 +17,9 @@ final class HostSpace
     public const PHOTOS = ['villa-piscine', 'appart', 'salon-bleu', 'loft', 'studio', 'maison', 'cabane', 'foret', 'maison-rouge', 'plage', 'resort', 'salon'];
 
     private const DEFAULT_LISTINGS = [
-        1 => ['id' => 1, 'title' => 'Villa contemporaine avec piscine', 'city' => 'Marbella', 'country' => 'Espagne', 'price' => 320, 'guests' => 8, 'bedrooms' => 4, 'beds' => 5, 'baths' => 3, 'photo' => 'villa-piscine', 'description' => 'Villa lumineuse avec piscine privée et terrasse.', 'published' => true],
-        8 => ['id' => 8, 'title' => 'Appartement végétal et cosy', 'city' => 'Lyon', 'country' => 'France', 'price' => 95, 'guests' => 3, 'bedrooms' => 1, 'beds' => 2, 'baths' => 1, 'photo' => 'appart', 'description' => 'Appartement calme, rempli de plantes.', 'published' => true],
-        11 => ['id' => 11, 'title' => 'Appartement élégant près du port', 'city' => 'Nice', 'country' => 'France', 'price' => 150, 'guests' => 4, 'bedrooms' => 2, 'beds' => 2, 'baths' => 1, 'photo' => 'salon-bleu', 'description' => 'À cinq minutes à pied du port et de la plage.', 'published' => true],
+        1 => ['id' => 1, 'title' => 'Villa contemporaine avec piscine', 'city' => 'Marbella', 'country' => 'ES', 'price' => 320, 'guests' => 8, 'bedrooms' => 4, 'beds' => 5, 'baths' => 3, 'photo' => 'villa-piscine', 'description' => 'Villa lumineuse avec piscine privée et terrasse.', 'published' => true],
+        8 => ['id' => 8, 'title' => 'Appartement végétal et cosy', 'city' => 'Lyon', 'country' => 'FR', 'price' => 95, 'guests' => 3, 'bedrooms' => 1, 'beds' => 2, 'baths' => 1, 'photo' => 'appart', 'description' => 'Appartement calme, rempli de plantes.', 'published' => true],
+        11 => ['id' => 11, 'title' => 'Appartement élégant près du port', 'city' => 'Nice', 'country' => 'FR', 'price' => 150, 'guests' => 4, 'bedrooms' => 2, 'beds' => 2, 'baths' => 1, 'photo' => 'salon-bleu', 'description' => 'À cinq minutes à pied du port et de la plage.', 'published' => true],
     ];
 
     /** Arrivée et départ sont exprimés en jours par rapport à aujourd'hui. */

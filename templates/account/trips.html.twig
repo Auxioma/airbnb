@@ -1,21 +1,21 @@
 {% extends 'base.html.twig' %}
 {% import 'booking/_format.html.twig' as format %}
 
-{% block title %}Voyages | Cityscape{% endblock %}
+{% block title %}{{ 'Voyages'|trans }} | Cityscape{% endblock %}
 
 {% block body %}
 <div class="account-page">
-    <h1>Voyages</h1>
+    <h1>{{ 'Voyages'|trans }}</h1>
     {% if account.trips %}
         <div class="trips">
             {% for trip in account.trips %}
                 <a class="trip" href="{{ path('app_booking_confirmation', {id: trip.listing_id, arrivee: trip.checkin|date('d/m/Y'), depart: trip.checkout|date('d/m/Y'), voyageurs: trip.guests}) }}">
                     <img src="{{ asset('images/listings/' ~ trip.photo ~ '.jpg') }}" alt="" width="960" height="912">
                     <div>
-                        <h2>{{ trip.city }}, {{ trip.country }}</h2>
-                        <p>{{ trip.title }}</p>
+                        <h2>{{ trip.city }}, {{ trip.country|country_name }}</h2>
+                        <p>{{ trip.title|trans }}</p>
                         <p><strong>{{ format.date(trip.checkin) }} – {{ format.date(trip.checkout) }}</strong></p>
-                        <p>{{ trip.guests }} voyageur{{ trip.guests > 1 ? 's' }} · {{ format.euros(trip.total) }}</p>
+                        <p>{{ 'guests'|trans({count: trip.guests}) }} · {{ format.euros(trip.total) }}</p>
                     </div>
                 </a>
             {% endfor %}
@@ -23,9 +23,9 @@
     {% else %}
         <div class="account-empty">
             <i class="las la-suitcase" aria-hidden="true"></i>
-            <h2>Aucun voyage réservé pour l’instant</h2>
-            <p>Vos prochaines réservations apparaîtront ici.</p>
-            <a href="{{ path('app_home') }}" class="button-primary">Chercher un logement</a>
+            <h2>{{ 'Aucun voyage réservé pour l’instant'|trans }}</h2>
+            <p>{{ 'Vos prochaines réservations apparaîtront ici.'|trans }}</p>
+            <a href="{{ path('app_home') }}" class="button-primary">{{ 'Trouver un logement'|trans }}</a>
         </div>
     {% endif %}
 </div>

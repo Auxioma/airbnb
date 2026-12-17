@@ -1,38 +1,39 @@
 {% extends 'host/base.html.twig' %}
 {% import 'booking/_format.html.twig' as format %}
 
-{% block page_title %}Calendrier{% endblock %}
+{% block page_title %}{{ 'Calendrier'|trans }}{% endblock %}
 
 {% block host_body %}
-<h1>Calendrier</h1>
+<h1>{{ 'Calendrier'|trans }}</h1>
 
-<nav class="listing-tabs" aria-label="Choisir un logement">
+<nav class="listing-tabs" aria-label="{{ 'Choisir un logement'|trans }}">
     {% for item in listings %}
-        <a href="{{ path('app_host_calendar', {logement: item.id, mois: month|date('Y-m')}) }}"{% if item.id == listing.id %} aria-current="true"{% endif %}>{{ item.city }}<small>{{ item.title }}</small></a>
+        <a href="{{ path('app_host_calendar', {logement: item.id, mois: month|date('Y-m')}) }}"{% if item.id == listing.id %} aria-current="true"{% endif %}>{{ item.city }}<small>{{ item.title|trans }}</small></a>
     {% endfor %}
 </nav>
 
 <div class="calendar-head">
     <h2>{{ format.month(month) }}</h2>
     <div>
-        {% for link in [{date: previous, label: 'Mois précédent', icon: 'la-angle-left'}, {date: next, label: 'Mois suivant', icon: 'la-angle-right'}] %}
+        {% for link in [{date: previous, label: 'Précédent'|trans, icon: 'la-angle-left'}, {date: next, label: 'Suivant'|trans, icon: 'la-angle-right'}] %}
             {% if link.date %}<a href="{{ path('app_host_calendar', {logement: listing.id, mois: link.date|date('Y-m')}) }}" aria-label="{{ link.label }}"><i class="las {{ link.icon }}" aria-hidden="true"></i></a>
             {% else %}<span aria-hidden="true"><i class="las {{ link.icon }}"></i></span>{% endif %}
         {% endfor %}
     </div>
 </div>
-<p class="calendar-help">Touchez une nuit libre pour la bloquer, et touchez-la encore pour la rouvrir.</p>
+<p class="calendar-help">{{ 'Touchez une nuit libre pour la bloquer, et touchez-la encore pour la rouvrir.'|trans }}</p>
 
 <form method="post" class="calendar">
-    {% for name in ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'] %}<span class="calendar__name" aria-hidden="true">{{ name }}</span>{% endfor %}
+    {# Le 1er janvier 2024 est un lundi. #}
+    {% for n in 1..7 %}<span class="calendar__name" aria-hidden="true">{{ date('2024-01-0' ~ n)|local_date('ccc') }}</span>{% endfor %}
     {% for day in days %}
         {% if day is null %}<span></span>
         {% elseif day.state in ['free', 'blocked'] %}
-            <button type="submit" name="date" value="{{ day.date|date('Y-m-d') }}" class="day day--{{ day.state }}" aria-label="{{ format.date(day.date) }}, {{ day.state == 'free' ? 'libre, bloquer' : 'bloquée, rouvrir' }}">
-                <span>{{ day.date|date('j') }}</span><small>{{ day.state == 'free' ? format.euros(listing.price) : 'Bloqué' }}</small>
+            <button type="submit" name="date" value="{{ day.date|date('Y-m-d') }}" class="day day--{{ day.state }}" aria-label="{{ format.date(day.date) }}, {{ day.state == 'free' ? 'Bloquer cette nuit'|trans : 'Rouvrir cette nuit'|trans }}">
+                <span>{{ day.date|date('j') }}</span><small>{{ day.state == 'free' ? format.euros(listing.price) : 'Bloqué'|trans }}</small>
             </button>
         {% else %}
-            <div class="day day--{{ day.state }}"><span>{{ day.date|date('j') }}</span>{% if day.guest %}<small>{{ day.guest }}{% if day.state == 'pending' %}<em>À confirmer</em>{% endif %}</small>{% endif %}</div>
+            <div class="day day--{{ day.state }}"><span>{{ day.date|date('j') }}</span>{% if day.guest %}<small>{{ day.guest }}{% if day.state == 'pending' %}<em>{{ 'À confirmer'|trans }}</em>{% endif %}</small>{% endif %}</div>
         {% endif %}
     {% endfor %}
 </form>
