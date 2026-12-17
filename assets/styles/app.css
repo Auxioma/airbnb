@@ -354,7 +354,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .profile__links a:hover, .profile__links button:hover { background: var(--soft); }
 .profile__links i { font-size: 1.5rem; }
 .profile__links span { margin-left: auto; color: var(--muted); }
-.profile .auth { display: block; padding: 0; }
+.profile .auth { justify-items: stretch; padding: 0; }
 .profile .auth h2 { font-size: 1.3rem; }
 .profile .button-dark { margin-top: 24px; }
 .inbox { display: grid; grid-template-columns: 340px minmax(0, 1fr); overflow: hidden; min-height: 520px; border: 1px solid var(--line); border-radius: 20px; }
