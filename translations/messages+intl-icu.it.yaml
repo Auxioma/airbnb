@@ -72,6 +72,8 @@
 'Chambre': 'Camera'
 'Résidence': 'Residence'
 'Hôtel': 'Hotel'
+'Chambre d’hôtes': 'Bed and breakfast'
+'Gîte': 'Agriturismo'
 'Ménage': 'Pulizia'
 'Ces dates ne sont pas disponibles.': 'Queste date non sono disponibili.'
 'Séjour minimum : {nights}': 'Soggiorno minimo: {nights}'

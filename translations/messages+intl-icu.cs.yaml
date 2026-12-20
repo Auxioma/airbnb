@@ -72,6 +72,8 @@
 'Chambre': 'Pokoj'
 'Résidence': 'Rezidence'
 'Hôtel': 'Hotel'
+'Chambre d’hôtes': 'Penzion'
+'Gîte': 'Chalupa'
 'Ménage': 'Úklid'
 'Ces dates ne sont pas disponibles.': 'Tyto termíny nejsou volné.'
 'Séjour minimum : {nights}': 'Minimální délka pobytu: {nights}'

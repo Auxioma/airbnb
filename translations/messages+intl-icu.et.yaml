@@ -72,6 +72,8 @@
 'Chambre': 'Tuba'
 'Résidence': 'Residents'
 'Hôtel': 'Hotell'
+'Chambre d’hôtes': 'Külalistemaja'
+'Gîte': 'Puhkemaja'
 'Ménage': 'Koristus'
 'Ces dates ne sont pas disponibles.': 'Need kuupäevad ei ole saadaval.'
 'Séjour minimum : {nights}': 'Minimaalne peatumine: {nights}'

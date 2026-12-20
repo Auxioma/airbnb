@@ -35,7 +35,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final class HostListings
 {
     /** Biens loués à la nuit. Les terrains, bureaux et commerces n'utilisent pas ce formulaire. */
-    private const TYPES = ['apartment', 'house', 'villa', 'studio', 'room', 'hotel', 'residence'];
+    private const TYPES = ['apartment', 'house', 'villa', 'studio', 'room', 'guest_house', 'cottage', 'hotel', 'residence'];
 
     /** Pays de l'Union européenne à plusieurs fuseaux : celui de la plus grande partie du pays. */
     private const TIMEZONES = ['CY' => 'Asia/Nicosia', 'DE' => 'Europe/Berlin', 'ES' => 'Europe/Madrid', 'PT' => 'Europe/Lisbon'];

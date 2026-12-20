@@ -72,6 +72,8 @@
 'Chambre': 'Rum'
 'Résidence': 'Lägenhetshotell'
 'Hôtel': 'Hotell'
+'Chambre d’hôtes': 'Pensionat'
+'Gîte': 'Stuga'
 'Ménage': 'Städning'
 'Ces dates ne sont pas disponibles.': 'Dessa datum är inte tillgängliga.'
 'Séjour minimum : {nights}': 'Minsta vistelse: {nights}'

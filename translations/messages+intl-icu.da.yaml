@@ -72,6 +72,8 @@
 'Chambre': 'Værelse'
 'Résidence': 'Ferielejligheder'
 'Hôtel': 'Hotel'
+'Chambre d’hôtes': 'Bed and breakfast'
+'Gîte': 'Feriehus på landet'
 'Ménage': 'Rengøring'
 'Ces dates ne sont pas disponibles.': 'Disse datoer er ikke ledige.'
 'Séjour minimum : {nights}': 'Minimumsophold: {nights}'

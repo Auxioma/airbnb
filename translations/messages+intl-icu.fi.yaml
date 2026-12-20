@@ -72,6 +72,8 @@
 'Chambre': 'Huone'
 'Résidence': 'Huoneistohotelli'
 'Hôtel': 'Hotelli'
+'Chambre d’hôtes': 'Majatalo'
+'Gîte': 'Lomamökki'
 'Ménage': 'Siivous'
 'Ces dates ne sont pas disponibles.': 'Nämä päivät eivät ole vapaina.'
 'Séjour minimum : {nights}': 'Vähimmäisoleskelu: {nights}'

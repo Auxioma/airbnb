@@ -72,6 +72,8 @@
 'Chambre': 'Kamer'
 'Résidence': 'Residentie'
 'Hôtel': 'Hotel'
+'Chambre d’hôtes': 'Gastenverblijf'
+'Gîte': 'Vakantiehuisje'
 'Ménage': 'Schoonmaak'
 'Ces dates ne sont pas disponibles.': 'Deze data zijn niet beschikbaar.'
 'Séjour minimum : {nights}': 'Minimumverblijf: {nights}'

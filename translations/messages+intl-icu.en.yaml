@@ -72,6 +72,8 @@
 'Chambre': 'Room'
 'Résidence': 'Residence'
 'Hôtel': 'Hotel'
+'Chambre d’hôtes': 'Guest house'
+'Gîte': 'Holiday cottage'
 'Ménage': 'Cleaning'
 'Ces dates ne sont pas disponibles.': 'These dates are not available.'
 'Séjour minimum : {nights}': 'Minimum stay: {nights}'

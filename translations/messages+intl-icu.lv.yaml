@@ -72,6 +72,8 @@
 'Chambre': 'Istaba'
 'Résidence': 'Rezidence'
 'Hôtel': 'Viesnīca'
+'Chambre d’hôtes': 'Viesu nams'
+'Gîte': 'Brīvdienu māja'
 'Ménage': 'Uzkopšana'
 'Ces dates ne sont pas disponibles.': 'Šie datumi nav pieejami.'
 'Séjour minimum : {nights}': 'Minimālā uzturēšanās: {nights}'

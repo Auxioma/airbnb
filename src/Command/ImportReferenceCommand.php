@@ -51,6 +51,8 @@ final class ImportReferenceCommand
             'villa' => ['Villa', 'Villa'],
             'studio' => ['Studio', 'Studio'],
             'room' => ['Chambre', 'Room'],
+            'guest_house' => ['Chambre d’hôtes', 'Guest house'],
+            'cottage' => ['Gîte', 'Holiday cottage'],
             'land' => ['Terrain', 'Land'],
             'office' => ['Bureau', 'Office'],
             'shop' => ['Commerce', 'Shop'],

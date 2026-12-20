@@ -72,6 +72,8 @@
 'Chambre': 'Chambre'
 'Résidence': 'Résidence'
 'Hôtel': 'Hôtel'
+'Chambre d’hôtes': 'Chambre d’hôtes'
+'Gîte': 'Gîte'
 'Ménage': 'Ménage'
 'Ces dates ne sont pas disponibles.': 'Ces dates ne sont pas disponibles.'
 'Séjour minimum : {nights}': 'Séjour minimum : {nights}'

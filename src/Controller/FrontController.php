@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Entity\Account\OwnerProfile;
 use App\Entity\Account\User;
 use App\Enum\BookingStatus;
 use App\Service\BookingException;
@@ -9,6 +10,7 @@ use App\Service\BookingManager;
 use App\Service\ListingCatalog;
 use App\Service\PaymentAccounts;
 use App\Service\StayQuote;
+use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -131,6 +133,20 @@ final class FrontController extends AbstractController
         return BookingStatus::Accepted === $booking->status
             ? $this->redirectToRoute('app_trip_pay', ['reference' => $booking->publicReference], 307)
             : $this->redirectToRoute('app_trip', ['reference' => $booking->publicReference]);
+    }
+
+    #[Route('/etablissement/{slug}', name: 'app_establishment_show', methods: ['GET'])]
+    public function establishment(#[MapEntity(mapping: ['slug' => 'slug'])] OwnerProfile $owner): Response
+    {
+        if (!$listings = $this->catalog->findByOwner($owner)) {
+            throw $this->createNotFoundException('Établissement sans logement publié.');
+        }
+
+        return $this->render('establishment/show.html.twig', [
+            'owner' => $owner,
+            'listings' => $listings,
+            'unavailable' => $this->quote->findUnavailable(array_column($listings, 'entity')),
+        ]);
     }
 
     #[Route('/experiences', name: 'app_experiences', methods: ['GET'])]

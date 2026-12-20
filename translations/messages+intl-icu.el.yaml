@@ -72,6 +72,8 @@
 'Chambre': 'Δωμάτιο'
 'Résidence': 'Συγκρότημα κατοικιών'
 'Hôtel': 'Ξενοδοχείο'
+'Chambre d’hôtes': 'Ξενώνας'
+'Gîte': 'Εξοχικό κατάλυμα'
 'Ménage': 'Καθαρισμός'
 'Ces dates ne sont pas disponibles.': 'Αυτές οι ημερομηνίες δεν είναι διαθέσιμες.'
 'Séjour minimum : {nights}': 'Ελάχιστη διαμονή: {nights}'

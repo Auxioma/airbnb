@@ -2,6 +2,7 @@
 
 namespace App\Service;
 
+use App\Entity\Account\OwnerProfile;
 use App\Entity\Booking\AvailabilityCalendar;
 use App\Entity\Catalog\Listing;
 use App\Entity\Catalog\ListingMedia;
@@ -25,6 +26,8 @@ final class ListingCatalog
         'villa' => 'la-landmark',
         'studio' => 'la-door-open',
         'room' => 'la-bed',
+        'guest_house' => 'la-coffee',
+        'cottage' => 'la-tree',
         'hotel' => 'la-hotel',
         'residence' => 'la-building',
     ];
@@ -59,8 +62,14 @@ final class ListingCatalog
         return $this->toViews($listings)[0] ?? null;
     }
 
+    /** @return list<array<string, mixed>> */
+    public function findByOwner(OwnerProfile $owner): array
+    {
+        return $this->toViews($this->findPublished(owner: $owner));
+    }
+
     /** @return list<Listing> */
-    private function findPublished(?string $reference = null): array
+    private function findPublished(?string $reference = null, ?OwnerProfile $owner = null): array
     {
         $query = $this->em->createQueryBuilder()
             ->select('l', 't', 'p', 'type', 'a', 'city', 'country', 'currency', 'owner')
@@ -81,6 +90,9 @@ final class ListingCatalog
             ->setParameter('period', PricePeriod::Night);
         if (null !== $reference) {
             $query->andWhere('l.publicReference = :reference')->setParameter('reference', $reference);
+        }
+        if (null !== $owner) {
+            $query->andWhere('l.ownerProfile = :owner')->setParameter('owner', $owner);
         }
 
         return $query->getQuery()->getResult();
@@ -137,6 +149,7 @@ final class ListingCatalog
                 'description' => $translation->description,
                 'host' => $listing->ownerProfile->publicName,
                 'host_description' => $listing->ownerProfile->description,
+                'host_slug' => $listing->ownerProfile->slug,
                 'city' => $property->address->city->canonicalName,
                 'country' => $property->address->country->iso2,
                 'price' => $listing->priceAmountMinor / 10 ** $listing->currency->minorUnit,

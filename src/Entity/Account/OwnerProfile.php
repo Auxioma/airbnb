@@ -24,6 +24,10 @@ class OwnerProfile extends AbstractEntity
     #[ORM\Column(length: 180)]
     public string $publicName;
 
+    /** Adresse de la page publique d'un établissement. Un particulier n'a pas de page. */
+    #[ORM\Column(length: 200, unique: true, nullable: true)]
+    public ?string $slug = null;
+
     #[ORM\Column(type: 'text', nullable: true)]
     public ?string $description = null;
 

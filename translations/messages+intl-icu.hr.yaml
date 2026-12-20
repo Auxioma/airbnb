@@ -72,6 +72,8 @@
 'Chambre': 'Soba'
 'Résidence': 'Rezidencija'
 'Hôtel': 'Hotel'
+'Chambre d’hôtes': 'Pansion'
+'Gîte': 'Kuća za odmor'
 'Ménage': 'Čišćenje'
 'Ces dates ne sont pas disponibles.': 'Ti datumi nisu dostupni.'
 'Séjour minimum : {nights}': 'Minimalni boravak: {nights}'

@@ -72,6 +72,8 @@
 'Chambre': 'Стая'
 'Résidence': 'Резиденция'
 'Hôtel': 'Хотел'
+'Chambre d’hôtes': 'Къща за гости'
+'Gîte': 'Вила под наем'
 'Ménage': 'Почистване'
 'Ces dates ne sont pas disponibles.': 'Тези дати не са свободни.'
 'Séjour minimum : {nights}': 'Минимален престой: {nights}'

@@ -72,6 +72,8 @@
 'Chambre': 'Pokój'
 'Résidence': 'Rezydencja'
 'Hôtel': 'Hotel'
+'Chambre d’hôtes': 'Pensjonat'
+'Gîte': 'Domek letniskowy'
 'Ménage': 'Sprzątanie'
 'Ces dates ne sont pas disponibles.': 'Te daty są niedostępne.'
 'Séjour minimum : {nights}': 'Minimalny pobyt: {nights}'

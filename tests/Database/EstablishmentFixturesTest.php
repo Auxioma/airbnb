@@ -27,7 +27,7 @@ final class EstablishmentFixturesTest extends KernelTestCase
                 ['draft' => 1, 'pending_payment' => 1, 'pending_review' => 1, 'published' => 17],
                 $db->fetchAllKeyValue('SELECT status, COUNT(*) FROM listings GROUP BY status'),
             );
-            $this->assertEquals(12, $db->fetchOne('SELECT COUNT(*) FROM owner_profiles WHERE organization_id IS NOT NULL'));
+            $this->assertEquals(12, $db->fetchOne('SELECT COUNT(*) FROM owner_profiles WHERE organization_id IS NOT NULL AND slug IS NOT NULL'));
             $em->clear();
         }
 

@@ -72,6 +72,8 @@
 'Chambre': 'Habitación'
 'Résidence': 'Residencia'
 'Hôtel': 'Hotel'
+'Chambre d’hôtes': 'Casa de huéspedes'
+'Gîte': 'Casa rural'
 'Ménage': 'Limpieza'
 'Ces dates ne sont pas disponibles.': 'Estas fechas no están disponibles.'
 'Séjour minimum : {nights}': 'Estancia mínima: {nights}'

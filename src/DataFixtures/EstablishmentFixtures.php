@@ -93,8 +93,8 @@ final class EstablishmentFixtures extends Fixture
             'country' => 'FR', 'city' => 'Sarlat-la-Canéda', 'postal' => '24200', 'street' => '12 chemin de Corvelune', 'position' => ['44.889000', '1.216000'], 'timezone' => 'Europe/Paris',
             'amenities' => ['wifi', 'parking', 'pool'], 'mode' => BookingMode::Request, 'minimum' => 2,
             'units' => [
-                ['room', 'Chambre Noyer, entrée indépendante', 'Walnut room with private entrance', 'Chambre de plain-pied avec une entrée indépendante et une petite terrasse.', 'Ground-floor room with a private entrance and a small terrace.', 86, 1, 1, 1, 2, 22, ['maison', 'lit', 'bain']],
-                ['room', 'Suite Pigeonnier sur deux niveaux', 'Two-level dovecote suite', 'Ancien pigeonnier : le salon est en bas et la chambre à l’étage.', 'Former dovecote: the sitting room is downstairs and the bedroom is upstairs.', 118, 1, 2, 1, 3, 35, ['salon', 'lit', 'bain']],
+                ['guest_house', 'Chambre Noyer, entrée indépendante', 'Walnut room with private entrance', 'Chambre de plain-pied avec une entrée indépendante et une petite terrasse.', 'Ground-floor room with a private entrance and a small terrace.', 86, 1, 1, 1, 2, 22, ['maison', 'lit', 'bain']],
+                ['guest_house', 'Suite Pigeonnier sur deux niveaux', 'Two-level dovecote suite', 'Ancien pigeonnier : le salon est en bas et la chambre à l’étage.', 'Former dovecote: the sitting room is downstairs and the bedroom is upstairs.', 118, 1, 2, 1, 3, 35, ['salon', 'lit', 'bain']],
             ],
         ],
         'pre-tournelou' => [
@@ -103,8 +103,8 @@ final class EstablishmentFixtures extends Fixture
             'country' => 'FR', 'city' => 'Aurillac', 'postal' => '15000', 'street' => 'Lieu-dit Tournelou', 'position' => ['44.926000', '2.444000'], 'timezone' => 'Europe/Paris',
             'amenities' => ['kitchen', 'parking', 'tv'], 'mode' => BookingMode::Request, 'minimum' => 3,
             'units' => [
-                ['house', 'Gîte de l’étable, six personnes', 'Converted cowshed for six', 'Ancienne étable rénovée avec une grande cuisine et un poêle à bois.', 'Renovated cowshed with a large kitchen and a wood stove.', 112, 3, 4, 2, 6, 95, ['maison-rouge', 'cuisine', 'salon', 'lit', 'bain']],
-                ['house', 'Petit gîte du four à pain', 'Small bread-oven cottage', 'Maisonnette pour deux personnes, à côté de l’ancien four à pain.', 'Cottage for two people, next to the old bread oven.', 64, 1, 1, 1, 2, 34, ['maison', 'cuisine', 'lit', 'bain']],
+                ['cottage', 'Gîte de l’étable, six personnes', 'Converted cowshed for six', 'Ancienne étable rénovée avec une grande cuisine et un poêle à bois.', 'Renovated cowshed with a large kitchen and a wood stove.', 112, 3, 4, 2, 6, 95, ['maison-rouge', 'cuisine', 'salon', 'lit', 'bain']],
+                ['cottage', 'Petit gîte du four à pain', 'Small bread-oven cottage', 'Maisonnette pour deux personnes, à côté de l’ancien four à pain.', 'Cottage for two people, next to the old bread oven.', 64, 1, 1, 1, 2, 34, ['maison', 'cuisine', 'lit', 'bain']],
             ],
         ],
         'domaine-vaubrisane' => [
@@ -152,7 +152,7 @@ final class EstablishmentFixtures extends Fixture
             'country' => 'PT', 'city' => 'Évora', 'postal' => '7000', 'street' => 'Travessa do Morvelhal 8', 'position' => ['38.571000', '-7.909000'], 'timezone' => 'Europe/Lisbon',
             'amenities' => ['wifi', 'air_conditioning'], 'mode' => BookingMode::Request, 'minimum' => 2,
             'units' => [
-                ['room', 'Chambre sur le patio', 'Patio room', 'Chambre au rez-de-chaussée qui s’ouvre sur un patio commun.', 'Ground-floor room that opens onto a shared patio.', 74, 1, 1, 1, 2, 20, ['salon-bleu', 'lit', 'bain']],
+                ['guest_house', 'Chambre sur le patio', 'Patio room', 'Chambre au rez-de-chaussée qui s’ouvre sur un patio commun.', 'Ground-floor room that opens onto a shared patio.', 74, 1, 1, 1, 2, 20, ['salon-bleu', 'lit', 'bain']],
                 ['apartment', 'Appartement sous la terrasse', 'Flat below the terrace', 'Deux chambres et un accès à la terrasse du toit.', 'Two bedrooms and access to the roof terrace.', 115, 2, 3, 1, 5, 68, ['appart', 'lit', 'bain']],
             ],
         ],
@@ -172,7 +172,7 @@ final class EstablishmentFixtures extends Fixture
             'country' => 'DE', 'city' => 'Freiburg im Breisgau', 'postal' => '79098', 'street' => 'Tannelriedweg 14', 'position' => ['47.996000', '7.849000'], 'timezone' => 'Europe/Berlin',
             'amenities' => ['wifi', 'parking'], 'mode' => BookingMode::Request, 'minimum' => 2,
             'units' => [
-                ['room', 'Chambre double avec vue sur la forêt', 'Double room with forest view', 'Chambre avec un balcon en bois. Un sentier part devant la pension.', 'Room with a wooden balcony. A footpath starts in front of the guesthouse.', 82, 1, 1, 1, 2, 19, ['foret', 'lit', 'bain']],
+                ['guest_house', 'Chambre double avec vue sur la forêt', 'Double room with forest view', 'Chambre avec un balcon en bois. Un sentier part devant la pension.', 'Room with a wooden balcony. A footpath starts in front of the guesthouse.', 82, 1, 1, 1, 2, 19, ['foret', 'lit', 'bain']],
             ],
         ],
         'masia-riudelves' => [
@@ -225,10 +225,16 @@ final class EstablishmentFixtures extends Fixture
         $number = 0;
         foreach (self::ESTABLISHMENTS as $key => $data) {
             ++$number;
-            if (!$manager->getRepository(User::class)->findOneBy(['emailNormalized' => $key.'@example.com'])) {
+            if (!$user = $manager->getRepository(User::class)->findOneBy(['emailNormalized' => $key.'@example.com'])) {
                 $this->createEstablishment($key, $data, $number);
-                $manager->flush();
+            } elseif (
+                // Les établissements chargés avant l'ajout du slug n'en ont pas.
+                ($member = $manager->getRepository(OrganizationMember::class)->findOneBy(['user' => $user]))
+                && $owner = $manager->getRepository(OwnerProfile::class)->findOneBy(['organization' => $member->organization, 'slug' => null])
+            ) {
+                $owner->slug = $key;
             }
+            $manager->flush();
         }
     }
 
@@ -298,6 +304,7 @@ final class EstablishmentFixtures extends Fixture
         $owner = new OwnerProfile();
         $owner->organization = $organization;
         $owner->publicName = $data['name'];
+        $owner->slug = $key;
         $owner->description = $data['description'];
         $owner->verificationStatus = match ($status) {
             ListingStatus::Published => VerificationStatus::Verified,

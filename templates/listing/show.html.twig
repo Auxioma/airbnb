@@ -31,7 +31,8 @@
             <section class="host">
                 <span class="avatar avatar--medium" aria-hidden="true">{{ listing.host|first }}</span>
                 <div>
-                    <h3>{{ 'Hôte : {name}'|trans({name: listing.host}) }}</h3>
+                    {% set host = listing.host_slug ? '<a href="' ~ path('app_establishment_show', {slug: listing.host_slug}) ~ '">' ~ listing.host|e ~ '</a>' : listing.host|e %}
+                    <h3>{{ 'Hôte : {name}'|trans({name: host})|raw }}</h3>
                     {% if listing.host_description %}<p>{{ listing.host_description }}</p>{% endif %}
                     <p><a href="{{ path('app_message_new', {listing: listing.id}) }}">{{ 'Contacter l’hôte'|trans }}</a></p>
                 </div>

@@ -1,0 +1,21 @@
+{% extends 'base.html.twig' %}
+
+{% set place = listings|first %}
+
+{% block title %}{{ owner.publicName }}, {{ place.city }} | Cityscape{% endblock %}
+
+{% block body %}
+<section class="page-width listings">
+    <div class="page-intro">
+        <p>{{ 'Établissement'|trans }} · {{ place.city }}, {{ place.country|country_name }}</p>
+        <h1>{{ owner.publicName }}</h1>
+        {% if owner.description %}<p>{{ owner.description }}</p>{% endif %}
+        <p>{{ 'listings'|trans({count: listings|length}) }}</p>
+    </div>
+    <div class="listing-grid">
+        {% for listing in listings %}
+            {{ include('listing/_card.html.twig') }}
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

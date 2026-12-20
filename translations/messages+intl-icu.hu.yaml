@@ -72,6 +72,8 @@
 'Chambre': 'Szoba'
 'Résidence': 'Rezidencia'
 'Hôtel': 'Szálloda'
+'Chambre d’hôtes': 'Vendégház'
+'Gîte': 'Nyaraló'
 'Ménage': 'Takarítás'
 'Ces dates ne sont pas disponibles.': 'Ezek a dátumok nem elérhetők.'
 'Séjour minimum : {nights}': 'Minimális tartózkodás: {nights}'

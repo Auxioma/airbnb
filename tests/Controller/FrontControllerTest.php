@@ -70,6 +70,25 @@ final class FrontControllerTest extends WebTestCase
         $this->assertSelectorTextContains('.amenities', 'Kostenloser Parkplatz');
     }
 
+    public function testEstablishmentPageListsItsPublishedUnits(): void
+    {
+        $this->client->request('GET', '/logement/DEMO-02-1');
+        $this->client->clickLink('Maison Corvelune');
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextSame('h1', 'Maison Corvelune');
+        $this->assertSelectorTextContains('.page-intro', 'Chambres d’hôtes dans une maison en pierre du Périgord noir.');
+        $this->assertSelectorCount(2, '[data-listing][data-categories~="guest_house"]');
+
+        $this->client->request('GET', '/etablissement/pre-tournelou');
+        $this->assertSelectorCount(2, '[data-listing][data-categories~="cottage"]');
+
+        // Pension Tannelried n'a aucune annonce publiée.
+        foreach (['pension-tannelried', 'inconnu'] as $slug) {
+            $this->client->request('GET', '/etablissement/'.$slug);
+            $this->assertResponseStatusCodeSame(404);
+        }
+    }
+
     #[DataProvider('provideStays')]
     public function testQuote(string $reference, string $from, string $to, array $expected): void
     {

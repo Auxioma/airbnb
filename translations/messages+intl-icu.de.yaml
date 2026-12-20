@@ -72,6 +72,8 @@
 'Chambre': 'Zimmer'
 'Résidence': 'Ferienanlage'
 'Hôtel': 'Hotel'
+'Chambre d’hôtes': 'Gästezimmer'
+'Gîte': 'Ferienhaus'
 'Ménage': 'Reinigung'
 'Ces dates ne sont pas disponibles.': 'Diese Daten sind nicht verfügbar.'
 'Séjour minimum : {nights}': 'Mindestaufenthalt: {nights}'
