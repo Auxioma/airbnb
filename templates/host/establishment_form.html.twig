@@ -1,0 +1,129 @@
+{% extends 'host/base.html.twig' %}
+{% import 'host/listing_form.html.twig' as form %}
+
+{% set optional = ' (' ~ 'facultatif'|trans ~ ')' %}
+{% set heading = owner ? 'Modifier l’établissement'|trans : 'Ajouter un établissement'|trans %}
+
+{% block page_title %}{{ owner ? 'Modifier l’établissement'|trans : 'Ajouter un établissement'|trans }}{% endblock %}
+
+{% macro area(name, label, value, max) %}
+    <div class="is-full">
+        <label for="{{ name }}">{{ label }}</label>
+        <textarea id="{{ name }}" name="{{ name }}" class="common-input" rows="3" maxlength="{{ max }}">{{ value }}</textarea>
+    </div>
+{% endmacro %}
+
+{% macro checkbox(name, value, label, checked) %}
+    <label class="checkbox"><input type="checkbox" name="{{ name }}" value="{{ value }}"{% if checked %} checked{% endif %}> {{ label }}</label>
+{% endmacro %}
+
+{% block host_body %}
+<form method="post" enctype="multipart/form-data" class="listing-form">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token('host') }}">
+    <h1>{{ heading }}</h1>
+    {% if errors %}<p class="form-error" role="alert">{{ 'Vérifiez les champs signalés.'|trans }}</p>{% endif %}
+
+    <fieldset class="is-two">
+        <legend>{{ 'Présentation'|trans }}</legend>
+        <div class="is-full">{{ form.field('name', 'Nom de l’établissement'|trans, data.name, errors.name|default, 'type="text" maxlength="180"') }}</div>
+        {{ form.choice('type', 'Type d’établissement'|trans, data.type, errors.type|default, types) }}
+        {{ form.field('units', 'Nombre de chambres et de logements'|trans ~ optional, data.units, errors.units|default, 'type="number" min="1" max="500"', false) }}
+        {{ form.field('stars', 'Nombre d’étoiles'|trans ~ optional, data.stars, errors.stars|default, 'type="number" min="1" max="5"', false) }}
+        {{ form.field('year', 'Année d’ouverture'|trans ~ optional, data.year, errors.year|default, 'type="number" min="1000" max="' ~ 'now'|date('Y') ~ '"', false) }}
+        <div class="is-full">
+            <label for="description">{{ 'Description'|trans }}</label>
+            <textarea id="description" name="description" class="common-input" rows="6" maxlength="5000"{{ form.invalid('description', errors.description|default) }} required>{{ data.description }}</textarea>
+            {{ form.error('description', errors.description|default) }}
+        </div>
+    </fieldset>
+
+    <fieldset class="is-two">
+        <legend>{{ 'Adresse'|trans }}</legend>
+        {{ form.field('street', 'Rue et numéro'|trans, data.street, errors.street|default, 'type="text" maxlength="200" autocomplete="street-address"') }}
+        {{ form.field('street2', 'Complément d’adresse'|trans ~ optional, data.street2, null, 'type="text" maxlength="200"', false) }}
+        {{ form.field('postal', 'Code postal'|trans, data.postal, null, 'type="text" maxlength="30" autocomplete="postal-code"', false) }}
+        {{ form.field('city', 'Ville'|trans, data.city, errors.city|default, 'type="text" maxlength="60"') }}
+        {{ form.choice('country', 'Pays'|trans, data.country, errors.country|default, countries) }}
+        <p class="field-hint is-full">{{ 'Tous les logements de l’établissement utilisent cette adresse. Vous la saisissez une seule fois.'|trans }}</p>
+        {{ _self.area('neighborhood', 'Quartier'|trans ~ optional, data.neighborhood, 2000) }}
+        {{ _self.area('directions', 'Accès et transports'|trans ~ optional, data.directions, 2000) }}
+    </fieldset>
+
+    <fieldset class="is-two">
+        <legend>{{ 'Coordonnées'|trans }}</legend>
+        {{ form.field('email', 'Adresse e-mail'|trans, data.email, errors.email|default, 'type="email" maxlength="180" autocomplete="email"') }}
+        {{ form.field('phone', 'Téléphone'|trans, data.phone, errors.phone|default, 'type="tel" maxlength="30" autocomplete="tel"') }}
+        <div class="is-full">{{ form.field('website', 'Site web'|trans ~ optional, data.website, errors.website|default, 'type="url" maxlength="500" placeholder="https://"', false) }}</div>
+        <p class="field-hint is-full">{{ 'Le voyageur reçoit l’adresse exacte, l’e-mail et le téléphone après la confirmation de sa réservation.'|trans }}</p>
+    </fieldset>
+
+    <fieldset class="is-two">
+        <legend>{{ 'Langues parlées'|trans }}</legend>
+        {% for code, label in languages %}{{ _self.checkbox('languages[]', code, label, code in data.languages) }}{% endfor %}
+    </fieldset>
+
+    <fieldset class="is-two">
+        <legend>{{ 'Équipements'|trans }}</legend>
+        {% for code, label in amenities %}{{ _self.checkbox('amenities[]', code, label, code in data.amenities) }}{% endfor %}
+    </fieldset>
+
+    <fieldset class="is-two">
+        <legend>{{ 'Conditions du séjour'|trans }}</legend>
+        {{ form.field('checkin_time', 'Arrivée à partir de'|trans, data.checkin_time, null, 'type="time"', false) }}
+        {{ form.field('checkin_end', 'Arrivée jusqu’à'|trans ~ optional, data.checkin_end, null, 'type="time"', false) }}
+        {{ form.field('checkout_time', 'Départ avant'|trans, data.checkout_time, null, 'type="time"', false) }}
+    </fieldset>
+
+    <fieldset class="is-two">
+        <legend>{{ 'Règlement intérieur'|trans }}</legend>
+        {{ _self.checkbox('children', 1, 'Enfants acceptés'|trans, data.children) }}
+        {{ _self.checkbox('pets', 1, 'Animaux acceptés'|trans, data.pets) }}
+        {{ _self.checkbox('smoking', 1, 'Fumeurs acceptés'|trans, data.smoking) }}
+        {{ _self.checkbox('events', 1, 'Fêtes autorisées'|trans, data.events) }}
+        {{ form.field('quiet_start', 'Calme à partir de'|trans ~ optional, data.quiet_start, null, 'type="time"', false) }}
+        {{ form.field('quiet_end', 'Calme jusqu’à'|trans ~ optional, data.quiet_end, null, 'type="time"', false) }}
+        {{ _self.area('rules', 'Autres règles'|trans ~ optional, data.rules, 2000) }}
+    </fieldset>
+
+    <fieldset class="is-two">
+        <legend>{{ 'Informations légales'|trans }}</legend>
+        {{ form.choice('legal_type', 'Statut'|trans, data.legal_type, errors.legal_type|default, {
+            owner_business: 'Propriétaire'|trans,
+            company: 'Société'|trans,
+            agency: 'Agence'|trans,
+            other: 'Autre'|trans,
+        }) }}
+        {{ form.field('legal_name', 'Raison sociale'|trans ~ optional, data.legal_name, null, 'type="text" maxlength="200"', false) }}
+        <div class="is-full">{{ form.field('registration', 'Numéro d’immatriculation'|trans ~ optional, data.registration, null, 'type="text" maxlength="100"', false) }}</div>
+        <p class="field-hint is-full">{{ 'Ces informations ne sont pas affichées sur le site.'|trans }}</p>
+    </fieldset>
+
+    <fieldset>
+        <legend>{{ 'Photos'|trans }}</legend>
+        {% if photos|length %}
+            <p>{{ 'Photo principale'|trans }}</p>
+            <div class="photo-picker">
+                {% for photo in photos %}
+                    <div>
+                        <label>
+                            <input type="radio" name="cover" value="{{ photo.id }}"{% if loop.first %} checked{% endif %}>
+                            <img src="{{ asset(photo.mediaAsset.storageKey) }}" alt="{{ 'Photo principale'|trans }}, {{ loop.index }}" width="960" height="912" loading="lazy">
+                        </label>
+                        <label class="checkbox"><input type="checkbox" name="removed[]" value="{{ photo.id }}" aria-label="{{ 'Supprimer la photo {number}'|trans({number: loop.index}) }}"> {{ 'Supprimer'|trans }}</label>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+        <div>
+            <label for="photos">{{ 'Ajouter des photos'|trans }}{{ optional }}</label>
+            <input type="file" id="photos" name="photos[]" class="common-input" accept="image/jpeg,image/png,image/webp" multiple>
+            <p class="field-hint">{{ 'JPEG, PNG ou WebP, 15 Mo par photo. 20 photos au maximum.'|trans }}</p>
+        </div>
+    </fieldset>
+
+    <div class="listing-form__actions">
+        <a href="{{ path('app_host_establishments') }}" class="button-outline">{{ 'Annuler'|trans }}</a>
+        <button type="submit" class="button-primary">{{ 'Enregistrer'|trans }}</button>
+    </div>
+</form>
+{% endblock %}

@@ -23,6 +23,10 @@
     <div class="listing-layout">
         <div class="listing-content">
             <section>
+                {% set report_errors = app.flashes('report_error') %}
+                {% for message in app.flashes('report') %}<p class="form-success" role="status">{{ message|trans }}</p>{% endfor %}
+                {% for message in report_errors %}<p class="form-error" role="alert">{{ message|trans }}</p>{% endfor %}
+                {% if listing.declared_at %}{{ include('listing/_independent_badge.html.twig', {declared_at: listing.declared_at, listing_id: listing.id, report_open: report_errors is not empty}) }}{% endif %}
                 <h2>{{ listing.city }}, {{ listing.country|country_name }}</h2>
                 <p>{{ 'guests'|trans({count: listing.guests}) }} · {{ 'bedrooms'|trans({count: listing.bedrooms}) }} · {{ 'beds'|trans({count: listing.beds}) }} · {{ 'baths'|trans({count: listing.baths}) }}</p>
                 {% if listing.rating %}<p class="listing-rating"><i class="las la-star" aria-hidden="true"></i> {{ listing.rating|local_number(2) }} · <a href="#avis">{{ 'reviews'|trans({count: listing.reviews|length}) }}</a></p>{% endif %}

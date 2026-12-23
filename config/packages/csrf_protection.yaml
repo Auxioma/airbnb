@@ -11,3 +11,5 @@ framework:
             - booking
             - host
             - message
+            - report
+            - moderation

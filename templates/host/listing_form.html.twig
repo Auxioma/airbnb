@@ -37,7 +37,7 @@
             <div>
                 <label for="owner">{{ 'Établissement'|trans }}</label>
                 <select id="owner" name="owner" class="common-input">
-                    {% for owner in owners %}<option value="{{ owner.id }}"{% if app.request.request.get('owner') == owner.id ~ '' %} selected{% endif %}>{{ owner.publicName }}</option>{% endfor %}
+                    {% for owner in owners %}<option value="{{ owner.id }}"{% if selected == owner.id ~ '' %} selected{% endif %}>{{ owner.publicName }}</option>{% endfor %}
                 </select>
             </div>
         {% endif %}

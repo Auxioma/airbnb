@@ -1,0 +1,21 @@
+{% import 'booking/_format.html.twig' as format %}
+{# Section 7.1 du cahier des charges des établissements indépendants : le badge rapporte une déclaration, pas un fait vérifié. #}
+<details class="independent-badge"{% if report_open|default(false) %} open{% endif %}>
+    <summary><i class="las la-seedling" aria-hidden="true"></i> {{ 'Hors grandes plateformes'|trans }}</summary>
+    <p>{{ 'Le propriétaire a déclaré le {date} que cet établissement n’est proposé ni sur Airbnb, ni sur Booking.com.'|trans({date: format.date(declared_at)}) }}</p>
+    {% if listing_id is defined %}
+        {% if app.user %}
+            <form class="independent-badge__report" action="{{ path('app_listing_report', {id: listing_id}) }}" method="post">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('report') }}">
+                <strong>{{ 'Signaler une erreur'|trans }}</strong>
+                <p>{{ 'Motif : présent sur une autre plateforme.'|trans }}</p>
+                <label>{{ 'Lien vers l’annonce sur l’autre plateforme (facultatif)'|trans }}
+                    <input type="url" name="details" class="common-input" maxlength="500" placeholder="https://">
+                </label>
+                <button type="submit" class="button-dark">{{ 'Envoyer le signalement'|trans }}</button>
+            </form>
+        {% else %}
+            <p><a href="{{ path('app_login') }}">{{ 'Connectez-vous pour signaler une erreur.'|trans }}</a></p>
+        {% endif %}
+    {% endif %}
+</details>

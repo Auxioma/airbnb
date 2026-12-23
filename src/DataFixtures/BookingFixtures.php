@@ -333,13 +333,8 @@ final class BookingFixtures extends Fixture implements DependentFixtureInterface
         // Le voyageur est le premier participant.
         $conversation->guestUser = $users[0];
         $this->em->persist($conversation);
-        foreach ($users as $user) {
-            $participant = new ConversationParticipant();
-            $participant->conversation = $conversation;
-            $participant->user = $user;
-            $participant->lastReadAt = $startedAt->modify('+1 hour');
-            $this->em->persist($participant);
-        }
+        $readAt = $startedAt->modify('+1 hour');
+        $read = null;
         foreach ($messages as $i => [$sender, $body]) {
             $message = new Message();
             $message->conversation = $conversation;
@@ -348,6 +343,17 @@ final class BookingFixtures extends Fixture implements DependentFixtureInterface
             $message->messageType = $sender ? MessageType::Text : MessageType::System;
             $message->sentAt = $startedAt->modify(\sprintf('+%d minutes', $i * 25));
             $this->em->persist($message);
+            if ($message->sentAt <= $readAt) {
+                $read = $message;
+            }
+        }
+        foreach ($users as $user) {
+            $participant = new ConversationParticipant();
+            $participant->conversation = $conversation;
+            $participant->user = $user;
+            $participant->lastReadAt = $readAt;
+            $participant->lastReadMessage = $read;
+            $this->em->persist($participant);
         }
     }
 

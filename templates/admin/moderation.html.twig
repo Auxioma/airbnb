@@ -1,0 +1,68 @@
+{% extends 'admin/components/layout/default.html.twig' %}
+{% import 'booking/_format.html.twig' as format %}
+
+{% block content %}
+<div>
+    <ul class="flex space-x-2 rtl:space-x-reverse">
+        <li><a href="{{ path('app_admin_dashboard') }}" class="text-primary hover:underline">Tableau de bord</a></li>
+        <li class="before:content-['/'] ltr:before:mr-1 rtl:before:ml-1"><span>Modération</span></li>
+    </ul>
+
+    {% for message in app.flashes('success') %}<p class="mt-5 p-3 rounded bg-success-light text-success" role="status">{{ message }}</p>{% endfor %}
+
+    <div class="panel mt-5">
+        <h5 class="font-semibold text-lg dark:text-white-light mb-1">Signalements à décider</h5>
+        <p class="mb-5 text-white-dark">Motif : présent sur une autre plateforme. Le badge reste affiché jusqu’à la décision. Le propriétaire peut répondre avant.</p>
+        {% for report in reports %}
+            {% set owner = report.declaration.ownerProfile %}
+            <div class="border-t border-[#e0e6ed] dark:border-[#1b2e4b] py-4" data-report="{{ report.id }}">
+                <p><strong>{{ owner.publicName }}</strong> · {{ report.listing.publicReference }} · signalé le {{ format.date(report.createdAt) }}</p>
+                {% if report.details %}<p>Lien donné : <a class="text-primary" href="{{ report.details }}" rel="nofollow noopener noreferrer" target="_blank">{{ report.details }}</a></p>{% endif %}
+                <p>Réponse du propriétaire :
+                    {% if report.ownerRespondedAt %}« {{ report.ownerResponse }} » ({{ format.date(report.ownerRespondedAt) }}){% else %}aucune pour l’instant.{% endif %}
+                </p>
+                {% if report.declaration.checkedAt %}<p>Recherche manuelle du {{ format.date(report.declaration.checkedAt) }} : {{ report.declaration.checkResult.value == 'found' ? 'établissement trouvé' : 'rien trouvé' }}.</p>{% endif %}
+                <form class="mt-3 flex flex-wrap items-end gap-3" method="post">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('moderation') }}">
+                    <label class="grow">Note de décision
+                        <input type="text" name="note" class="form-input mt-1" maxlength="1000">
+                    </label>
+                    <button type="submit" class="btn btn-success" formaction="{{ path('app_admin_moderation_decide', {report: report.id, decision: 'maintenir'}) }}">Maintenir la déclaration</button>
+                    <button type="submit" class="btn btn-danger" formaction="{{ path('app_admin_moderation_decide', {report: report.id, decision: 'rejeter'}) }}">Rejeter la déclaration</button>
+                </form>
+            </div>
+        {% else %}
+            <p>Aucun signalement en attente.</p>
+        {% endfor %}
+    </div>
+
+    <div class="panel mt-5">
+        <h5 class="font-semibold text-lg dark:text-white-light mb-1">Déclarations à vérifier</h5>
+        <p class="mb-5 text-white-dark">Cherchez le nom et la ville de l’établissement sur Airbnb et Booking.com, puis notez le résultat. La date est enregistrée.</p>
+        <div class="table-responsive">
+            <table>
+                <thead><tr><th>Établissement</th><th>Ville</th><th>Déclarée le</th><th>Résultat</th></tr></thead>
+                <tbody>
+                {% for declaration in unchecked %}
+                    {% set owner = declaration.ownerProfile %}
+                    <tr data-declaration="{{ declaration.id }}">
+                        <td>{{ owner.publicName }}</td>
+                        <td>{{ cities[owner.id.toRfc4122] ?? '' }}</td>
+                        <td>{{ format.date(declaration.declaredAt) }}</td>
+                        <td>
+                            <form class="flex gap-2" action="{{ path('app_admin_moderation_check', {declaration: declaration.id}) }}" method="post">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token('moderation') }}">
+                                <button type="submit" name="result" value="not_found" class="btn btn-sm btn-outline-success">Rien trouvé</button>
+                                <button type="submit" name="result" value="found" class="btn btn-sm btn-outline-danger">Trouvé</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="4">Toutes les déclarations en cours ont été vérifiées.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

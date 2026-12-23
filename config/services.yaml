@@ -25,3 +25,16 @@ services:
 when@test:
     services:
         App\Tests\FakeStripe: ~
+
+when@dev:
+    parameters:
+        local_stripe_key: sk_local
+    services:
+        _defaults:
+            autowire: true
+            autoconfigure: true
+        # Sans STRIPE_SECRET_KEY, les paiements du dev passent par le faux Stripe de App\Payment\LocalStripe.
+        App\Payment\StripeClient:
+            arguments:
+                $httpClient: '@App\Payment\LocalStripe'
+                $secretKey: '%env(default:local_stripe_key:STRIPE_SECRET_KEY)%'

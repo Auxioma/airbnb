@@ -1,21 +1,77 @@
 {% extends 'base.html.twig' %}
 
-{% set place = listings|first %}
+{% set place = listings|first|default({
+    city: establishment.address.city.canonicalName|default,
+    country: establishment.address.country.iso2|default,
+    declared_at: null,
+}) %}
 
 {% block title %}{{ owner.publicName }}, {{ place.city }} | Cityscape{% endblock %}
 
 {% block body %}
-<section class="page-width listings">
+<section class="page-width listings establishment">
+    {% if not listings %}<p class="form-success" role="status">{{ 'Vous seul voyez cette page. Elle sera publique quand un logement sera en ligne.'|trans }}</p>{% endif %}
     <div class="page-intro">
-        <p>{{ 'Établissement'|trans }} · {{ place.city }}, {{ place.country|country_name }}</p>
-        <h1>{{ owner.publicName }}</h1>
-        {% if owner.description %}<p>{{ owner.description }}</p>{% endif %}
-        <p>{{ 'listings'|trans({count: listings|length}) }}</p>
+        <p>{{ type ?? 'Établissement'|trans }} · {{ place.city }}, {{ place.country|country_name }}</p>
+        <h1>{{ owner.publicName }}{% if establishment.starRating|default %} <span class="establishment__stars" role="img" aria-label="{{ establishment.starRating }}/5">{% for i in 1..establishment.starRating %}★{% endfor %}</span>{% endif %}</h1>
+        {% if place.declared_at %}{{ include('listing/_independent_badge.html.twig', {declared_at: place.declared_at}) }}{% endif %}
+        {% if owner.description %}<p class="is-text">{{ owner.description }}</p>{% endif %}
+        {% if listings %}<p>{{ 'listings'|trans({count: listings|length}) }}</p>{% endif %}
     </div>
-    <div class="listing-grid">
-        {% for listing in listings %}
-            {{ include('listing/_card.html.twig') }}
-        {% endfor %}
+
+    {% if establishment and establishment.photos|length %}
+        <div class="gallery">
+            {% for photo in establishment.photos %}
+                {% set src = asset(photo.mediaAsset.storageKey) %}
+                <a href="{{ src }}" class="gallery-popup gallery__item" aria-label="{{ 'Agrandir la photo {number}'|trans({number: loop.index}) }}"><img src="{{ src }}" alt="{{ owner.publicName }} ({{ loop.index }})" width="960" height="912"></a>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    {% if establishment %}
+    <div class="listing-content establishment__content">
+        {% if establishment.openingYear or languages %}
+            <section>
+                <h2>{{ 'Présentation'|trans }}</h2>
+                {% if establishment.openingYear %}<p>{{ 'Année d’ouverture'|trans }} : {{ establishment.openingYear }}</p>{% endif %}
+                {% if languages %}<p>{{ 'Langues parlées'|trans }} : {{ languages|join(', ') }}</p>{% endif %}
+            </section>
+        {% endif %}
+        {% if amenities %}
+            <section>
+                <h2>{{ 'Équipements'|trans }}</h2>
+                <ul class="amenities">
+                    {% for item in amenities %}<li><i class="las {{ item.icon }}" aria-hidden="true"></i>{{ item.label }}</li>{% endfor %}
+                </ul>
+            </section>
+        {% endif %}
+            <section>
+                <h2>{{ 'Règlement intérieur'|trans }}</h2>
+                <ul class="amenities">
+                    {% if establishment.checkinFrom %}<li><i class="las la-clock" aria-hidden="true"></i>{{ 'Arrivée à partir de'|trans }} {{ establishment.checkinFrom|local_date('Hm') }}</li>{% endif %}
+                    {% if establishment.checkinUntil %}<li><i class="las la-clock" aria-hidden="true"></i>{{ 'Arrivée jusqu’à'|trans }} {{ establishment.checkinUntil|local_date('Hm') }}</li>{% endif %}
+                    {% if establishment.checkoutUntil %}<li><i class="las la-clock" aria-hidden="true"></i>{{ 'Départ avant'|trans }} {{ establishment.checkoutUntil|local_date('Hm') }}</li>{% endif %}
+                    <li><i class="las la-child" aria-hidden="true"></i>{{ establishment.childrenAllowed ? 'Enfants acceptés'|trans : 'Enfants non acceptés'|trans }}</li>
+                    <li><i class="las la-paw" aria-hidden="true"></i>{{ establishment.petsAllowed ? 'Animaux acceptés'|trans : 'Animaux non acceptés'|trans }}</li>
+                    <li><i class="las la-smoking" aria-hidden="true"></i>{{ establishment.smokingAllowed ? 'Fumeurs acceptés'|trans : 'Non-fumeur'|trans }}</li>
+                    <li><i class="las la-glass-cheers" aria-hidden="true"></i>{{ establishment.eventsAllowed ? 'Fêtes autorisées'|trans : 'Fêtes interdites'|trans }}</li>
+                    {% if establishment.quietFrom %}<li><i class="las la-moon" aria-hidden="true"></i>{{ 'Calme à partir de'|trans }} {{ establishment.quietFrom|local_date('Hm') }}</li>{% endif %}
+                    {% if establishment.quietUntil %}<li><i class="las la-moon" aria-hidden="true"></i>{{ 'Calme jusqu’à'|trans }} {{ establishment.quietUntil|local_date('Hm') }}</li>{% endif %}
+                </ul>
+                {% if establishment.houseRules %}<p class="is-text">{{ establishment.houseRules }}</p>{% endif %}
+            </section>
+            {% if establishment.neighborhood %}<section><h2>{{ 'Quartier'|trans }}</h2><p class="is-text">{{ establishment.neighborhood }}</p></section>{% endif %}
+            {% if establishment.directions %}<section><h2>{{ 'Accès et transports'|trans }}</h2><p class="is-text">{{ establishment.directions }}</p></section>{% endif %}
     </div>
+    {% endif %}
+
+    {% if listings %}
+        <h2 class="establishment__units">{{ 'Logements'|trans }}</h2>
+        <div class="listing-grid">
+            {% for listing in listings %}
+                {{ include('listing/_card.html.twig') }}
+            {% endfor %}
+        </div>
+    {% endif %}
 </section>
 {% endblock %}

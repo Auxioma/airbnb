@@ -22,6 +22,11 @@ class ConversationParticipant extends AbstractEntity
     #[ORM\Column(type: 'datetimetz_immutable', nullable: true)]
     public ?\DateTimeImmutable $lastReadAt = null;
 
+    /** Les dates sont à la seconde : le dernier message lu départage une lecture et une réponse de la même seconde. Les id UUIDv7 suivent l'ordre d'envoi. */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    public ?Message $lastReadMessage = null;
+
     #[ORM\Column(type: 'datetimetz_immutable')]
     public private(set) \DateTimeImmutable $createdAt;
 

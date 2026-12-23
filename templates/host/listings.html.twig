@@ -29,6 +29,7 @@
                 <p>{{ '{price} par nuit'|trans({price: '<strong>' ~ listing.price|money(listing.currency) ~ '</strong>'})|raw }} · {{ 'guests'|trans({count: listing.guests}) }}</p>
                 <div class="host-listing__actions">
                     <a href="{{ path('app_host_listing_edit', {id: listing.id}) }}" class="button-small" aria-label="{{ 'Modifier'|trans }}, {{ listing.title }}">{{ 'Modifier'|trans }}</a>
+                    <form action="{{ path('app_host_listing_duplicate', {id: listing.id}) }}" method="post"><input type="hidden" name="_csrf_token" value="{{ csrf_token('host') }}"><button type="submit" class="button-small" aria-label="{{ 'Dupliquer'|trans }}, {{ listing.title }}">{{ 'Dupliquer'|trans }}</button></form>
                     {% if listing.status in ['published', 'draft', 'archived'] %}
                         {% set label = listing.status == 'published' ? 'Masquer'|trans : 'Publier'|trans %}
                         <form action="{{ path('app_host_listing_toggle', {id: listing.id, action: listing.status == 'published' ? 'masquer' : 'publier'}) }}" method="post"><input type="hidden" name="_csrf_token" value="{{ csrf_token('host') }}"><button type="submit" class="button-small" aria-label="{{ label }}, {{ listing.title }}">{{ label }}</button></form>

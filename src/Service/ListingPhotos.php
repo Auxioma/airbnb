@@ -91,6 +91,29 @@ final class ListingPhotos
         return $asset;
     }
 
+    /** Une photo du site est partagée. Une photo envoyée est copiée : la supprimer d'une annonce ne change pas l'autre. */
+    public function copy(MediaAsset $asset, User $user): MediaAsset
+    {
+        if (!$this->isUploaded($asset)) {
+            return $asset;
+        }
+        $copy = new MediaAsset();
+        $copy->storageProvider = self::PROVIDER;
+        $copy->storageKey = self::DIRECTORY.Uuid::v4().'.jpg';
+        if (!copy($this->publicDir.$asset->storageKey, $this->publicDir.$copy->storageKey)) {
+            throw new \RuntimeException(\sprintf('La photo "%s" ne peut pas être copiée.', $asset->storageKey));
+        }
+        $copy->mimeType = $asset->mimeType;
+        $copy->fileSize = $asset->fileSize;
+        $copy->width = $asset->width;
+        $copy->height = $asset->height;
+        $copy->checksum = $asset->checksum;
+        $copy->status = $asset->status;
+        $copy->createdBy = $user;
+
+        return $copy;
+    }
+
     public function isUploaded(MediaAsset $asset): bool
     {
         return self::PROVIDER === $asset->storageProvider;

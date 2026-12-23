@@ -119,7 +119,7 @@ final class Conversations
     {
         // Deux pages ouvertes en même temps ne doivent pas créer deux participants.
         $this->em->getConnection()->executeStatement(
-            'INSERT INTO conversation_participants (id, conversation_id, user_id, last_read_at, created_at) VALUES (gen_random_uuid(), :conversation, :user, :now, :now) ON CONFLICT (conversation_id, user_id) DO UPDATE SET last_read_at = EXCLUDED.last_read_at',
+            'INSERT INTO conversation_participants (id, conversation_id, user_id, last_read_at, last_read_message_id, created_at) VALUES (gen_random_uuid(), :conversation, :user, :now, (SELECT id FROM messages WHERE conversation_id = :conversation ORDER BY id DESC LIMIT 1), :now) ON CONFLICT (conversation_id, user_id) DO UPDATE SET last_read_at = EXCLUDED.last_read_at, last_read_message_id = EXCLUDED.last_read_message_id',
             ['conversation' => $conversation->id, 'user' => $user->id, 'now' => $this->clock->now()],
             ['conversation' => 'uuid', 'user' => 'uuid', 'now' => Types::DATETIMETZ_IMMUTABLE],
         );
@@ -130,7 +130,7 @@ final class Conversations
     {
         $isGuest = $conversation->guestUser === $user;
 
-        return $this->em->createQuery('SELECT m FROM '.Message::class.' m WHERE m.conversation = :conversation AND m.deletedAt IS NULL AND m.senderUser '.($isGuest ? '<>' : '=').' :guest AND NOT EXISTS (SELECT p.id FROM '.ConversationParticipant::class.' p WHERE p.conversation = m.conversation AND p.user = :user AND p.lastReadAt >= m.sentAt) ORDER BY m.sentAt, m.id')
+        return $this->em->createQuery('SELECT m FROM '.Message::class.' m WHERE m.conversation = :conversation AND m.deletedAt IS NULL AND m.senderUser '.($isGuest ? '<>' : '=').' :guest AND NOT EXISTS (SELECT p.id FROM '.ConversationParticipant::class.' p WHERE p.conversation = m.conversation AND p.user = :user AND IDENTITY(p.lastReadMessage) >= m.id) ORDER BY m.sentAt, m.id')
             ->setParameter('conversation', $conversation)->setParameter('guest', $conversation->guestUser)->setParameter('user', $user)
             ->setMaxResults(1)->getOneOrNullResult();
     }

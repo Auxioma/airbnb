@@ -5,8 +5,12 @@ namespace App\Controller;
 use App\Entity\Account\OwnerProfile;
 use App\Entity\Account\User;
 use App\Enum\BookingStatus;
+use App\Enum\OrganizationRole;
 use App\Service\BookingException;
 use App\Service\BookingManager;
+use App\Service\DeclarationModeration;
+use App\Service\HostBookings;
+use App\Service\HostEstablishments;
 use App\Service\ListingCatalog;
 use App\Service\PaymentAccounts;
 use App\Service\StayQuote;
@@ -14,6 +18,7 @@ use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Intl\Languages;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
@@ -25,6 +30,9 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  */
 final class FrontController extends AbstractController
 {
+    /** Onglets de l'accueil, dans cet ordre (demande du 24 décembre 2026). Les rangées gardent toutes les catégories. */
+    private const HOME_TABS = ['apartment', 'hotel', 'house', 'pool', 'residence', 'room', 'studio'];
+
     private const EXPERIENCES = [
         ['title' => 'Cours de cuisine maison', 'city' => 'Rome', 'duration' => '3 h', 'price' => 65, 'unit' => 'personne', 'rating' => 4.95, 'photo' => 'cuisine'],
         ['title' => 'Randonnée guidée en altitude', 'city' => 'Chamonix', 'duration' => '6 h', 'price' => 48, 'unit' => 'personne', 'rating' => 4.91, 'photo' => 'randonnee'],
@@ -48,6 +56,9 @@ final class FrontController extends AbstractController
         private readonly StayQuote $quote,
         private readonly PaymentAccounts $accounts,
         private readonly BookingManager $bookings,
+        private readonly DeclarationModeration $moderation,
+        private readonly HostEstablishments $establishments,
+        private readonly HostBookings $hostBookings,
     ) {
     }
 
@@ -57,6 +68,8 @@ final class FrontController extends AbstractController
         $listings = $this->catalog->findAll();
         $categories = array_merge(...array_column($listings, 'categories'));
         ksort($categories);
+        // Les établissements hors grandes plateformes sont la raison d'être du site : leur catégorie vient en premier.
+        $categories = array_intersect_key($categories, ['independent' => true]) + $categories;
         $destinations = array_column($listings, 'country', 'city');
         uksort($destinations, (new \Collator('fr'))->compare(...));
 
@@ -68,7 +81,7 @@ final class FrontController extends AbstractController
         }
 
         return $this->render('home/index.html.twig', [
-            'categories' => $categories,
+            'categories' => array_intersect_key(array_replace(array_flip(self::HOME_TABS), $categories), array_flip(self::HOME_TABS), $categories),
             'countries' => array_unique(array_column($listings, 'country')),
             'listings' => $listings,
             'unavailable' => $this->quote->findUnavailable(array_column($listings, 'entity')),
@@ -90,6 +103,25 @@ final class FrontController extends AbstractController
             'bookable' => $this->accounts->isBookable($listing['entity']),
             'unavailable' => $this->quote->findUnavailable([$listing['entity']])[$id] ?? [],
         ]);
+    }
+
+    /** Signalement « présent sur une autre plateforme » (section 6.4 du cahier des charges des établissements indépendants). */
+    #[Route('/logement/{id<[A-Z0-9-]+>}/signaler', name: 'app_listing_report', methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
+    #[IsCsrfTokenValid('report', tokenKey: '_csrf_token')]
+    public function report(string $id, Request $request, #[CurrentUser] User $user): Response
+    {
+        $listing = $this->findListing($id)['entity'];
+        $details = trim($request->request->getString('details')) ?: null;
+        if (null !== $details && (mb_strlen($details) > 500 || !preg_match('~^https?://~i', $details) || !filter_var($details, \FILTER_VALIDATE_URL))) {
+            $this->addFlash('report_error', 'Le lien doit commencer par https:// et compter au plus 500 caractères.');
+        } elseif (!$this->moderation->report($listing, $user, $details)) {
+            throw $this->createNotFoundException('Cette annonce n’a pas de déclaration à signaler.');
+        } else {
+            $this->addFlash('report', 'Merci. Le propriétaire peut répondre, puis un modérateur décide. Le badge reste affiché pendant l’examen.');
+        }
+
+        return $this->redirectToRoute('app_listing_show', ['id' => $id], 303);
     }
 
     /** Fragment HTML affiché sous le bouton Réserver. */
@@ -136,14 +168,21 @@ final class FrontController extends AbstractController
     }
 
     #[Route('/etablissement/{slug}', name: 'app_establishment_show', methods: ['GET'])]
-    public function establishment(#[MapEntity(mapping: ['slug' => 'slug'])] OwnerProfile $owner): Response
+    public function establishment(Request $request, #[MapEntity(mapping: ['slug' => 'slug'])] OwnerProfile $owner, #[CurrentUser] ?User $user): Response
     {
-        if (!$listings = $this->catalog->findByOwner($owner)) {
+        $listings = $this->catalog->findByOwner($owner);
+        $establishment = $this->establishments->find($owner);
+        // Sans logement publié, seul l'administrateur de l'établissement voit la page.
+        if (!$listings && !($establishment && $user && \in_array($owner, $this->hostBookings->findOwners($user, [OrganizationRole::Admin]), true))) {
             throw $this->createNotFoundException('Établissement sans logement publié.');
         }
 
         return $this->render('establishment/show.html.twig', [
             'owner' => $owner,
+            'establishment' => $establishment,
+            'type' => $establishment ? $this->catalog->label($establishment->propertyType->translations, $establishment->propertyType->code) : null,
+            'amenities' => array_map($this->catalog->amenity(...), $establishment?->amenities->getValues() ?? []),
+            'languages' => array_map(fn (string $code): string => Languages::getName($code, $request->getLocale()), $establishment->spokenLanguages ?? []),
             'listings' => $listings,
             'unavailable' => $this->quote->findUnavailable(array_column($listings, 'entity')),
         ]);

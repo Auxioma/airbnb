@@ -15,6 +15,7 @@ final class GuestTrips
         private readonly EntityManagerInterface $em,
         private readonly ListingCatalog $catalog,
         private readonly ClockInterface $clock,
+        private readonly HostEstablishments $establishments,
     ) {
     }
 
@@ -36,6 +37,7 @@ final class GuestTrips
      */
     public function toViews(array $bookings): array
     {
+        $establishments = $this->establishments->findAll(array_map(static fn (Booking $b) => $b->listing->ownerProfile, $bookings));
         $listings = array_column($this->catalog->toViews(array_values(array_combine(array_map(static fn (Booking $b): string => (string) $b->listing->id, $bookings), array_map(static fn (Booking $b) => $b->listing, $bookings)))), null, 'id');
 
         return array_map(fn (Booking $b): array => [
@@ -47,6 +49,9 @@ final class GuestTrips
             'total' => $b->totalMinor / 10 ** $b->currency->minorUnit,
             'currency' => $b->currency->code,
             'state' => HostBookings::stateOf($b, $this->clock->now()),
+            // Les coordonnées ne sont données qu'après la confirmation.
+            'establishment' => \in_array($b->status, [BookingStatus::Confirmed, BookingStatus::Completed, BookingStatus::Disputed], true) ? $establishments[(string) $b->listing->ownerProfile->id] ?? null : null,
+            'address' => $b->listing->property->address,
             'refunded' => BookingStatus::CancelledByOwner === $b->status && null !== $b->confirmedAt,
             'due' => ($b->paymentDueAt ?? $b->ownerResponseDueAt)?->setTimezone(new \DateTimeZone($b->listingTimezone)),
         ], $bookings);

@@ -17,6 +17,9 @@ use App\Entity\Billing\SubscriptionPlanTranslation;
 use App\Entity\Booking\AvailabilityBlock;
 use App\Entity\Booking\AvailabilityCalendar;
 use App\Entity\Catalog\Amenity;
+use App\Entity\Compliance\OwnerDeclaration;
+use App\Entity\Catalog\Establishment;
+use App\Entity\Catalog\EstablishmentMedia;
 use App\Entity\Catalog\FeeType;
 use App\Entity\Catalog\Listing;
 use App\Entity\Catalog\ListingFee;
@@ -36,17 +39,20 @@ use App\Enum\AreaUnit;
 use App\Enum\BillingInterval;
 use App\Enum\BlockType;
 use App\Enum\BookingMode;
+use App\Enum\DeclarationStatus;
 use App\Enum\FeeCalculation;
 use App\Enum\ListingStatus;
 use App\Enum\MediaStatus;
 use App\Enum\OrganizationRole;
 use App\Enum\OrganizationStatus;
 use App\Enum\OrganizationType;
+use App\Enum\PlatformCheck;
 use App\Enum\PricePeriod;
 use App\Enum\SubscriptionStatus;
 use App\Enum\TranslationStatus;
 use App\Enum\UserStatus;
 use App\Enum\VerificationStatus;
+use App\Service\OwnerDeclarations;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 use Symfony\Component\Console\Input\ArrayInput;
@@ -195,6 +201,130 @@ final class EstablishmentFixtures extends Fixture
         ],
     ];
 
+    /** Fiches des établissements. Les horaires d'arrivée et de départ sont ceux des calendriers : 16 h et 10 h. */
+    private const DETAILS = [
+        'trois-lanternes-bleues' => [
+            'type' => 'hotel', 'units' => 3, 'stars' => 3, 'year' => 1964, 'languages' => ['fr', 'en', 'de'], 'allowed' => ['children', 'pets'],
+            'amenities' => ['breakfast', 'heating', 'terrace', 'smoke_detector', 'fire_extinguisher', 'first_aid_kit'],
+            'checkin_end' => '22:00', 'quiet' => ['22:00', '07:00'],
+            'neighborhood' => 'L’hôtel est dans le vieux Cancale, à cinq minutes à pied du port. Des restaurants de fruits de mer sont ouverts toute l’année.',
+            'directions' => 'En train, descendez à Saint-Malo puis prenez le bus vers Cancale. Le parking est derrière l’hôtel.',
+            'rules' => 'Le petit-déjeuner est servi de 7 h 30 à 10 h. L’hôtel n’a pas d’ascenseur.',
+        ],
+        'maison-corvelune' => [
+            'type' => 'guest_house', 'units' => 2, 'stars' => null, 'year' => 2011, 'languages' => ['fr', 'en', 'es'], 'allowed' => ['children'],
+            'amenities' => ['breakfast', 'garden', 'terrace', 'heating', 'barbecue', 'smoke_detector', 'first_aid_kit'],
+            'checkin_end' => '20:00', 'quiet' => ['22:00', '08:00'],
+            'neighborhood' => 'La maison est entourée de noyers, à deux kilomètres du centre médiéval de Sarlat.',
+            'directions' => 'En voiture, suivez le chemin de Corvelune jusqu’au portail bleu. La gare de Sarlat est à trois kilomètres.',
+            'rules' => 'La piscine est ouverte de 9 h à 20 h, de mai à septembre. Les enfants y sont sous la surveillance d’un adulte.',
+        ],
+        'pre-tournelou' => [
+            'type' => 'cottage', 'units' => 2, 'stars' => null, 'year' => 2006, 'languages' => ['fr', 'en'], 'allowed' => ['children', 'pets'],
+            'amenities' => ['washer', 'heating', 'garden', 'barbecue', 'crib', 'smoke_detector', 'fire_extinguisher', 'first_aid_kit'],
+            'checkin_end' => '21:00', 'quiet' => ['22:30', '07:00'],
+            'neighborhood' => 'Les gîtes sont dans une ferme en activité, entre Aurillac et les monts du Cantal.',
+            'directions' => 'Une voiture est nécessaire. La route est étroite sur le dernier kilomètre.',
+            'rules' => 'Tenez les chiens en laisse près des vaches. Le bois pour le poêle est fourni.',
+        ],
+        'domaine-vaubrisane' => [
+            'type' => 'villa', 'units' => 2, 'stars' => 4, 'year' => 2015, 'languages' => ['fr', 'en', 'it', 'nl'], 'allowed' => ['children'],
+            'amenities' => ['washer', 'dryer', 'heating', 'garden', 'terrace', 'barbecue', 'ev_charger', 'smoke_detector', 'co_detector', 'fire_extinguisher', 'first_aid_kit'],
+            'checkin_end' => '20:00', 'quiet' => ['22:00', '08:00'],
+            'neighborhood' => 'Le domaine est au milieu des vignes, à six kilomètres du marché d’Apt.',
+            'directions' => 'L’aéroport de Marseille est à une heure de route. La borne de recharge est à l’entrée du domaine.',
+            'rules' => 'Les piscines sont sécurisées par une alarme. Ne cueillez pas le raisin.',
+        ],
+        'combe-orsaline' => [
+            'type' => 'house', 'units' => 2, 'stars' => null, 'year' => 1998, 'languages' => ['fr', 'en', 'it'], 'allowed' => ['children', 'pets'],
+            'amenities' => ['heating', 'terrace', 'washer', 'smoke_detector', 'co_detector', 'fire_extinguisher', 'first_aid_kit'],
+            'checkin_end' => '19:00', 'quiet' => ['22:00', '07:00'],
+            'neighborhood' => 'Le refuge est à 1 700 mètres d’altitude, près des pistes de ski et des sentiers.',
+            'directions' => 'Les pneus neige sont obligatoires en hiver. La gare de Briançon est à huit kilomètres.',
+            'rules' => 'Laissez les chaussures de ski dans le local. Le refuge est fermé en avril.',
+        ],
+        'port-azelin' => [
+            'type' => 'residence', 'units' => 2, 'stars' => 3, 'year' => 2009, 'languages' => ['fr', 'en', 'es'], 'allowed' => ['children'],
+            'amenities' => ['washer', 'elevator', 'terrace', 'heating', 'smoke_detector', 'fire_extinguisher'],
+            'checkin_end' => '21:00', 'quiet' => ['22:00', '08:00'],
+            'neighborhood' => 'La résidence est au bord du canal, entre les halles de Sète et le port de pêche.',
+            'directions' => 'La gare de Sète est à douze minutes à pied. Le stationnement est payant sur le quai.',
+            'rules' => 'Ne laissez rien sécher sur les balcons côté canal.',
+        ],
+        'ferme-haldebrouck' => [
+            'type' => 'house', 'units' => 1, 'stars' => null, 'year' => 2018, 'languages' => ['fr', 'en', 'nl'], 'allowed' => ['children', 'pets', 'events'],
+            'amenities' => ['washer', 'heating', 'garden', 'ev_charger', 'wheelchair_access', 'smoke_detector', 'co_detector', 'fire_extinguisher', 'first_aid_kit'],
+            'checkin_end' => '21:00', 'quiet' => ['23:00', '07:00'],
+            'neighborhood' => 'La ferme est au pied du mont Cassel, au milieu des houblonnières.',
+            'directions' => 'La gare de Cassel est à trois kilomètres. La ferme prête deux vélos.',
+            'rules' => 'Les réunions et les fêtes se terminent à 23 h. Prévenez-nous avant votre arrivée.',
+        ],
+        'casa-morvelhal' => [
+            'type' => 'guest_house', 'units' => 2, 'stars' => null, 'year' => 2013, 'languages' => ['pt', 'en', 'es', 'fr'], 'allowed' => ['children'],
+            'amenities' => ['breakfast', 'terrace', 'heating', 'smoke_detector', 'first_aid_kit'],
+            'checkin_end' => '22:00', 'quiet' => ['22:00', '08:00'],
+            'neighborhood' => 'La maison est dans les remparts d’Évora, à quatre minutes à pied du temple romain.',
+            'directions' => 'Les voitures ne passent pas dans la ruelle. Un parking public gratuit est à 300 mètres.',
+            'rules' => 'Le patio est commun aux deux logements.',
+        ],
+        'sant-orvello' => [
+            'type' => 'hotel', 'units' => 6, 'stars' => 3, 'year' => 2003, 'languages' => ['it', 'en', 'fr'], 'allowed' => ['children'],
+            'amenities' => ['breakfast', 'restaurant', 'heating', 'smoke_detector', 'fire_extinguisher', 'first_aid_kit'],
+            'checkin_end' => '23:00', 'quiet' => ['23:00', '07:00'],
+            'neighborhood' => 'L’hôtel est dans les Sassi, le quartier ancien creusé dans la roche.',
+            'directions' => 'Le quartier est piéton. Nous venons chercher les bagages à la place la plus proche.',
+            'rules' => 'L’accès comprend quarante marches.',
+        ],
+        'pension-tannelried' => [
+            'type' => 'guest_house', 'units' => 1, 'stars' => null, 'year' => 1987, 'languages' => ['de', 'en', 'fr'], 'allowed' => ['children', 'pets'],
+            'amenities' => ['breakfast', 'heating', 'garden', 'terrace', 'smoke_detector', 'first_aid_kit'],
+            'checkin_end' => '21:00', 'quiet' => ['22:00', '07:00'],
+            'neighborhood' => 'La pension est à la lisière de la Forêt-Noire. Un sentier part devant la porte.',
+            'directions' => 'Le tramway s’arrête à dix minutes à pied. Le parking a quatre places.',
+            'rules' => 'Laissez les chaussures de randonnée à l’entrée.',
+        ],
+        'masia-riudelves' => [
+            'type' => 'house', 'units' => 1, 'stars' => null, 'year' => 1920, 'languages' => ['ca', 'es', 'en', 'fr'], 'allowed' => ['children', 'pets', 'events'],
+            'amenities' => ['washer', 'dryer', 'heating', 'garden', 'barbecue', 'crib', 'smoke_detector', 'fire_extinguisher', 'first_aid_kit'],
+            'checkin_end' => '20:00', 'quiet' => ['23:00', '08:00'],
+            'neighborhood' => 'La ferme est isolée, au milieu des champs, à dix minutes en voiture de Girona.',
+            'directions' => 'Le dernier kilomètre est une piste en terre. L’aéroport de Girona est à vingt minutes.',
+            'rules' => 'La musique est interdite dehors après 23 h.',
+        ],
+        'auberge-rossignel' => [
+            'type' => 'hotel', 'units' => 1, 'stars' => 2, 'year' => 1952, 'languages' => ['fr', 'de', 'en'], 'allowed' => ['children', 'pets'],
+            'amenities' => ['breakfast', 'restaurant', 'heating', 'smoke_detector', 'fire_extinguisher'],
+            'checkin_end' => '21:00', 'quiet' => ['22:00', '07:00'],
+            'neighborhood' => 'L’auberge est dans la rue principale du village, sur la route des vins d’Alsace.',
+            'directions' => 'Le bus depuis Colmar s’arrête à deux minutes à pied.',
+            'rules' => 'Le restaurant est fermé le mardi.',
+        ],
+    ];
+
+    /** État de la déclaration d'indépendance. Un établissement absent de la liste n'a rien déclaré. */
+    private const DECLARATIONS = [
+        'trois-lanternes-bleues' => DeclarationStatus::Declared,
+        'maison-corvelune' => DeclarationStatus::Declared,
+        'pre-tournelou' => DeclarationStatus::Declared,
+        'domaine-vaubrisane' => DeclarationStatus::Withdrawn,
+        'combe-orsaline' => DeclarationStatus::Declared,
+        'port-azelin' => DeclarationStatus::Declared,
+        'ferme-haldebrouck' => DeclarationStatus::Declared,
+        'casa-morvelhal' => DeclarationStatus::Expired,
+        // Rejetée par la recherche manuelle il y a 5 mois : le délai de 3 mois est passé, le propriétaire peut déclarer à nouveau.
+        'pension-tannelried' => DeclarationStatus::Rejected,
+        // Rejetée il y a 1 mois après un signalement (ModerationFixtures) : le propriétaire attend encore 2 mois.
+        'masia-riudelves' => DeclarationStatus::Rejected,
+        // Prend fin dans 20 jours : la page Établissement propose de renouveler, et app:declarations:process envoie le rappel.
+        'auberge-rossignel' => DeclarationStatus::Declared,
+    ];
+
+    /** Âge des déclarations qui n'ont pas l'âge par défaut (2 mois, ou 13 mois pour une déclaration expirée). */
+    private const DECLARED_AGO = [
+        'pension-tannelried' => '-8 months',
+        'auberge-rossignel' => '-11 months -10 days',
+    ];
+
     private ObjectManager $em;
     private \DateTimeImmutable $now;
     private Currency $currency;
@@ -227,12 +357,8 @@ final class EstablishmentFixtures extends Fixture
             ++$number;
             if (!$user = $manager->getRepository(User::class)->findOneBy(['emailNormalized' => $key.'@example.com'])) {
                 $this->createEstablishment($key, $data, $number);
-            } elseif (
-                // Les établissements chargés avant l'ajout du slug n'en ont pas.
-                ($member = $manager->getRepository(OrganizationMember::class)->findOneBy(['user' => $user]))
-                && $owner = $manager->getRepository(OwnerProfile::class)->findOneBy(['organization' => $member->organization, 'slug' => null])
-            ) {
-                $owner->slug = $key;
+            } else {
+                $this->complete($key, $user);
             }
             $manager->flush();
         }
@@ -252,6 +378,8 @@ final class EstablishmentFixtures extends Fixture
         [$address->latitude, $address->longitude] = $data['position'];
         $address->timezoneName = $data['timezone'];
         $this->em->persist($address);
+
+        $this->addEstablishment($key, $owner, $address);
 
         $subscription = \in_array($status, [ListingStatus::Published, ListingStatus::PendingReview], true) ? $this->createSubscription($owner) : null;
 
@@ -313,8 +441,94 @@ final class EstablishmentFixtures extends Fixture
         };
 
         array_map($this->em->persist(...), [$user, $role, $organization, $member, $owner]);
+        $this->addDeclaration($key, $owner, $user);
 
         return $owner;
+    }
+
+    /** Ajoute à un établissement déjà chargé ce que les versions précédentes des fixtures ne créaient pas. */
+    private function complete(string $key, User $user): void
+    {
+        $member = $this->em->getRepository(OrganizationMember::class)->findOneBy(['user' => $user]);
+        if (!$owner = $member ? $this->em->getRepository(OwnerProfile::class)->findOneBy(['organization' => $member->organization]) : null) {
+            return;
+        }
+        $owner->slug ??= $key;
+        if (!$this->em->getRepository(OwnerDeclaration::class)->count(['ownerProfile' => $owner])) {
+            $this->addDeclaration($key, $owner, $user);
+        }
+        $property = $this->em->getRepository(Property::class)->findOneBy(['ownerProfile' => $owner], ['internalReference' => 'ASC']);
+        if ($property && !$this->em->getRepository(Establishment::class)->count(['ownerProfile' => $owner])) {
+            $this->addEstablishment($key, $owner, $property->address);
+        }
+    }
+
+    private function addEstablishment(string $key, OwnerProfile $owner, Address $address): void
+    {
+        $data = self::ESTABLISHMENTS[$key];
+        $details = self::DETAILS[$key];
+        $establishment = new Establishment();
+        $establishment->ownerProfile = $owner;
+        $establishment->address = $address;
+        $establishment->propertyType = $this->get(PropertyType::class, 'code', $details['type']);
+        $establishment->unitCount = $details['units'];
+        $establishment->starRating = $details['stars'];
+        $establishment->openingYear = $details['year'];
+        $establishment->spokenLanguages = $details['languages'];
+        $establishment->neighborhood = $details['neighborhood'];
+        $establishment->directions = $details['directions'];
+        $establishment->contactEmail = $key.'@example.com';
+        // Numéros que l'Arcep réserve aux œuvres de fiction.
+        $establishment->contactPhone = \sprintf('+33 1 99 00 10 %02d', array_search($key, array_keys(self::ESTABLISHMENTS), true) + 1);
+        $owner->organization->websiteUrl ??= 'https://'.$key.'.example.com';
+        $establishment->checkinFrom = new \DateTimeImmutable('16:00');
+        $establishment->checkinUntil = new \DateTimeImmutable($details['checkin_end']);
+        $establishment->checkoutUntil = new \DateTimeImmutable('10:00');
+        $establishment->quietFrom = new \DateTimeImmutable($details['quiet'][0]);
+        $establishment->quietUntil = new \DateTimeImmutable($details['quiet'][1]);
+        $establishment->childrenAllowed = \in_array('children', $details['allowed'], true);
+        $establishment->petsAllowed = \in_array('pets', $details['allowed'], true);
+        $establishment->eventsAllowed = \in_array('events', $details['allowed'], true);
+        $establishment->houseRules = $details['rules'];
+        foreach ([...$data['amenities'], ...$details['amenities']] as $code) {
+            $establishment->amenities->add($this->get(Amenity::class, 'code', $code));
+        }
+        $this->em->persist($establishment);
+
+        // La photo principale de chaque logement d'abord.
+        $photos = array_column($data['units'], 11);
+        foreach (array_values(array_unique([...array_column($photos, 0), ...array_merge(...$photos)])) as $i => $photo) {
+            $media = new EstablishmentMedia();
+            $media->establishment = $establishment;
+            $media->mediaAsset = $this->findOrCreatePhoto($photo);
+            $media->sortOrder = $i;
+            $this->em->persist($media);
+        }
+    }
+
+    private function addDeclaration(string $key, OwnerProfile $owner, User $user): void
+    {
+        if (!$status = self::DECLARATIONS[$key] ?? null) {
+            return;
+        }
+        $declaration = new OwnerDeclaration();
+        $declaration->ownerProfile = $owner;
+        $declaration->status = $status;
+        $declaration->textVersion = OwnerDeclarations::TEXT_VERSION;
+        $declaration->declaredBy = $user;
+        $declaration->declaredAt = $this->now->modify(self::DECLARED_AGO[$key] ?? (DeclarationStatus::Expired === $status ? '-13 months' : '-2 months'));
+        $declaration->expiresAt = $declaration->declaredAt->modify('+12 months');
+        if (DeclarationStatus::Withdrawn === $status) {
+            $declaration->withdrawnAt = $this->now->modify('-1 week');
+        }
+        if ('pension-tannelried' === $key) {
+            $declaration->checkedAt = $declaration->rejectedAt = $this->now->modify('-5 months');
+            $declaration->checkResult = PlatformCheck::Found;
+        }
+        if ('masia-riudelves' === $key) {
+            $declaration->rejectedAt = $this->now->modify('-1 month');
+        }
+        $this->em->persist($declaration);
     }
 
     private function findOrCreateCity(Country $country, array $data): City

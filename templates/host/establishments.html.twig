@@ -1,0 +1,79 @@
+{% extends 'host/base.html.twig' %}
+{% import 'booking/_format.html.twig' as format %}
+
+{% block page_title %}{{ 'Établissement'|trans }}{% endblock %}
+
+{% block host_body %}
+<div class="host-title">
+    <h1>{{ 'Établissement'|trans }}</h1>
+    <a href="{{ path('app_host_establishment_new') }}" class="button-dark"><i class="las la-plus" aria-hidden="true"></i> {{ 'Ajouter un établissement'|trans }}</a>
+</div>
+<p class="calendar-help">{{ 'Le badge « Hors grandes plateformes » s’affiche sur vos annonces après votre déclaration. Il ne change ni le prix de votre abonnement, ni vos droits.'|trans }}</p>
+<section class="host-section">
+    {% for owner in owners %}
+        {% set declaration = declarations[owner.id.toRfc4122] ?? null %}
+        {% set renew = owner.id.toRfc4122 in renewable %}
+        {% set blocked_until = blocked[owner.id.toRfc4122] ?? null %}
+        {% set establishment = establishments[owner.id.toRfc4122] ?? null %}
+        <div class="establishment-head">
+            <div>
+                <h2>{{ owner.publicName }}</h2>
+                {% if establishment %}<p>{{ establishment.address.addressLine1 }}, {{ establishment.address.postalCode }} {{ establishment.address.city.canonicalName|default }}, {{ establishment.address.country.iso2|country_name }}</p>
+                {% elseif owner.organization %}<p>{{ 'Complétez les informations de cet établissement.'|trans }}</p>{% endif %}
+            </div>
+            {% if owner.organization %}
+                <div class="host-listing__actions">
+                    <a href="{{ path('app_host_establishment_edit', {owner: owner.id}) }}" class="button-small" aria-label="{{ 'Modifier'|trans }}, {{ owner.publicName }}">{{ 'Modifier'|trans }}</a>
+                    <a href="{{ path('app_host_listing_new', {etablissement: owner.id}) }}" class="button-small" aria-label="{{ 'Ajouter un logement'|trans }}, {{ owner.publicName }}">{{ 'Ajouter un logement'|trans }}</a>
+                    {% if owner.slug and (establishment or owner.id.toRfc4122 in published) %}<a href="{{ path('app_establishment_show', {slug: owner.slug}) }}" class="button-small" aria-label="{{ 'Afficher'|trans }}, {{ owner.publicName }}">{{ 'Afficher'|trans }}</a>{% endif %}
+                </div>
+            {% endif %}
+        </div>
+        <form class="payout declaration" action="{{ path('app_host_declaration', {owner: owner.id, action: declaration and not renew ? 'retirer' : 'declarer'}) }}" method="post">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('host') }}">
+            <div>
+                <strong>{{ 'Hors grandes plateformes'|trans }}</strong>
+                {% if declaration %}
+                    <p>{{ 'Déclaration du {date}, valable jusqu’au {end}.'|trans({date: format.date(declaration.declaredAt), end: format.date(declaration.expiresAt)}) }}</p>
+                {% endif %}
+                {% if renew %}
+                    <p>{{ 'Cochez la case pour renouveler votre déclaration pour 12 mois. Sans renouvellement, le badge disparaît à l’échéance.'|trans }}</p>
+                {% endif %}
+                {% if blocked_until %}
+                    <p>{{ 'Un modérateur a rejeté votre déclaration. Vous pourrez déclarer à nouveau à partir du {date}.'|trans({date: format.date(blocked_until)}) }}</p>
+                {% elseif not declaration or renew %}
+                    <label class="declaration__accept">
+                        <input type="checkbox" name="accept" value="1">
+                        {{ 'Je déclare qu’à ce jour aucune chambre ni aucun logement de cet établissement n’est proposé sur Airbnb ou Booking.com. Je m’engage à mettre à jour cette déclaration si la situation change.'|trans }}
+                    </label>
+                {% endif %}
+            </div>
+            {% if renew %}
+                <div class="declaration__actions">
+                    <button type="submit" class="button-dark">{{ 'Renouveler la déclaration'|trans }}</button>
+                    <button type="submit" class="button-outline" formaction="{{ path('app_host_declaration', {owner: owner.id, action: 'retirer'}) }}">{{ 'Retirer la déclaration'|trans }}</button>
+                </div>
+            {% elseif not blocked_until %}
+                <button type="submit" class="button-dark">{{ declaration ? 'Retirer la déclaration'|trans : 'Enregistrer la déclaration'|trans }}</button>
+            {% endif %}
+        </form>
+        {% for report in reports[owner.id.toRfc4122] ?? [] %}
+            <div class="declaration-report">
+                <p>{{ 'Signalement du {date} : un voyageur indique que cet établissement est proposé sur une autre plateforme. Le badge reste affiché jusqu’à la décision du modérateur.'|trans({date: format.date(report.createdAt)}) }}</p>
+                {% if report.details %}<p>{{ 'Lien donné par le voyageur :'|trans }} <a href="{{ report.details }}" rel="nofollow noopener noreferrer" target="_blank">{{ report.details }}</a></p>{% endif %}
+                {% if report.ownerRespondedAt %}
+                    <p>{{ 'Réponse envoyée le {date}. Un modérateur va décider.'|trans({date: format.date(report.ownerRespondedAt)}) }}</p>
+                    <blockquote>{{ report.ownerResponse }}</blockquote>
+                {% else %}
+                    <form action="{{ path('app_host_report_answer', {report: report.id}) }}" method="post">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('host') }}">
+                        <label for="response-{{ report.id }}">{{ 'Votre réponse au modérateur'|trans }}</label>
+                        <textarea id="response-{{ report.id }}" name="response" class="common-input" rows="4" maxlength="2000" required></textarea>
+                        <button type="submit" class="button-dark">{{ 'Envoyer la réponse'|trans }}</button>
+                    </form>
+                {% endif %}
+            </div>
+        {% endfor %}
+    {% else %}<p class="host-empty">{{ 'Vous n’avez pas encore d’établissement.'|trans }}</p>{% endfor %}
+</section>
+{% endblock %}

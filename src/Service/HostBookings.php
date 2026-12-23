@@ -45,6 +45,17 @@ final class HostBookings
             ->setParameter('user', $user)->setParameter('roles', $roles)->getResult();
     }
 
+    /**
+     * @param list<OwnerProfile> $owners
+     *
+     * @return list<string> ids des propriétaires qui ont une annonce en ligne
+     */
+    public function findPublishedOwners(array $owners): array
+    {
+        return array_map('strval', $this->em->createQuery('SELECT DISTINCT IDENTITY(l.ownerProfile) FROM '.Listing::class.' l WHERE l.ownerProfile IN (:owners) AND l.status = :status AND l.deletedAt IS NULL')
+            ->setParameter('owners', $owners)->setParameter('status', ListingStatus::Published)->getSingleColumnResult());
+    }
+
     /** @return list<User> personnes qui gèrent les annonces d'un propriétaire */
     public function findManagers(OwnerProfile $owner): array
     {

@@ -5,13 +5,17 @@ namespace App\Controller;
 use App\Entity\Account\OwnerProfile;
 use App\Entity\Account\User;
 use App\Entity\Catalog\Listing;
+use App\Entity\Compliance\ModerationReport;
 use App\Enum\BookingMode;
 use App\Enum\OrganizationRole;
 use App\Payment\PaymentException;
 use App\Service\BookingException;
 use App\Service\BookingManager;
+use App\Service\DeclarationModeration;
 use App\Service\HostBookings;
+use App\Service\HostEstablishments;
 use App\Service\HostListings;
+use App\Service\OwnerDeclarations;
 use App\Service\PaymentAccounts;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -39,9 +43,12 @@ final class HostController extends AbstractController
 
     public function __construct(
         private readonly HostListings $listings,
+        private readonly HostEstablishments $establishments,
         private readonly HostBookings $bookings,
         private readonly BookingManager $manager,
         private readonly PaymentAccounts $accounts,
+        private readonly OwnerDeclarations $declarations,
+        private readonly DeclarationModeration $moderation,
         private readonly LoggerInterface $logger,
         #[Target('listing.limiter')]
         private readonly RateLimiterFactoryInterface $limiter,
@@ -137,7 +144,8 @@ final class HostController extends AbstractController
         $listing = null === $id ? null : $this->findListing($user, $id);
         $owners = $this->bookings->findOwners($user);
         $choices = $this->listings->getChoices();
-        $data = $listing ? $this->listings->getData($listing) : self::NEW_LISTING;
+        $selected = array_find($owners, static fn (OwnerProfile $o): bool => (string) $o->id === $request->query->getString('etablissement')) ?? (1 === \count($owners) ? $owners[0] : null);
+        $data = $listing ? $this->listings->getData($listing) : ($selected ? $this->establishments->getListingDefaults($selected) : []) + self::NEW_LISTING;
         $errors = [];
         if ($request->isMethod('POST')) {
             $limit = $this->limiter->create($user->getUserIdentifier())->consume();
@@ -157,9 +165,25 @@ final class HostController extends AbstractController
             'data' => $data,
             'errors' => $errors,
             'owners' => $listing ? [] : $owners,
+            'selected' => $request->request->getString('owner') ?: (string) $selected?->id,
             'photos' => $listing ? $this->listings->getPhotos($listing) : [],
             ...$choices,
         ], new Response(status: $errors ? 422 : 200));
+    }
+
+    #[Route('/annonces/{id<[A-Z0-9-]+>}/dupliquer', name: 'listing_duplicate', methods: ['POST'])]
+    #[IsCsrfTokenValid('host', tokenKey: '_csrf_token')]
+    public function duplicateListing(string $id, #[CurrentUser] User $user): Response
+    {
+        $source = $this->findListing($user, $id);
+        $limit = $this->limiter->create($user->getUserIdentifier())->consume();
+        if (!$limit->isAccepted()) {
+            throw new TooManyRequestsHttpException($limit->getRetryAfter()->getTimestamp() - time());
+        }
+        $copy = $this->listings->duplicate($user, $source);
+        $this->addFlash('success', 'L’annonce est dupliquée en brouillon. Modifiez-la, puis publiez-la.');
+
+        return $this->redirectToRoute('app_host_listing_edit', ['id' => $copy->publicReference], 303);
     }
 
     #[Route('/annonces/{id<[A-Z0-9-]+>}/{action<publier|masquer>}', name: 'listing_toggle', methods: ['POST'])]
@@ -222,6 +246,70 @@ final class HostController extends AbstractController
 
             return $this->redirectToRoute('app_host_payments', status: 303);
         }
+    }
+
+    #[Route('/etablissement', name: 'establishments', methods: ['GET'])]
+    public function establishments(#[CurrentUser] User $user): Response
+    {
+        $owners = $this->bookings->findOwners($user, [OrganizationRole::Admin]);
+
+        $reports = [];
+        foreach ($this->moderation->findOpenReports($owners) as $report) {
+            $reports[(string) $report->declaration->ownerProfile->id][] = $report;
+        }
+
+        $declarations = $this->declarations->findValid($owners);
+
+        return $this->render('host/establishments.html.twig', [
+            'owners' => $owners,
+            'establishments' => $this->establishments->findAll($owners),
+            'published' => $this->bookings->findPublishedOwners($owners),
+            'declarations' => $declarations,
+            'renewable' => array_keys(array_filter($declarations, $this->declarations->isRenewable(...))),
+            'blocked' => $this->declarations->findBlockedUntil($owners),
+            'reports' => $reports,
+        ]);
+    }
+
+    /** Le propriétaire répond au signalement avant la décision du modérateur (section 6.4). */
+    #[Route('/signalement/{report}/repondre', name: 'report_answer', methods: ['POST'])]
+    #[IsCsrfTokenValid('host', tokenKey: '_csrf_token')]
+    public function answerReport(ModerationReport $report, Request $request, #[CurrentUser] User $user): Response
+    {
+        if (!\in_array($report->declaration->ownerProfile, $this->bookings->findOwners($user, [OrganizationRole::Admin]), true)) {
+            throw $this->createNotFoundException('Signalement introuvable.');
+        }
+        $response = trim($request->request->getString('response'));
+        if ('' === $response || mb_strlen($response) > 2000) {
+            $this->addFlash('error', 'Écrivez une réponse.');
+        } else {
+            $this->moderation->respond($report, $user, $response);
+            $this->addFlash('success', 'Votre réponse est envoyée au modérateur.');
+        }
+
+        return $this->redirectToRoute('app_host_establishments', status: 303);
+    }
+
+    #[Route('/etablissement/{owner}/{action<declarer|retirer>}', name: 'declaration', methods: ['POST'])]
+    #[IsCsrfTokenValid('host', tokenKey: '_csrf_token')]
+    public function declaration(OwnerProfile $owner, string $action, Request $request, #[CurrentUser] User $user): Response
+    {
+        if (!\in_array($owner, $this->bookings->findOwners($user, [OrganizationRole::Admin]), true)) {
+            throw $this->createNotFoundException('Propriétaire introuvable.');
+        }
+        if ('retirer' === $action) {
+            $this->declarations->withdraw($owner, $user);
+            $this->addFlash('success', 'Votre déclaration est retirée. Le badge n’est plus affiché.');
+        } elseif (!$request->request->getBoolean('accept')) {
+            // Règle IND-1 : la déclaration demande une case cochée par le propriétaire.
+            $this->addFlash('error', 'Cochez la case pour confirmer la déclaration.');
+        } elseif ($this->declarations->declare($owner, $user)) {
+            $this->addFlash('success', 'Votre déclaration est enregistrée pour 12 mois.');
+        } else {
+            $this->addFlash('error', 'Votre déclaration a été rejetée il y a moins de 3 mois. Vous ne pouvez pas encore déclarer à nouveau.');
+        }
+
+        return $this->redirectToRoute('app_host_establishments', status: 303);
     }
 
     private function findListing(User $user, string $reference): Listing

@@ -4,6 +4,7 @@ namespace App\Service;
 
 use App\Entity\Account\OwnerProfile;
 use App\Entity\Booking\AvailabilityCalendar;
+use App\Entity\Catalog\Amenity;
 use App\Entity\Catalog\Listing;
 use App\Entity\Catalog\ListingMedia;
 use App\Entity\Catalog\PropertyAmenity;
@@ -32,7 +33,7 @@ final class ListingCatalog
         'residence' => 'la-building',
     ];
 
-    private const AMENITY_ICONS = [
+    public const AMENITY_ICONS = [
         'kitchen' => 'la-utensils',
         'wifi' => 'la-wifi',
         'parking' => 'la-parking',
@@ -40,11 +41,30 @@ final class ListingCatalog
         'tv' => 'la-tv',
         'workspace' => 'la-laptop',
         'pool' => 'la-swimming-pool',
+        'breakfast' => 'la-coffee',
+        'restaurant' => 'la-concierge-bell',
+        'washer' => 'la-tshirt',
+        'dryer' => 'la-wind',
+        'heating' => 'la-thermometer-half',
+        'garden' => 'la-leaf',
+        'terrace' => 'la-sun',
+        'barbecue' => 'la-fire',
+        'hot_tub' => 'la-hot-tub',
+        'gym' => 'la-dumbbell',
+        'elevator' => 'la-sort',
+        'wheelchair_access' => 'la-wheelchair',
+        'crib' => 'la-baby',
+        'ev_charger' => 'la-charging-station',
+        'smoke_detector' => 'la-bell',
+        'co_detector' => 'la-exclamation-triangle',
+        'fire_extinguisher' => 'la-fire-extinguisher',
+        'first_aid_kit' => 'la-first-aid',
     ];
 
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly TranslatorInterface $translator,
+        private readonly OwnerDeclarations $declarations,
     ) {
     }
 
@@ -115,10 +135,7 @@ final class ListingCatalog
         }
         $properties = array_map(static fn (Listing $l) => $l->property, $listings);
         foreach ($this->em->createQuery('SELECT pa, a, t FROM '.PropertyAmenity::class.' pa JOIN pa.amenity a LEFT JOIN a.translations t WHERE pa.property IN (:properties) ORDER BY a.sortOrder, a.code')->setParameter('properties', $properties)->getResult() as $link) {
-            $amenities[(string) $link->property->id][$link->amenity->code] = [
-                'icon' => self::AMENITY_ICONS[$link->amenity->code] ?? 'la-check',
-                'label' => $this->label($link->amenity->translations, $link->amenity->code),
-            ];
+            $amenities[(string) $link->property->id][$link->amenity->code] = $this->amenity($link->amenity);
         }
         foreach ($this->em->createQuery('SELECT r, u, p FROM '.Review::class.' r JOIN r.authorUser u LEFT JOIN u.profile p WHERE r.listing IN (:listings) AND r.status = :status ORDER BY r.publishedAt DESC')->setParameter('listings', $listings)->setParameter('status', ReviewStatus::Published)->getResult() as $review) {
             $reviews[(string) $review->listing->id][] = $review;
@@ -126,6 +143,8 @@ final class ListingCatalog
         foreach ($this->em->getRepository(AvailabilityCalendar::class)->findBy(['listing' => $listings]) as $calendar) {
             $calendars[(string) $calendar->listing->id] = $calendar;
         }
+
+        $declarations = $this->declarations->findValid(array_map(static fn (Listing $l) => $l->ownerProfile, $listings));
 
         $views = [];
         foreach ($listings as $listing) {
@@ -139,6 +158,10 @@ final class ListingCatalog
             $propertyAmenities = $amenities[(string) $property->id] ?? [];
             $listingReviews = $reviews[$id] ?? [];
             $categories = [$type->code => ['label' => $this->label($type->translations, $type->code), 'icon' => self::TYPE_ICONS[$type->code] ?? 'la-home']];
+            $declaration = $declarations[(string) $listing->ownerProfile->id] ?? null;
+            if ($declaration) {
+                $categories['independent'] = ['label' => $this->translator->trans('Hors grandes plateformes'), 'icon' => 'la-seedling'];
+            }
             if (isset($propertyAmenities['pool'])) {
                 $categories['pool'] = $propertyAmenities['pool'];
             }
@@ -150,6 +173,7 @@ final class ListingCatalog
                 'host' => $listing->ownerProfile->publicName,
                 'host_description' => $listing->ownerProfile->description,
                 'host_slug' => $listing->ownerProfile->slug,
+                'declared_at' => $declaration?->declaredAt,
                 'city' => $property->address->city->canonicalName,
                 'country' => $property->address->country->iso2,
                 'price' => $listing->priceAmountMinor / 10 ** $listing->currency->minorUnit,
@@ -170,6 +194,12 @@ final class ListingCatalog
         }
 
         return $views;
+    }
+
+    /** @return array{icon: string, label: string} */
+    public function amenity(Amenity $amenity): array
+    {
+        return ['icon' => self::AMENITY_ICONS[$amenity->code] ?? 'la-check', 'label' => $this->label($amenity->translations, $amenity->code)];
     }
 
     /** Les référentiels sont en français et en anglais. Pour les autres langues, le texte français sert d'identifiant de traduction. */

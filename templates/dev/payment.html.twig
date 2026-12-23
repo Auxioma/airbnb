@@ -1,0 +1,20 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Paiement de test{% endblock %}
+
+{% block body %}
+<section class="host-section">
+    <h1>Paiement de test</h1>
+    <p>Cette page remplace Stripe en dev, tant que <code>STRIPE_SECRET_KEY</code> est vide. Aucun argent n’est débité.</p>
+    <p><strong>{{ session.label }}</strong> : {{ (session.amount / 100)|money(session.currency|upper) }}</p>
+    {% if session.status == 'open' %}
+        <form method="post">
+            <button type="submit" name="action" value="payer" class="button-primary">Payer</button>
+            <button type="submit" name="action" value="annuler" class="button-outline">Revenir sans payer</button>
+        </form>
+    {% else %}
+        <p>Ce paiement est terminé ({{ session.status }}).</p>
+        <a href="{{ session.success_url }}" class="button-outline">Revenir au site</a>
+    {% endif %}
+</section>
+{% endblock %}

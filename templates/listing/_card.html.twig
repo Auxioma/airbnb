@@ -30,6 +30,7 @@
             {% if listing.rating %}<span class="rating"><i class="las la-star" aria-hidden="true"></i> {{ listing.rating|local_number(2) }}</span>{% endif %}
         </span>
         <span class="listing-card__text">{{ listing.title }}</span>
+        {% if listing.declared_at %}<span class="listing-card__tag"><i class="las la-seedling" aria-hidden="true"></i> {{ 'Hors grandes plateformes'|trans }}</span>{% endif %}
         <span class="listing-card__text">{{ 'guests'|trans({count: listing.guests}) }} · {{ 'beds'|trans({count: listing.beds}) }}</span>
         <span class="listing-card__price">{{ '{price} par nuit'|trans({price: '<strong>' ~ listing.price|money(listing.currency) ~ '</strong>'})|raw }}</span>
     </a>

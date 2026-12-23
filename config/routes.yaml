@@ -46,3 +46,9 @@ webhook:
 admin:
     resource: ../src/Controller/Admin/
     type: attribute
+
+# Outils du dev, sans langue : page de paiement du faux Stripe.
+when@dev:
+    dev:
+        resource: ../src/Controller/Dev/
+        type: attribute

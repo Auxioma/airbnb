@@ -34,6 +34,14 @@
             <div><dt>{{ 'Total'|trans }}</dt><dd>{{ trip.total|money(trip.currency) }}</dd></div>
         </dl>
 
+        {% if trip.establishment %}
+            <dl class="confirmation__details">
+                <div><dt>{{ 'Adresse'|trans }}</dt><dd>{{ trip.address.addressLine1 }}{% if trip.address.addressLine2 %}<br>{{ trip.address.addressLine2 }}{% endif %}<br>{{ trip.address.postalCode }} {{ listing.city }}</dd></div>
+                <div><dt>{{ 'Coordonnées'|trans }}</dt><dd><a href="tel:{{ trip.establishment.contactPhone|replace({' ': ''}) }}">{{ trip.establishment.contactPhone }}</a><br><a href="mailto:{{ trip.establishment.contactEmail }}">{{ trip.establishment.contactEmail }}</a></dd></div>
+            </dl>
+            {% if trip.establishment.directions %}<p><strong>{{ 'Accès et transports'|trans }}</strong><br>{{ trip.establishment.directions|nl2br }}</p>{% endif %}
+        {% endif %}
+
         <div class="confirmation__actions">
             {% if trip.state == 'unpaid' %}
                 <form action="{{ path('app_trip_pay', {reference: trip.reference}) }}" method="post" data-pay-form>

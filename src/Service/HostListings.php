@@ -6,18 +6,19 @@ use App\Entity\Account\OwnerProfile;
 use App\Entity\Account\User;
 use App\Entity\Booking\AvailabilityCalendar;
 use App\Entity\Catalog\Amenity;
+use App\Entity\Catalog\Establishment;
 use App\Entity\Catalog\FeeType;
 use App\Entity\Catalog\Listing;
 use App\Entity\Catalog\ListingFee;
 use App\Entity\Catalog\ListingMedia;
 use App\Entity\Catalog\ListingPriceRule;
 use App\Entity\Catalog\ListingPurpose;
+use App\Entity\Catalog\ListingSeasonalPrice;
 use App\Entity\Catalog\ListingTranslation;
 use App\Entity\Catalog\Property;
 use App\Entity\Catalog\PropertyAmenity;
 use App\Entity\Catalog\PropertyType;
 use App\Entity\Reference\Address;
-use App\Entity\Reference\City;
 use App\Entity\Reference\Country;
 use App\Entity\Reference\Currency;
 use App\Enum\BookingMode;
@@ -37,13 +38,11 @@ final class HostListings
     /** Biens loués à la nuit. Les terrains, bureaux et commerces n'utilisent pas ce formulaire. */
     private const TYPES = ['apartment', 'house', 'villa', 'studio', 'room', 'guest_house', 'cottage', 'hotel', 'residence'];
 
-    /** Pays de l'Union européenne à plusieurs fuseaux : celui de la plus grande partie du pays. */
-    private const TIMEZONES = ['CY' => 'Asia/Nicosia', 'DE' => 'Europe/Berlin', 'ES' => 'Europe/Madrid', 'PT' => 'Europe/Lisbon'];
-
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly ListingCatalog $catalog,
         private readonly ListingPhotos $photos,
+        private readonly Addresses $addresses,
         private readonly ClockInterface $clock,
         private readonly TranslatorInterface $translator,
     ) {
@@ -223,6 +222,80 @@ final class HostListings
         return true;
     }
 
+    /** Copie en brouillon, sans les dates bloquées, les réservations ni les avis. */
+    public function duplicate(User $user, Listing $source): Listing
+    {
+        $reference = self::newReference();
+        $property = $this->copy($source->property, ['internalReference' => $reference]);
+        $listing = $this->copy($source, [
+            'property' => $property,
+            'publicReference' => $reference,
+            'status' => ListingStatus::Draft,
+            'publishedAt' => null,
+            'expiresAt' => null,
+            'isFeatured' => false,
+            'isVerified' => false,
+        ]);
+        foreach ($source->translations as $translation) {
+            $title = mb_substr($translation->title, 0, 76).' (2)';
+            $listing->translations[$translation->locale] = $this->copy($translation, ['listing' => $listing, 'title' => $title, 'slug' => self::slug($title.' '.$reference)]);
+        }
+        foreach ($this->em->getRepository(PropertyAmenity::class)->findBy(['property' => $source->property]) as $link) {
+            $this->copy($link, ['property' => $property]);
+        }
+        foreach ([ListingPriceRule::class, ListingSeasonalPrice::class, ListingFee::class, AvailabilityCalendar::class] as $class) {
+            foreach ($this->em->getRepository($class)->findBy(['listing' => $source]) as $item) {
+                $this->copy($item, ['listing' => $listing]);
+            }
+        }
+        $added = [];
+        try {
+            foreach ($this->getPhotos($source) as $media) {
+                $asset = $this->photos->copy($media->mediaAsset, $user);
+                if ($asset !== $media->mediaAsset) {
+                    $added[] = $asset;
+                    $this->em->persist($asset);
+                }
+                $this->copy($media, ['listing' => $listing, 'mediaAsset' => $asset]);
+            }
+            $this->em->flush();
+        } catch (\Throwable $e) {
+            array_map($this->photos->deleteFile(...), $added);
+            throw $e;
+        }
+
+        return $listing;
+    }
+
+    /**
+     * @template T of object
+     *
+     * @param T                    $source
+     * @param array<string, mixed> $changes valeurs différentes dans la copie
+     *
+     * @return T
+     */
+    private function copy(object $source, array $changes): object
+    {
+        $metadata = $this->em->getClassMetadata($source::class);
+        $class = $metadata->getName();
+        $copy = new $class();
+        foreach ([...$metadata->getFieldNames(), ...$metadata->getAssociationNames()] as $name) {
+            if (\in_array($name, ['id', 'createdAt', 'updatedAt'], true) || $metadata->isCollectionValuedAssociation($name)) {
+                continue;
+            }
+            $copy->$name = \array_key_exists($name, $changes) ? $changes[$name] : $source->$name;
+        }
+        $this->em->persist($copy);
+
+        return $copy;
+    }
+
+    private static function newReference(): string
+    {
+        return 'L-'.strtoupper(bin2hex(random_bytes(5)));
+    }
+
     private function create(User $user, ?OwnerProfile $owner): Listing
     {
         if (!$owner) {
@@ -232,7 +305,7 @@ final class HostListings
             $this->em->persist($owner);
         }
         $listing = new Listing();
-        $listing->publicReference = 'L-'.strtoupper(bin2hex(random_bytes(5)));
+        $listing->publicReference = self::newReference();
         $listing->ownerProfile = $owner;
         $listing->organization = $owner->organization;
         $listing->listingPurpose = $this->em->getRepository(ListingPurpose::class)->findOneBy(['code' => 'short_term_rent']);
@@ -248,28 +321,18 @@ final class HostListings
 
     private function saveAddress(Property $property, array $data): void
     {
-        $country = $this->em->getRepository(Country::class)->findOneBy(['iso2' => $data['country']]);
-        $current = isset($property->address) ? $property->address : null;
-        if ($current && $current->country === $country && [$current->addressLine1 ?? '', $current->postalCode ?? '', $current->city->canonicalName ?? ''] === [$data['street'], $data['postal'], $data['city']]) {
+        if (isset($property->address) && $this->addresses->matches($property->address, $data)) {
+            return;
+        }
+        $shared = $this->em->getRepository(Establishment::class)->findOneBy(['ownerProfile' => $property->ownerProfile])?->address;
+        if ($shared && $this->addresses->matches($shared, $data)) {
+            $property->address = $shared;
+
             return;
         }
         // Les logements d'un établissement partagent une adresse : une nouvelle adresse ne change que celui-ci.
-        $address = new Address();
-        $address->country = $country;
-        $address->city = $this->em->createQuery('SELECT c FROM '.City::class.' c WHERE c.country = :country AND LOWER(c.canonicalName) = LOWER(:name)')
-            ->setParameter('country', $country)->setParameter('name', $data['city'])->setMaxResults(1)->getOneOrNullResult();
-        if (!$address->city) {
-            $address->city = new City();
-            $address->city->country = $country;
-            $address->city->canonicalName = $data['city'];
-            $address->city->slug = self::slug($data['city']);
-            $this->em->persist($address->city);
-        }
-        $address->addressLine1 = $data['street'];
-        $address->postalCode = $data['postal'] ?: null;
-        $address->timezoneName = $country->defaultTimezone ?? self::TIMEZONES[$country->iso2] ?? null;
-        $this->em->persist($address);
-        $property->address = $address;
+        $property->address = new Address();
+        $this->addresses->fill($property->address, $data);
     }
 
     private function saveText(Listing $listing, string $title, string $description): void
@@ -386,7 +449,7 @@ final class HostListings
         return $this->em->getRepository(ListingFee::class)->findOneBy(['listing' => $listing, 'feeType' => $type, 'calculationType' => FeeCalculation::Fixed, 'validFrom' => null, 'validTo' => null]);
     }
 
-    private static function slug(string $text): string
+    public static function slug(string $text): string
     {
         return mb_substr((new AsciiSlugger())->slug($text)->lower()->toString(), 0, 200);
     }

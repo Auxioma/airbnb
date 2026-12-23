@@ -8,10 +8,13 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Console\Tester\CommandTester;
 
 final class MessageTest extends WebTestCase
 {
+    use ClockSensitiveTrait;
+
     private const GUEST = 'camille.fontarel@example.com';
     private const OTHER_GUEST = 'sofia.marelli@example.com';
     /** Établissement de DEMO-02-1. */
@@ -61,6 +64,18 @@ final class MessageTest extends WebTestCase
         // Le bouton de l'annonce ouvre la conversation existante.
         $this->client->request('GET', '/messages/logement/DEMO-02-1');
         $this->assertResponseRedirects($thread);
+    }
+
+    /** Les dates sont enregistrées à la seconde : la lecture et la réponse peuvent tomber dans la même seconde. */
+    public function testReplyInTheSameSecondAsTheReadIsUnread(): void
+    {
+        self::mockTime();
+        $thread = $this->write(self::GUEST, '/messages/logement/DEMO-02-1');
+        $this->write(self::OWNER, '/hote'.$thread);
+        $this->assertSame(1, $this->countUnread(self::GUEST, '/messages'));
+
+        $this->client->request('GET', $thread);
+        $this->assertSame(0, $this->countUnread(self::GUEST, '/messages'));
     }
 
     public function testConversationIsPrivate(): void

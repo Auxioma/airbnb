@@ -19,6 +19,7 @@
                 {routes: ['app_host_messages', 'app_host_message_thread', 'app_host_message_new'], label: 'Messages'|trans},
                 {routes: ['app_host_earnings'], label: 'Revenus'|trans},
                 {routes: ['app_host_payments'], label: 'Paiements'|trans},
+                {routes: ['app_host_establishments'], label: 'Établissement'|trans},
             ] %}
                 <a href="{{ path(link.routes|first) }}"{% if route in link.routes %} aria-current="page"{% endif %}>{{ link.label }}</a>
             {% endfor %}
