@@ -32,13 +32,14 @@ final class FrontControllerTest extends WebTestCase
 
     public function testOnlyPublishedListingsAreVisible(): void
     {
+        $published = self::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne("SELECT COUNT(*) FROM listings WHERE status = 'published'");
         $this->client->request('GET', '/');
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorCount(17, '[data-results] [data-listing]');
+        $this->assertSelectorCount($published, '[data-results] [data-listing]');
         $this->assertSelectorTextNotContains('body', 'Tannelried');
 
         $this->client->request('GET', '/favoris');
-        $this->assertSelectorCount(17, '[data-listing]');
+        $this->assertSelectorCount($published, '[data-listing]');
 
         // DEMO-10 attend la modération.
         foreach (['DEMO-10-1', 'INCONNU'] as $reference) {

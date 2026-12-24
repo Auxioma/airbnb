@@ -8,6 +8,8 @@ use App\Entity\Reference\Locale;
 use App\Entity\TimestampableTrait;
 use App\Enum\UserStatus;
 use App\Repository\UserRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -19,6 +21,8 @@ use Symfony\Component\Uid\Uuid;
 class User extends AbstractEntity implements UserInterface, PasswordAuthenticatedUserInterface
 {
     use TimestampableTrait;
+
+    public const ROLE_HOST = 'ROLE_HOTE';
 
     #[ORM\Column(length: 254, unique: true)]
     public string $email {
@@ -57,6 +61,16 @@ class User extends AbstractEntity implements UserInterface, PasswordAuthenticate
     #[ORM\OneToOne(mappedBy: 'user', cascade: ['persist'])]
     public ?UserProfile $profile = null;
 
+    /** @var Collection<int, UserRole> */
+    #[ORM\OneToMany(targetEntity: UserRole::class, mappedBy: 'user', cascade: ['persist'])]
+    public private(set) Collection $userRoles;
+
+    public function __construct()
+    {
+        parent::__construct();
+        $this->userRoles = new ArrayCollection();
+    }
+
     public function getUserIdentifier(): string
     {
         return $this->email;
@@ -67,9 +81,15 @@ class User extends AbstractEntity implements UserInterface, PasswordAuthenticate
         return $this->passwordHash;
     }
 
+    /** ROLE_HOTE comprend ROLE_USER (role_hierarchy). */
     public function getRoles(): array
     {
-        return ['ROLE_USER'];
+        return [$this->isHost() ? self::ROLE_HOST : 'ROLE_USER'];
+    }
+
+    public function isHost(): bool
+    {
+        return $this->userRoles->exists(static fn (int $i, UserRole $userRole): bool => Role::HOST === $userRole->role->code);
     }
 
     /** La session ne contient qu'une empreinte du mot de passe haché : elle suffit pour détecter un changement. */

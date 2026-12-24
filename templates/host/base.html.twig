@@ -9,7 +9,9 @@
 {% set route = app.request.attributes.get('_route') %}
 <header class="header site-header host-header">
     <div class="page-width host-header__inner">
-        <a href="{{ path('app_host_dashboard') }}" class="site-logo"><i class="las la-igloo" aria-hidden="true"></i>cityscape</a>
+        <a href="{{ path(is_granted('ROLE_HOTE') ? 'app_host_dashboard' : 'app_home') }}" class="site-logo"><i class="las la-igloo" aria-hidden="true"></i>cityscape</a>
+        {# Un visiteur ne voit ici que le formulaire qui le rend hôte. #}
+        {% if is_granted('ROLE_HOTE') %}
         <nav class="host-nav" aria-label="{{ 'Espace hôte'|trans }}">
             {% for link in [
                 {routes: ['app_host_dashboard'], label: 'Aujourd’hui'|trans},
@@ -24,6 +26,7 @@
                 <a href="{{ path(link.routes|first) }}"{% if route in link.routes %} aria-current="page"{% endif %}>{{ link.label }}</a>
             {% endfor %}
         </nav>
+        {% endif %}
         <div class="host-header__actions">
             {{ include('partials/_language_menu.html.twig') }}
             <a href="{{ path('app_home') }}" class="site-header__host">{{ 'Mode voyageur'|trans }}</a>

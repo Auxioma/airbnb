@@ -9,6 +9,7 @@ use App\Enum\OrganizationType;
 use App\Service\HostBookings;
 use App\Service\HostEstablishments;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
@@ -29,6 +30,7 @@ final class HostEstablishmentController extends AbstractController
     public function __construct(
         private readonly HostBookings $bookings,
         private readonly HostEstablishments $establishments,
+        private readonly Security $security,
         #[Target('listing.limiter')]
         private readonly RateLimiterFactoryInterface $limiter,
     ) {
@@ -70,6 +72,10 @@ final class HostEstablishmentController extends AbstractController
     private function save(Request $request, User $user, ?OwnerProfile $owner, array $data): Response
     {
         $establishment = $this->establishments->save($user, $owner, $data);
+        if (!$this->isGranted(User::ROLE_HOST)) {
+            // La session garde les anciens rôles : sans nouvelle connexion, Symfony la fermerait à la page suivante.
+            $this->security->login($user, 'form_login', 'main');
+        }
         $files = array_values(array_filter($request->files->all('photos'), static fn (mixed $f): bool => $f instanceof UploadedFile));
         $refused = $this->establishments->savePhotos($user, $establishment, $files, $request->request->all('removed'), $request->request->getString('cover'));
         $this->addFlash('success', $owner ? 'L’établissement est à jour.' : 'L’établissement est créé. Ajoutez maintenant vos logements.');

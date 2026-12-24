@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\Account\OwnerProfile;
 use App\Entity\Account\User;
 use App\Entity\Catalog\Listing;
+use App\Entity\Catalog\ListingMedia;
 use App\Entity\Compliance\ModerationReport;
 use App\Enum\BookingMode;
 use App\Enum\OrganizationRole;
@@ -15,10 +16,12 @@ use App\Service\DeclarationModeration;
 use App\Service\HostBookings;
 use App\Service\HostEstablishments;
 use App\Service\HostListings;
+use App\Service\ListingPhotos;
 use App\Service\OwnerDeclarations;
 use App\Service\PaymentAccounts;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
@@ -50,6 +53,7 @@ final class HostController extends AbstractController
         private readonly OwnerDeclarations $declarations,
         private readonly DeclarationModeration $moderation,
         private readonly LoggerInterface $logger,
+        private readonly Security $security,
         #[Target('listing.limiter')]
         private readonly RateLimiterFactoryInterface $limiter,
     ) {
@@ -192,7 +196,7 @@ final class HostController extends AbstractController
     {
         $listing = $this->findListing($user, $id);
         if (!$this->listings->setPublished($listing, 'publier' === $action)) {
-            $this->addFlash('error', $this->listings->getPhotos($listing) ? 'Cette action n’est plus possible.' : 'Ajoutez au moins une photo.');
+            $this->addFlash('error', $this->listings->hasEnoughPhotos($listing) ? 'Cette action n’est plus possible.' : self::missingPhotos());
         }
 
         return $this->redirectToRoute('app_host_listings', status: 303);
@@ -317,24 +321,38 @@ final class HostController extends AbstractController
         return $this->bookings->getListings($user)[$reference]['entity'] ?? throw $this->createNotFoundException('Annonce introuvable.');
     }
 
+    private static function missingPhotos(): TranslatableMessage
+    {
+        return new TranslatableMessage('Une annonce doit avoir au moins {count} photos.', ['count' => ListingPhotos::MIN_COUNT]);
+    }
+
     private function saveListing(Request $request, User $user, ?OwnerProfile $owner, ?Listing $listing, array $data): Response
     {
         $isNew = !$listing;
         $listing = $this->listings->save($user, $owner, $listing, $data);
+        if (!$this->isGranted(User::ROLE_HOST)) {
+            // La session garde les anciens rôles : sans nouvelle connexion, Symfony la fermerait à la page suivante.
+            $this->security->login($user, 'form_login', 'main');
+        }
         $files = array_values(array_filter($request->files->all('photos'), static fn (mixed $f): bool => $f instanceof UploadedFile));
-        $refused = $this->listings->savePhotos($user, $listing, $files, $request->request->all('removed'), $request->request->getString('cover'));
+        $removed = $request->request->all('removed');
+        $refused = $this->listings->savePhotos($user, $listing, $files, $removed, $request->request->getString('cover'));
         // L'annonce est déjà enregistrée : l'hôte ne perd pas son texte à cause d'une photo.
         foreach ($refused as $name) {
             $this->addFlash('error', new TranslatableMessage('Photo refusée : {name}.', ['name' => $name]));
         }
         if ($isNew && !$this->listings->setPublished($listing, true)) {
-            $this->addFlash('error', 'Ajoutez au moins une photo.');
+            $this->addFlash('error', self::missingPhotos());
 
             return $this->redirectToRoute('app_host_listing_edit', ['id' => $listing->publicReference], 303);
         }
+        $keptPhotos = array_intersect($removed, array_map(static fn (ListingMedia $m): string => (string) $m->id, $this->listings->getPhotos($listing)));
+        if ($keptPhotos) {
+            $this->addFlash('error', self::missingPhotos());
+        }
         $this->addFlash('success', $isNew ? 'L’annonce est créée.' : 'L’annonce est à jour.');
 
-        return $refused ? $this->redirectToRoute('app_host_listing_edit', ['id' => $listing->publicReference], 303) : $this->redirectToRoute('app_host_listings', status: 303);
+        return $refused || $keptPhotos ? $this->redirectToRoute('app_host_listing_edit', ['id' => $listing->publicReference], 303) : $this->redirectToRoute('app_host_listings', status: 303);
     }
 
     /**

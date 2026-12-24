@@ -60,7 +60,7 @@ final class AccountControllerTest extends WebTestCase
     public function testLoginOpensTheRequestedPageInTheSameLanguage(): void
     {
         $this->createAccount();
-        $this->client->request('GET', '/de/hote/annonces');
+        $this->client->request('GET', '/de/voyages');
         $this->assertResponseRedirects('/de/connexion');
         $this->login('/de/connexion', 'mauvais');
         $this->assertResponseRedirects('/de/connexion');
@@ -68,7 +68,7 @@ final class AccountControllerTest extends WebTestCase
         $this->assertSelectorTextSame('.form-error', 'Fehlerhafte Zugangsdaten.');
 
         $this->login('/de/connexion', self::PASSWORD, 'ANA@example.com');
-        $this->assertResponseRedirects('http://localhost/de/hote/annonces');
+        $this->assertResponseRedirects('http://localhost/de/voyages');
         $this->client->followRedirect();
         $this->assertResponseIsSuccessful();
     }
@@ -92,9 +92,9 @@ final class AccountControllerTest extends WebTestCase
 
     public function testInternalTargetIsKeptAfterRegistration(): void
     {
-        $this->register('ana@example.com', url: '/inscription?vers=/hote');
+        $this->register('ana@example.com', url: '/inscription?vers=/devenir-hote');
 
-        $this->assertResponseRedirects('/hote');
+        $this->assertResponseRedirects('/devenir-hote');
     }
 
     public function testLoginIsThrottled(): void

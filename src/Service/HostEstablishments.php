@@ -256,6 +256,7 @@ final class HostEstablishments
 
     private function createOwner(User $user, array $data): OwnerProfile
     {
+        $this->listings->grantHostRole($user);
         $organization = new Organization();
         $member = new OrganizationMember();
         $member->organization = $organization;

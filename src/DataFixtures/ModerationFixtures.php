@@ -19,12 +19,12 @@ final class ModerationFixtures extends Fixture implements DependentFixtureInterf
     /** Annonce, voyageur, état, lien donné par le voyageur, réponse du propriétaire, note du modérateur, date de la décision. */
     private const REPORTS = [
         // En attente de décision : le badge de DEMO-03 reste affiché (décision 4).
-        ['DEMO-03-1', 'owen.hartwell@example.com', ReportStatus::Open, 'https://www.example.com/annonce-similaire', 'Ce lien montre un autre gîte du village. Nos gîtes sont loués seulement en direct et sur TrouveMoi.', null, null],
-        ['DEMO-01-2', 'sofia.marelli@example.com', ReportStatus::Dismissed, null, 'L’hôtel du même nom sur Booking.com est à Saint-Malo, pas à Cancale.', 'Établissement différent, même nom.', '-2 weeks'],
+        ['DEMO-03-1', 'visiteur04@visiteur.visiteur', ReportStatus::Open, 'https://www.example.com/annonce-similaire', 'Ce lien montre un autre gîte du village. Nos gîtes sont loués seulement en direct et sur TrouveMoi.', null, null],
+        ['DEMO-01-2', 'visiteur03@visiteur.visiteur', ReportStatus::Dismissed, null, 'L’hôtel du même nom sur Booking.com est à Saint-Malo, pas à Cancale.', 'Établissement différent, même nom.', '-2 weeks'],
         // Confirmé : la déclaration de DEMO-11 est rejetée (EstablishmentFixtures).
-        ['DEMO-11-1', 'lukas.brennwald@example.com', ReportStatus::Upheld, 'https://www.example.com/masia-riudelves', null, 'Annonce identique trouvée sur Booking.com.', '-1 month'],
+        ['DEMO-11-1', 'visiteur02@visiteur.visiteur', ReportStatus::Upheld, 'https://www.example.com/masia-riudelves', null, 'Annonce identique trouvée sur Booking.com.', '-1 month'],
         // Clos sans décision : le propriétaire de DEMO-04 a retiré sa déclaration.
-        ['DEMO-04-1', 'camille.fontarel@example.com', ReportStatus::Closed, null, null, null, null],
+        ['DEMO-04-1', 'visiteur01@visiteur.visiteur', ReportStatus::Closed, null, null, null, null],
     ];
 
     public function getDependencies(): array

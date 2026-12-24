@@ -17,6 +17,8 @@ use Symfony\Component\Uid\Uuid;
  */
 final class ListingPhotos
 {
+    /** Une annonce a besoin de ce nombre de photos pour être publiée. */
+    public const MIN_COUNT = 6;
     public const MAX_COUNT = 20;
 
     private const PROVIDER = 'local';

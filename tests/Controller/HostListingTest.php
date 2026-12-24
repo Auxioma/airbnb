@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 final class HostListingTest extends WebTestCase
 {
-    private const OWNER = 'maison-corvelune@example.com';
+    private const OWNER = 'hote02@hote.hote';
 
     private KernelBrowser $client;
     /** @var list<string> */
@@ -59,7 +59,7 @@ final class HostListingTest extends WebTestCase
 
     public function testNewHostPublishesAListing(): void
     {
-        $reference = $this->createListing(files: [$this->photo(2400, 1200), $this->photo(300, 200)]);
+        $reference = $this->createListing(files: [$this->photo(2400, 1200), ...$this->photos(7)]);
         $this->assertResponseRedirects('/hote/annonces');
         $this->client->followRedirect();
         $this->assertSelectorTextContains('.host-listing', 'En ligne');
@@ -69,7 +69,8 @@ final class HostListingTest extends WebTestCase
         $this->assertSelectorTextSame('h1', 'Chalet des Essais');
         $this->assertSelectorTextContains('.host', 'Inès');
         $this->assertSelectorTextNotContains('body', '12 rue Inventée');
-        $this->assertSelectorCount(2, '.gallery img');
+        $this->assertSelectorCount(8, '.gallery img');
+        $this->assertSelectorTextSame('.gallery__item:nth-child(6) .gallery__more', '+2');
         $this->client->request('GET', '/');
         $this->assertSelectorExists('[data-favorite="'.$reference.'"]');
 
@@ -89,7 +90,7 @@ final class HostListingTest extends WebTestCase
 
     public function testHiddenListingIsNotPublic(): void
     {
-        $reference = $this->createListing(files: [$this->photo()]);
+        $reference = $this->createListing(files: $this->photos(6));
         $this->client->request('GET', '/hote/annonces');
         $this->client->submitForm('Masquer');
         $this->client->request('GET', '/logement/'.$reference);
@@ -124,33 +125,63 @@ final class HostListingTest extends WebTestCase
         $this->assertResponseRedirects('/hote/annonces/'.$reference);
         $this->client->followRedirect();
         $this->assertAnySelectorTextSame('.form-error', 'Photo refusée : photo.jpg.');
-        $this->assertAnySelectorTextSame('.form-error', 'Ajoutez au moins une photo.');
+        $this->assertAnySelectorTextSame('.form-error', 'Une annonce doit avoir au moins 6 photos.');
         $this->assertSame('draft', $this->db()->fetchOne('SELECT status FROM listings WHERE public_reference = ?', [$reference]));
         $this->client->request('GET', '/logement/'.$reference);
         $this->assertResponseStatusCodeSame(404);
     }
 
+    public function testListingNeedsSixPhotosToBePublished(): void
+    {
+        $reference = $this->createListing(files: $this->photos(5));
+        $this->assertResponseRedirects('/hote/annonces/'.$reference);
+        $status = fn (): string => $this->db()->fetchOne('SELECT status FROM listings WHERE public_reference = ?', [$reference]);
+        $this->assertSame('draft', $status());
+
+        $this->client->request('POST', '/hote/annonces/'.$reference.'/publier', ['_csrf_token' => 'csrf-token']);
+        $this->client->followRedirect();
+        $this->assertAnySelectorTextSame('.form-error', 'Une annonce doit avoir au moins 6 photos.');
+        $this->assertSame('draft', $status());
+
+        $this->post('/hote/annonces/'.$reference, [], $this->photos(1));
+        $this->client->request('POST', '/hote/annonces/'.$reference.'/publier', ['_csrf_token' => 'csrf-token']);
+        $this->assertSame('published', $status());
+    }
+
+    public function testListingHasTwentyPhotosAtMost(): void
+    {
+        $reference = $this->createListing(files: $this->photos(21));
+        $this->client->followRedirect();
+        $this->assertAnySelectorTextSame('.form-error', 'Photo refusée : photo.png.');
+        $this->assertEquals(20, $this->db()->fetchOne('SELECT COUNT(*) FROM listing_media m JOIN listings l ON l.id = m.listing_id WHERE l.public_reference = ?', [$reference]));
+    }
+
     public function testPhotosAreReplaced(): void
     {
-        $reference = $this->createListing(files: [$this->photo(), $this->photo()]);
+        $reference = $this->createListing(files: $this->photos(7));
         $media = fn (): array => $this->db()->fetchAllAssociative('SELECT m.id, m.is_cover, a.storage_key FROM listing_media m JOIN media_assets a ON a.id = m.media_asset_id JOIN listings l ON l.id = m.listing_id WHERE l.public_reference = ? ORDER BY m.sort_order', [$reference]);
-        [$first, $second] = $media();
+        $before = $media();
+        [$first, $second] = $before;
 
         $this->post('/hote/annonces/'.$reference, ['cover' => $second['id'], 'removed' => [$first['id']], 'week_price' => '', 'cleaning' => '']);
         $this->assertResponseRedirects('/hote/annonces');
-        $this->assertSame([['id' => $second['id'], 'is_cover' => true, 'storage_key' => $second['storage_key']]], $media());
+        $this->assertSame([array_replace($second, ['is_cover' => true]), ...\array_slice($before, 2)], $media());
         $public = self::getContainer()->getParameter('kernel.project_dir').'/public/';
         $this->assertFileDoesNotExist($public.$first['storage_key']);
         $this->assertFileExists($public.$second['storage_key']);
         $this->assertEquals(0, $this->db()->fetchOne('SELECT COUNT(*) FROM listing_price_rules r JOIN listings l ON l.id = r.listing_id WHERE l.public_reference = ?', [$reference]));
 
-        // La dernière photo reste.
+        // Il reste toujours 6 photos.
         $this->post('/hote/annonces/'.$reference, ['removed' => [$second['id']]]);
-        $this->assertCount(1, $media());
+        $this->assertResponseRedirects('/hote/annonces/'.$reference);
+        $this->client->followRedirect();
+        $this->assertAnySelectorTextSame('.form-error', 'Une annonce doit avoir au moins 6 photos.');
+        $this->assertCount(6, $media());
     }
 
     public function testOwnerEditsOnlyTheirListings(): void
     {
+        $this->client->loginUser(self::getContainer()->get(EntityManagerInterface::class)->getRepository(User::class)->findOneBy(['email' => 'hote01@hote.hote']), 'main');
         $this->client->request('GET', '/hote/annonces/DEMO-02-1');
         $this->assertResponseStatusCodeSame(404);
         $this->client->request('POST', '/hote/annonces/DEMO-02-1/masquer', ['_csrf_token' => 'csrf-token']);
@@ -185,6 +216,12 @@ final class HostListingTest extends WebTestCase
             'price' => '100', 'week_price' => '600', 'cleaning' => '40',
             'mode' => 'instant', 'minimum' => '2', 'maximum' => '30', 'checkin_time' => '15:00', 'checkout_time' => '11:00',
         ], ['photos' => $files]);
+    }
+
+    /** @return list<UploadedFile> */
+    private function photos(int $count): array
+    {
+        return array_map(fn (): UploadedFile => $this->photo(300, 200), range(1, $count));
     }
 
     private function photo(int $width = 400, int $height = 300): UploadedFile

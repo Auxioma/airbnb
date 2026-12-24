@@ -3,7 +3,9 @@
 namespace App\Service;
 
 use App\Entity\Account\OwnerProfile;
+use App\Entity\Account\Role;
 use App\Entity\Account\User;
+use App\Entity\Account\UserRole;
 use App\Entity\Booking\AvailabilityCalendar;
 use App\Entity\Catalog\Amenity;
 use App\Entity\Catalog\Establishment;
@@ -108,6 +110,11 @@ final class HostListings
         return $this->em->getRepository(ListingMedia::class)->findBy(['listing' => $listing], ['isCover' => 'DESC', 'sortOrder' => 'ASC']);
     }
 
+    public function hasEnoughPhotos(Listing $listing): bool
+    {
+        return \count($this->getPhotos($listing)) >= ListingPhotos::MIN_COUNT;
+    }
+
     /** @param array<string, mixed> $data données validées, avec les mêmes clés que getData() */
     public function save(User $user, ?OwnerProfile $owner, ?Listing $listing, array $data): Listing
     {
@@ -141,7 +148,7 @@ final class HostListings
     }
 
     /**
-     * La dernière photo n'est jamais supprimée.
+     * Une suppression ne fait jamais passer l'annonce sous ListingPhotos::MIN_COUNT : les photos en trop dans $removed restent.
      *
      * @param list<UploadedFile> $files
      * @param list<string>       $removed identifiants de ListingMedia
@@ -167,8 +174,13 @@ final class HostListings
             $this->em->persist($asset);
             $this->em->persist($media);
         }
-        if (!$kept) {
-            $kept = \array_slice($photos, 0, 1);
+        foreach ($photos as $media) {
+            if (\count($kept) >= ListingPhotos::MIN_COUNT) {
+                break;
+            }
+            if (!\in_array($media, $kept, true)) {
+                $kept[] = $media;
+            }
         }
         $orphans = [];
         foreach ($photos as $media) {
@@ -202,7 +214,7 @@ final class HostListings
         return $refused;
     }
 
-    /** @return bool faux si l'annonce n'a pas de photo ou si son état ne dépend pas de l'hôte */
+    /** @return bool faux si l'annonce n'a pas assez de photos ou si son état ne dépend pas de l'hôte */
     public function setPublished(Listing $listing, bool $published): bool
     {
         if (!$published) {
@@ -211,7 +223,7 @@ final class HostListings
             }
             $listing->status = ListingStatus::Archived;
         } else {
-            if (!\in_array($listing->status, [ListingStatus::Draft, ListingStatus::Archived], true) || !$this->getPhotos($listing)) {
+            if (!\in_array($listing->status, [ListingStatus::Draft, ListingStatus::Archived], true) || !$this->hasEnoughPhotos($listing)) {
                 return false;
             }
             $listing->status = ListingStatus::Published;
@@ -296,8 +308,22 @@ final class HostListings
         return 'L-'.strtoupper(bin2hex(random_bytes(5)));
     }
 
+    /** Un compte devient hôte quand il crée son premier établissement ou sa première annonce. */
+    public function grantHostRole(User $user): void
+    {
+        if ($user->isHost()) {
+            return;
+        }
+        $userRole = new UserRole();
+        $userRole->user = $user;
+        $userRole->role = $this->em->getRepository(Role::class)->findOneBy(['code' => Role::HOST]);
+        $user->userRoles->add($userRole);
+        $this->em->persist($userRole);
+    }
+
     private function create(User $user, ?OwnerProfile $owner): Listing
     {
+        $this->grantHostRole($user);
         if (!$owner) {
             $owner = new OwnerProfile();
             $owner->user = $user;

@@ -52,7 +52,7 @@ final class DeclarationReminderTest extends WebTestCase
         // Un e-mail par gestionnaire : un établissement peut en avoir plusieurs.
         $sent = \count($this->getMailerMessages());
         $this->assertGreaterThanOrEqual($reminded, $sent);
-        $email = $this->findEmail('maison-corvelune@example.com');
+        $email = $this->findEmail('hote02@hote.hote');
         $this->assertEmailSubjectContains($email, 'Votre déclaration arrive à échéance');
         $this->assertEmailHtmlBodyContains($email, '/hote/etablissement');
 
@@ -64,7 +64,7 @@ final class DeclarationReminderTest extends WebTestCase
 
     public function testOwnerRenewsBeforeTheEnd(): void
     {
-        $this->login('combe-orsaline@example.com');
+        $this->login('hote05@hote.hote');
         $this->client->request('GET', '/hote/etablissement');
         $this->assertSelectorNotExists('input[name="accept"]');
 

@@ -3,7 +3,6 @@
 namespace App\DataFixtures;
 
 use App\Entity\Account\Organization;
-use App\Entity\Account\OrganizationMember;
 use App\Entity\Account\OwnerProfile;
 use App\Entity\Account\User;
 use App\Entity\Account\UserAddress;
@@ -150,12 +149,12 @@ final class DetailFixtures extends Fixture implements DependentFixtureInterface
     ];
 
     private const BIOS = [
-        'camille.fontarel@example.com' => ['Camille F.', '1988-04-12', 'Je voyage en famille, surtout au bord de la mer.'],
-        'lukas.brennwald@example.com' => ['Lukas B.', '1991-09-03', 'Je cherche des logements près des sentiers de randonnée.'],
-        'sofia.marelli@example.com' => ['Sofia M.', '1985-01-27', 'J’aime les petites villes et leurs marchés.'],
-        'owen.hartwell@example.com' => ['Owen H.', '1979-11-18', 'Je travaille à distance et je reste souvent une semaine.'],
-        'nadia.perrault@example.com' => ['Nadia P.', '1996-06-08', 'Je prépare mon premier voyage sur le site.'],
-        'compte.suspendu@example.com' => ['Axel D.', '1983-02-21', 'Compte de démonstration suspendu.'],
+        'visiteur01@visiteur.visiteur' => ['Camille F.', '1988-04-12', 'Je voyage en famille, surtout au bord de la mer.'],
+        'visiteur02@visiteur.visiteur' => ['Lukas B.', '1991-09-03', 'Je cherche des logements près des sentiers de randonnée.'],
+        'visiteur03@visiteur.visiteur' => ['Sofia M.', '1985-01-27', 'J’aime les petites villes et leurs marchés.'],
+        'visiteur04@visiteur.visiteur' => ['Owen H.', '1979-11-18', 'Je travaille à distance et je reste souvent une semaine.'],
+        'visiteur05@visiteur.visiteur' => ['Nadia P.', '1996-06-08', 'Je prépare mon premier voyage sur le site.'],
+        'visiteur06@visiteur.visiteur' => ['Axel D.', '1983-02-21', 'Compte de démonstration suspendu.'],
     ];
 
     private ObjectManager $em;
@@ -320,10 +319,12 @@ final class DetailFixtures extends Fixture implements DependentFixtureInterface
                     'description' => $title.'.', 'translationStatus' => $state,
                 ]);
             }
-            $this->create(ListingMedia::class, [
-                'listing' => $listing, 'mediaAsset' => $this->get(ListingMedia::class, ['listing' => $model, 'isCover' => true])->mediaAsset,
-                'isCover' => true, 'altText' => $owner->publicName.', photo 1',
-            ]);
+            foreach ($this->em->getRepository(ListingMedia::class)->findBy(['listing' => $model]) as $media) {
+                $this->create(ListingMedia::class, [
+                    'listing' => $listing, 'mediaAsset' => $media->mediaAsset, 'sortOrder' => $media->sortOrder,
+                    'isCover' => $media->isCover, 'altText' => $media->altText,
+                ]);
+            }
             $this->create(AvailabilityCalendar::class, [
                 'listing' => $listing, 'timezoneName' => $model->property->address->timezoneName,
                 'defaultCheckinTime' => new \DateTimeImmutable('16:00'), 'defaultCheckoutTime' => new \DateTimeImmutable('10:00'),
@@ -334,7 +335,7 @@ final class DetailFixtures extends Fixture implements DependentFixtureInterface
             // Ces deux fichiers n'existent pas : aucune annonce ne les utilise.
             $this->create(MediaAsset::class, [
                 'storageProvider' => 'demo', 'storageKey' => 'demo/'.$name.'.jpg', 'originalFilename' => $name.'.jpg', 'mimeType' => 'image/jpeg', 'fileSize' => 0,
-                'status' => $status, 'createdBy' => $this->get(User::class, ['emailNormalized' => 'auberge-rossignel@example.com']),
+                'status' => $status, 'createdBy' => $this->get(User::class, ['emailNormalized' => 'hote12@hote.hote']),
             ]);
         }
     }
@@ -357,7 +358,7 @@ final class DetailFixtures extends Fixture implements DependentFixtureInterface
         $this->get(ListingSeasonalPrice::class, ['listing' => $this->get(Listing::class, ['publicReference' => 'DEMO-04-1'])])->minimumNights ??= 7;
 
         $calendar = $this->get(AvailabilityCalendar::class, ['listing' => $listing]);
-        $user = $this->get(User::class, ['emailNormalized' => 'pension-tannelried@example.com']);
+        $user = $this->get(User::class, ['emailNormalized' => 'hote10@hote.hote']);
         $this->create(AvailabilityBlock::class, ['calendar' => $calendar, 'startDate' => $start, 'endDate' => $start->modify('+5 days'), 'blockType' => BlockType::Unavailable, 'reason' => 'Fermeture exceptionnelle', 'createdBy' => $user]);
         $this->create(AvailabilityBlock::class, ['calendar' => $calendar, 'startDate' => $start->modify('+10 days'), 'endDate' => $start->modify('+12 days'), 'blockType' => BlockType::Hold, 'expiresAt' => $this->now->modify('+1 day')]);
         // Séjour terminé : le blocage ne change pas les dates libres.
@@ -377,12 +378,12 @@ final class DetailFixtures extends Fixture implements DependentFixtureInterface
             $profile->bio ??= $bio;
             $profile->profilePhotoMedia ??= $photo;
         }
-        foreach (array_keys(self::NEIGHBORHOODS) as $slug) {
-            $profile = $this->get(User::class, ['emailNormalized' => $slug.'@example.com'])->profile;
+        foreach (range(1, \count(self::NEIGHBORHOODS)) as $number) {
+            $profile = $this->get(User::class, ['emailNormalized' => EstablishmentFixtures::email($number)])->profile;
             $profile->displayName ??= $profile->firstName;
         }
 
-        $camille = $this->get(User::class, ['emailNormalized' => 'camille.fontarel@example.com']);
+        $camille = $this->get(User::class, ['emailNormalized' => 'visiteur01@visiteur.visiteur']);
         $billing = $this->get(UserAddress::class, ['user' => $camille])->address;
         $billing->buildingNumber ??= '14';
         $billing->streetName ??= 'rue des Tilleuls';
@@ -393,7 +394,7 @@ final class DetailFixtures extends Fixture implements DependentFixtureInterface
         $this->create(UserContactMethod::class, ['user' => $camille, 'type' => ContactType::Other, 'valueNormalized' => 'https://social.example.com/camille', 'isPrimary' => true]);
 
         // Compte fermé, sans mot de passe : il ne peut pas se connecter.
-        $closed = $this->create(User::class, ['email' => 'compte.ferme@example.com', 'status' => UserStatus::Closed, 'deletedAt' => $this->now->modify('-2 months')]);
+        $closed = $this->create(User::class, ['email' => 'visiteur07@visiteur.visiteur', 'status' => UserStatus::Closed, 'deletedAt' => $this->now->modify('-2 months')]);
         $closed->profile = new UserProfile();
         $closed->profile->user = $closed;
         $closed->profile->firstName = 'Compte';
@@ -401,12 +402,9 @@ final class DetailFixtures extends Fixture implements DependentFixtureInterface
 
         // Propriétaire sans organisation, refusé.
         $this->create(OwnerProfile::class, [
-            'user' => $this->get(User::class, ['emailNormalized' => 'compte.suspendu@example.com']), 'publicName' => 'Axel Dormont', 'slug' => 'axel-dormont',
+            'user' => $this->get(User::class, ['emailNormalized' => 'visiteur06@visiteur.visiteur']), 'publicName' => 'Axel Dormont', 'slug' => 'axel-dormont',
             'description' => 'Particulier dont la vérification a été refusée.', 'verificationStatus' => VerificationStatus::Rejected,
         ]);
-        foreach (['gestion.lanternes@example.com' => ['listings', 'bookings', 'messages'], 'compta.vaubrisane@example.com' => ['invoices'], 'ancien.azelin@example.com' => ['bookings']] as $email => $permissions) {
-            $this->get(OrganizationMember::class, ['user' => $this->get(User::class, ['emailNormalized' => $email])])->permissions ??= $permissions;
-        }
     }
 
     private function addOrganizations(): void
@@ -459,7 +457,7 @@ final class DetailFixtures extends Fixture implements DependentFixtureInterface
     private function addPayments(): void
     {
         $provider = $this->get(PaymentProvider::class, ['code' => BillingFixtures::PROVIDER]);
-        $camille = $this->get(User::class, ['emailNormalized' => 'camille.fontarel@example.com']);
+        $camille = $this->get(User::class, ['emailNormalized' => 'visiteur01@visiteur.visiteur']);
         $address = $this->get(UserAddress::class, ['user' => $camille, 'addressType' => AddressType::Billing])->address;
         $invoice = $this->create(Invoice::class, [
             'publicNumber' => 'DEMO-F-0005', 'customerUser' => $camille, 'currency' => $this->currency, 'subtotalMinor' => 5000, 'taxTotalMinor' => 1000, 'totalMinor' => 6000,

@@ -10,7 +10,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\UniqueConstraint(name: 'user_roles_unique', columns: ['user_id', 'role_id'])]
 class UserRole extends AbstractEntity
 {
-    #[ORM\ManyToOne]
+    #[ORM\ManyToOne(inversedBy: 'userRoles')]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     public User $user;
 

@@ -13,3 +13,5 @@ framework:
             - message
             - report
             - moderation
+            - account_status
+            - account_edit

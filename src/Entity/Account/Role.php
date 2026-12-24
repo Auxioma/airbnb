@@ -10,6 +10,9 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Table(name: 'roles')]
 class Role extends AbstractEntity
 {
+    /** Ce rôle donne ROLE_HOTE. */
+    public const HOST = 'owner';
+
     #[ORM\Column(length: 40, unique: true)]
     public string $code;
 

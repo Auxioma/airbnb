@@ -41,7 +41,9 @@ final class OwnerDeclarationTest extends WebTestCase
         $tabs = $crawler->filter('.category-bar [data-category]')->each(static fn ($tab): string => $tab->attr('data-category'));
         $this->assertSame(array_values(array_intersect(['', 'apartment', 'hotel', 'house', 'pool', 'residence', 'room', 'studio'], $tabs)), $tabs);
         $this->assertNotContains('independent', $tabs);
-        $this->assertSelectorCount(12, '[data-results] [data-listing][data-categories~="independent"]');
+        $declared = $this->db()->fetchOne("SELECT COUNT(*) FROM listings l WHERE l.status = 'published' AND EXISTS (SELECT 1 FROM owner_declarations d WHERE d.owner_profile_id = l.owner_profile_id AND d.status IN ('declared', 'contested') AND d.expires_at > NOW())");
+        $this->assertGreaterThan(12, $declared);
+        $this->assertSelectorCount($declared, '[data-results] [data-listing][data-categories~="independent"]');
 
         $this->client->request('GET', '/logement/DEMO-01-1');
         $this->assertSelectorTextContains('.independent-badge', 'Hors grandes plateformes');
@@ -67,7 +69,7 @@ final class OwnerDeclarationTest extends WebTestCase
 
     public function testOwnerDeclaresAndWithdraws(): void
     {
-        $this->login('casa-morvelhal@example.com');
+        $this->login('hote08@hote.hote');
         $this->client->request('GET', '/hote/etablissement');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorExists('input[name="accept"]:not([checked])');
@@ -98,7 +100,7 @@ final class OwnerDeclarationTest extends WebTestCase
 
     public function testOwnerCannotDeclareForAnotherEstablishment(): void
     {
-        $this->login('maison-corvelune@example.com');
+        $this->login('hote02@hote.hote');
         $this->client->request('POST', '/hote/etablissement/'.$this->ownerId('sant-orvello').'/declarer', ['_csrf_token' => 'csrf-token', 'accept' => '1']);
         $this->assertResponseStatusCodeSame(404);
     }

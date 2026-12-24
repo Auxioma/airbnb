@@ -40,12 +40,6 @@ final class AppsController extends AbstractController
         return $this->render('admin/apps/scrumboard.html.twig');
     }
 
-    #[Route('/apps/contacts', name: 'apps_contacts')]
-    public function appsContacts(): Response
-    {
-        return $this->render('admin/apps/contacts.html.twig');
-    }
-
     #[Route('/apps/invoice/list', name: 'apps_invoice_list')]
     public function appsInvoiceList(): Response
     {

@@ -30,6 +30,12 @@ final class EstablishmentFixturesTest extends KernelTestCase
         'locales.region_code',
         'locales.script_code',
         'locales.text_direction=rtl',
+        // Chaque hôte de démonstration gère seul son établissement.
+        'organization_members.permissions',
+        'organization_members.revoked_at',
+        'organization_members.role=accountant',
+        'organization_members.role=agent',
+        'organization_members.role=manager',
         // Le cahier des charges (10.1) laisse le numéro d'immatriculation vide.
         'organizations.registration_number',
         // L'application n'a pas encore de service de chiffrement.
@@ -54,13 +60,13 @@ final class EstablishmentFixturesTest extends KernelTestCase
             $command->execute(['--append' => true], ['interactive' => false]);
             $command->assertCommandIsSuccessful();
             $this->assertEquals(
-                ['archived' => 2, 'draft' => 1, 'expired' => 1, 'pending_payment' => 1, 'pending_review' => 1, 'published' => 17, 'rejected' => 1, 'suspended' => 1],
+                ['archived' => 2, 'draft' => 12, 'expired' => 1, 'pending_payment' => 1, 'pending_review' => 16, 'published' => 124, 'rejected' => 1, 'suspended' => 1],
                 $db->fetchAllKeyValue('SELECT status, COUNT(*) FROM listings GROUP BY status ORDER BY status'),
             );
-            $this->assertEquals(12, $db->fetchOne('SELECT COUNT(*) FROM owner_profiles WHERE organization_id IS NOT NULL AND slug IS NOT NULL'));
+            $this->assertEquals(99, $db->fetchOne('SELECT COUNT(*) FROM owner_profiles WHERE organization_id IS NOT NULL AND slug IS NOT NULL'));
             $em->clear();
         }
-        $this->assertEquals(12, $db->fetchOne('SELECT COUNT(*) FROM establishments e WHERE neighborhood IS NOT NULL AND directions IS NOT NULL AND house_rules IS NOT NULL AND opening_year IS NOT NULL AND EXISTS (SELECT 1 FROM establishment_media m WHERE m.establishment_id = e.id) AND EXISTS (SELECT 1 FROM establishment_amenities a WHERE a.establishment_id = e.id)'));
+        $this->assertEquals(99, $db->fetchOne('SELECT COUNT(*) FROM establishments e WHERE neighborhood IS NOT NULL AND directions IS NOT NULL AND house_rules IS NOT NULL AND opening_year IS NOT NULL AND EXISTS (SELECT 1 FROM establishment_media m WHERE m.establishment_id = e.id) AND EXISTS (SELECT 1 FROM establishment_amenities a WHERE a.establishment_id = e.id)'));
 
         $incomplete = $db->fetchFirstColumn(<<<'SQL'
             SELECT l.public_reference FROM listings l
@@ -75,6 +81,12 @@ final class EstablishmentFixturesTest extends KernelTestCase
             )
             SQL);
         $this->assertSame([], $incomplete);
+        $this->assertEquals([6, 20], array_values($db->fetchAssociative('SELECT MIN(photos) AS low, MAX(photos) AS high FROM (SELECT COUNT(m.id) AS photos FROM listings l LEFT JOIN listing_media m ON m.listing_id = l.id GROUP BY l.id) counts')));
+
+        // Une annonce chargée avec moins de 6 photos est complétée.
+        $db->executeStatement("DELETE FROM listing_media m USING listings l WHERE l.id = m.listing_id AND l.public_reference = 'DEMO-01-1' AND m.sort_order > 2");
+        $command->execute(['--append' => true], ['interactive' => false]);
+        $this->assertEquals([true, 1], array_values($db->fetchAssociative("SELECT COUNT(*) >= 6 AS enough, COUNT(*) FILTER (WHERE m.is_cover) AS covers FROM listing_media m JOIN listings l ON l.id = m.listing_id WHERE l.public_reference = 'DEMO-01-1'")));
 
         $empty = [];
         foreach ($em->getMetadataFactory()->getAllMetadata() as $metadata) {
@@ -84,10 +96,17 @@ final class EstablishmentFixturesTest extends KernelTestCase
         }
         $this->assertSame([], $empty, 'Chaque entité a des fixtures.');
         $this->assertSame(self::WITHOUT_DATA, $this->findMissingData($em));
-        $this->assertEquals(21, $db->fetchOne('SELECT COUNT(*) FROM bookings'));
+        $this->assertEquals(106, $db->fetchOne('SELECT COUNT(*) FROM bookings'));
         $this->assertCount(\count(BookingStatus::cases()), $db->fetchFirstColumn('SELECT DISTINCT status FROM bookings'));
 
-        $user = $em->getRepository(User::class)->findOneBy(['email' => 'maison-corvelune@example.com']);
+        foreach (['hote' => '@hote.hote', 'visiteur' => '@visiteur.visiteur'] as $name => $domain) {
+            $expected = array_map(static fn (int $n): string => \sprintf('%s%02d%s', $name, $n, $domain), range(1, 99));
+            $accounts = $em->getRepository(User::class)->createQueryBuilder('u')->where('u.email LIKE :domain')->setParameter('domain', '%'.$domain)->orderBy('u.email')->getQuery()->getResult();
+            $this->assertSame($expected, array_column($accounts, 'email'));
+            $this->assertSame([['hote' => 'ROLE_HOTE', 'visiteur' => 'ROLE_USER'][$name]], array_unique(array_merge(...array_map(static fn (User $user): array => $user->getRoles(), $accounts))));
+        }
+
+        $user = $em->getRepository(User::class)->findOneBy(['email' => 'hote02@hote.hote']);
         $this->assertTrue(password_verify(EstablishmentFixtures::PASSWORD, $user->passwordHash));
     }
 

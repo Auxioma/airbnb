@@ -5,7 +5,7 @@
         <nav class="mobile-links" aria-label="{{ 'Menu mobile'|trans }}">
             {{ include('partials/_nav_links.html.twig') }}
             <a href="{{ path('app_favorites') }}"><i class="las la-heart" aria-hidden="true"></i>{{ 'Favoris'|trans }}</a>
-            <a href="{{ path(app.user ? 'app_host_dashboard' : 'app_host') }}"><i class="las la-key" aria-hidden="true"></i>{{ app.user ? 'Mode hôte'|trans : 'Devenir hôte'|trans }}</a>
+            <a href="{{ path(is_granted('ROLE_HOTE') ? 'app_host_dashboard' : 'app_host') }}"><i class="las la-key" aria-hidden="true"></i>{{ is_granted('ROLE_HOTE') ? 'Mode hôte'|trans : 'Devenir hôte'|trans }}</a>
             <a href="{{ path('app_help') }}"><i class="las la-question-circle" aria-hidden="true"></i>{{ 'Centre d’aide'|trans }}</a>
             {% if app.user %}
                 <a href="{{ path('app_trips') }}"><i class="las la-suitcase" aria-hidden="true"></i>{{ 'Voyages'|trans }}</a>

@@ -22,7 +22,7 @@ final class BookingTest extends WebTestCase
 {
     private const INSTANT = 'DEMO-01-1';
     private const ON_REQUEST = 'DEMO-02-1';
-    private const OWNER = 'maison-corvelune@example.com';
+    private const OWNER = 'hote02@hote.hote';
 
     private KernelBrowser $client;
     private int $emailCount = 0;
@@ -161,7 +161,7 @@ final class BookingTest extends WebTestCase
 
         // Un voyageur ne peut pas accepter sa propre demande.
         $this->decide($bob, 'accepter');
-        $this->assertResponseStatusCodeSame(404);
+        $this->assertResponseStatusCodeSame(403);
 
         $this->logIn(self::OWNER);
         $this->decide($alice, 'accepter');
@@ -310,6 +310,9 @@ final class BookingTest extends WebTestCase
         // Un autre utilisateur ne peut pas changer le compte qui reçoit l'argent.
         $owner = $this->db()->fetchOne('SELECT owner_profile_id FROM owner_payment_accounts');
         $this->logIn('alice@example.com');
+        $this->client->request('POST', '/hote/paiements/'.$owner, ['_csrf_token' => 'csrf-token']);
+        $this->assertResponseStatusCodeSame(403);
+        $this->logIn('hote01@hote.hote');
         $this->client->request('POST', '/hote/paiements/'.$owner, ['_csrf_token' => 'csrf-token']);
         $this->assertResponseStatusCodeSame(404);
     }

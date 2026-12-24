@@ -8,17 +8,20 @@
         <div>
             <h1>{{ 'Votre logement peut accueillir des voyageurs'|trans }}</h1>
             <p>{{ 'Créez votre annonce, fixez vos prix et choisissez vos disponibilités.'|trans }}</p>
-            {% if app.user %}
+            {% if is_granted('ROLE_HOTE') %}
                 <a href="{{ path('app_host_dashboard') }}" class="button-primary">{{ 'Ouvrir mon espace hôte'|trans }}</a>
+            {% elseif app.user %}
+                <a href="{{ path('app_host_establishment_new') }}" class="button-primary">{{ 'Ajouter un établissement'|trans }}</a>
+                <a href="{{ path('app_host_listing_new') }}" class="button-outline">{{ 'Créer une annonce'|trans }}</a>
             {% else %}
-                <a href="{{ path('app_register', {vers: path('app_host_dashboard')}) }}" class="button-primary">{{ 'Créer mon compte hôte'|trans }}</a>
+                <a href="{{ path('app_register', {vers: path('app_host')}) }}" class="button-primary">{{ 'Créer mon compte hôte'|trans }}</a>
             {% endif %}
         </div>
         <img src="{{ asset('images/listings/salon.jpg') }}" alt="" width="960" height="912">
     </div>
     <ol class="host-steps">
         <li><h2>{{ 'Décrivez votre logement'|trans }}</h2><p>{{ 'Indiquez l’adresse, le nombre de voyageurs et les équipements.'|trans }}</p></li>
-        <li><h2>{{ 'Ajoutez vos photos'|trans }}</h2><p>{{ 'Cinq photos suffisent pour commencer. Privilégiez la lumière du jour.'|trans }}</p></li>
+        <li><h2>{{ 'Ajoutez vos photos'|trans }}</h2><p>{{ 'Six photos suffisent pour commencer. Privilégiez la lumière du jour.'|trans }}</p></li>
         <li><h2>{{ 'Publiez'|trans }}</h2><p>{{ 'Choisissez un prix par nuit et ouvrez votre calendrier.'|trans }}</p></li>
     </ol>
 </section>

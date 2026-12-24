@@ -15,10 +15,10 @@ final class MessageTest extends WebTestCase
 {
     use ClockSensitiveTrait;
 
-    private const GUEST = 'camille.fontarel@example.com';
-    private const OTHER_GUEST = 'sofia.marelli@example.com';
+    private const GUEST = 'visiteur01@visiteur.visiteur';
+    private const OTHER_GUEST = 'visiteur03@visiteur.visiteur';
     /** Établissement de DEMO-02-1. */
-    private const OWNER = 'maison-corvelune@example.com';
+    private const OWNER = 'hote02@hote.hote';
 
     private KernelBrowser $client;
 

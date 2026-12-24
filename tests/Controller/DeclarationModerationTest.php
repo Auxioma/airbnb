@@ -18,7 +18,7 @@ final class DeclarationModerationTest extends WebTestCase
 {
     use ClockSensitiveTrait;
 
-    private const TRAVELER = 'camille.fontarel@example.com';
+    private const TRAVELER = 'visiteur01@visiteur.visiteur';
 
     private KernelBrowser $client;
 
@@ -51,7 +51,7 @@ final class DeclarationModerationTest extends WebTestCase
         self::consumeQueuedMessages();
         $this->assertEmailCount(1);
         $email = $this->getMailerMessage();
-        $this->assertEmailAddressContains($email, 'To', 'maison-corvelune@example.com');
+        $this->assertEmailAddressContains($email, 'To', 'hote02@hote.hote');
         $this->assertEmailSubjectContains($email, 'Signalement de votre déclaration');
         $this->assertEmailHtmlBodyContains($email, '/hote/etablissement');
         $this->assertEmailHtmlBodyNotContains($email, 'Camille');
@@ -80,7 +80,7 @@ final class DeclarationModerationTest extends WebTestCase
         $this->report(self::TRAVELER, 'DEMO-06-1');
         $report = $this->reportId('DEMO-06-1');
 
-        $this->login('port-azelin@example.com');
+        $this->login('hote06@hote.hote');
         $this->client->request('GET', '/hote/etablissement');
         $this->assertSelectorTextContains('.declaration-report', 'un voyageur indique');
         $this->client->request('POST', '/hote/signalement/'.$report.'/repondre', ['_csrf_token' => 'csrf-token', 'response' => 'Nos logements ne sont loués qu’en direct.']);
@@ -106,13 +106,13 @@ final class DeclarationModerationTest extends WebTestCase
         self::consumeQueuedMessages();
         $this->assertSame(['Votre signalement a été examiné'], array_keys($this->findEmails(self::TRAVELER)));
         $this->assertEmailHtmlBodyContains($this->findEmails(self::TRAVELER)['Votre signalement a été examiné'], 'Le badge reste affiché');
-        $this->assertContains('Votre déclaration est maintenue', array_keys($this->findEmails('port-azelin@example.com')));
+        $this->assertContains('Votre déclaration est maintenue', array_keys($this->findEmails('hote06@hote.hote')));
     }
 
     public function testModeratorRejectsTheDeclaration(): void
     {
         $this->report(self::TRAVELER, 'DEMO-07-1');
-        $this->report('owen.hartwell@example.com', 'DEMO-07-1');
+        $this->report('visiteur04@visiteur.visiteur', 'DEMO-07-1');
 
         $this->loginModerator();
         $this->client->request('POST', '/admin/moderation/signalement/'.$this->reportId('DEMO-07-1').'/rejeter', ['_csrf_token' => 'csrf-token', 'note' => 'Annonce trouvée sur Booking.com.']);
@@ -128,8 +128,8 @@ final class DeclarationModerationTest extends WebTestCase
         $this->assertSame(['Votre signalement a été examiné'], array_keys($this->findEmails(self::TRAVELER)));
         $this->assertEmailHtmlBodyContains($this->findEmails(self::TRAVELER)['Votre signalement a été examiné'], 'Le badge n’est plus affiché');
         // Ce voyageur a choisi l'anglais.
-        $this->assertSame(['Your report was reviewed'], array_keys($this->findEmails('owen.hartwell@example.com')));
-        $this->assertContains('Votre déclaration a été rejetée', array_keys($this->findEmails('ferme-haldebrouck@example.com')));
+        $this->assertSame(['Your report was reviewed'], array_keys($this->findEmails('visiteur04@visiteur.visiteur')));
+        $this->assertContains('Votre déclaration a été rejetée', array_keys($this->findEmails('hote07@hote.hote')));
     }
 
     public function testOwnerWaitsThreeMonthsAfterARejection(): void
@@ -137,7 +137,7 @@ final class DeclarationModerationTest extends WebTestCase
         $owner = $this->db()->fetchOne("SELECT id FROM owner_profiles WHERE slug = 'domaine-vaubrisane'");
         $this->db()->executeStatement("UPDATE owner_declarations SET status = 'rejected', rejected_at = NOW() - INTERVAL '1 day' WHERE owner_profile_id = ?", [$owner]);
 
-        $this->login('domaine-vaubrisane@example.com');
+        $this->login('hote04@hote.hote');
         $this->client->request('GET', '/hote/etablissement');
         $this->assertSelectorNotExists('input[name="accept"]');
         $this->assertSelectorTextContains('.declaration', 'Vous pourrez déclarer à nouveau à partir du');
@@ -175,7 +175,7 @@ final class DeclarationModerationTest extends WebTestCase
     public function testWithdrawalClosesTheOpenReports(): void
     {
         $this->assertSame('contested', $this->declarationStatus('pre-tournelou'));
-        $this->login('pre-tournelou@example.com');
+        $this->login('hote03@hote.hote');
         $this->client->request('POST', '/hote/etablissement/'.$this->db()->fetchOne("SELECT id FROM owner_profiles WHERE slug = 'pre-tournelou'").'/retirer', ['_csrf_token' => 'csrf-token']);
 
         $this->assertSame('withdrawn', $this->declarationStatus('pre-tournelou'));

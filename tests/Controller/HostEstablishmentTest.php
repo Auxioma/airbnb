@@ -57,7 +57,14 @@ final class HostEstablishmentTest extends WebTestCase
 
     public function testOwnerCreatesAnEstablishmentWithThreeUnitsAndOneAddress(): void
     {
-        $this->client->request('GET', '/hote/etablissement');
+        // Un visiteur n'a que ROLE_USER : seul le formulaire de création lui est ouvert.
+        foreach (['/hote', '/de/hote/annonces', '/hote/messages', '/hote/etablissement'] as $path) {
+            $this->client->request('GET', $path);
+            $this->assertResponseStatusCodeSame(403);
+        }
+        $this->client->request('GET', '/');
+        $this->assertSelectorTextSame('.site-header__host', 'Devenir hôte');
+        $this->client->request('GET', '/devenir-hote');
         $this->client->clickLink('Ajouter un établissement');
         $this->assertResponseIsSuccessful();
         $id = $this->createEstablishment('Auberge du Test', [$this->photo(), $this->photo()]);
@@ -83,7 +90,7 @@ final class HostEstablishmentTest extends WebTestCase
         $this->assertInputValueSame('checkin_time', '15:00');
         $this->assertCheckboxChecked('amenities[]');
         $form = $this->client->getCrawler()->selectButton('Publier l’annonce')->form(['title' => 'Chambre 1', 'description' => 'Une chambre.', 'price' => '80']);
-        $this->client->request('POST', $form->getUri(), $form->getPhpValues(), ['photos' => [$this->photo()]]);
+        $this->client->request('POST', $form->getUri(), $form->getPhpValues(), ['photos' => array_map(fn (): UploadedFile => $this->photo(), range(1, 6))]);
         $this->assertResponseRedirects('/hote/annonces');
 
         for ($i = 0; $i < 2; ++$i) {
@@ -134,11 +141,11 @@ final class HostEstablishmentTest extends WebTestCase
     {
         $id = $this->createEstablishment('Maison des Copies');
         $form = $this->client->request('GET', '/hote/annonces/nouvelle')->selectButton('Publier l’annonce')->form(['title' => 'Chambre 1', 'description' => 'Une chambre.', 'price' => '80']);
-        $this->client->request('POST', $form->getUri(), $form->getPhpValues(), ['photos' => [$this->photo()]]);
+        $this->client->request('POST', $form->getUri(), $form->getPhpValues(), ['photos' => array_map(fn (): UploadedFile => $this->photo(), range(1, 6))]);
         $reference = $this->db()->fetchOne('SELECT public_reference FROM listings WHERE owner_profile_id = ?', [$id]);
         $this->client->request('POST', '/hote/annonces/'.$reference.'/dupliquer', ['_csrf_token' => 'csrf-token']);
         $keys = $this->db()->fetchFirstColumn('SELECT a.storage_key FROM media_assets a JOIN listing_media m ON m.media_asset_id = a.id JOIN listings l ON l.id = m.listing_id WHERE l.owner_profile_id = ?', [$id]);
-        $this->assertCount(2, array_unique($keys));
+        $this->assertCount(12, array_unique($keys));
         foreach ($keys as $key) {
             $this->assertFileExists(self::getContainer()->getParameter('kernel.project_dir').'/public/'.$key);
         }
@@ -168,6 +175,7 @@ final class HostEstablishmentTest extends WebTestCase
 
     public function testOtherUsersCannotSeeOrEditAnEstablishment(): void
     {
+        $this->client->loginUser(self::getContainer()->get(EntityManagerInterface::class)->getRepository(User::class)->findOneBy(['email' => 'hote01@hote.hote']), 'main');
         $this->client->request('GET', '/hote/etablissement/'.$this->ownerId().'/modifier');
         $this->assertResponseStatusCodeSame(404);
         $this->post('/hote/etablissement/'.$this->ownerId().'/modifier');
@@ -225,7 +233,7 @@ final class HostEstablishmentTest extends WebTestCase
 
     private function loginOwner(): void
     {
-        $this->client->loginUser(self::getContainer()->get(EntityManagerInterface::class)->getRepository(User::class)->findOneBy(['email' => 'maison-corvelune@example.com']), 'main');
+        $this->client->loginUser(self::getContainer()->get(EntityManagerInterface::class)->getRepository(User::class)->findOneBy(['email' => 'hote02@hote.hote']), 'main');
     }
 
     private function ownerId(): string

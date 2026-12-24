@@ -45,7 +45,7 @@ final class PaymentAccountFixtures extends Fixture implements DependentFixtureIn
             $manager->persist($provider);
         }
 
-        $references = array_map(static fn (int $n): string => \sprintf('DEMO-%02d-1', $n), range(1, 12));
+        $references = array_map(static fn (int $n): string => \sprintf('DEMO-%02d-1', $n), range(1, EstablishmentFixtures::COUNT));
         foreach ($manager->getRepository(Listing::class)->findBy(['publicReference' => $references]) as $listing) {
             $owner = $listing->ownerProfile;
             if (self::WITHOUT_ACCOUNT === $listing->publicReference || $manager->getRepository(OwnerPaymentAccount::class)->count(['ownerProfile' => $owner, 'provider' => $provider])) {

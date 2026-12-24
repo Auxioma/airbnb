@@ -30,6 +30,7 @@ use App\Enum\PaymentStatus;
 use App\Enum\RefundStatus;
 use App\Enum\ReviewStatus;
 use App\Enum\TranslationStatus;
+use App\Enum\UserStatus;
 use App\Enum\WebhookStatus;
 use App\Service\StayQuote;
 use Doctrine\Bundle\FixturesBundle\Fixture;
@@ -42,10 +43,12 @@ use Doctrine\Persistence\ObjectManager;
  */
 final class BookingFixtures extends Fixture implements DependentFixtureInterface
 {
-    private const CAMILLE = 'camille.fontarel@example.com';
-    private const LUKAS = 'lukas.brennwald@example.com';
-    private const SOFIA = 'sofia.marelli@example.com';
-    private const OWEN = 'owen.hartwell@example.com';
+    private const SEED = 3;
+
+    private const CAMILLE = 'visiteur01@visiteur.visiteur';
+    private const LUKAS = 'visiteur02@visiteur.visiteur';
+    private const SOFIA = 'visiteur03@visiteur.visiteur';
+    private const OWEN = 'visiteur04@visiteur.visiteur';
 
     /** Annonce, voyageur, arrivée en jours à partir d'aujourd'hui, nuits, voyageurs, état. */
     private const BOOKINGS = [
@@ -102,10 +105,53 @@ final class BookingFixtures extends Fixture implements DependentFixtureInterface
     {
         $this->em = $manager;
         $this->now = new \DateTimeImmutable();
-        if ($manager->getRepository(Booking::class)->findOneBy(['publicReference' => self::reference(1)])) {
-            return;
-        }
         $this->provider = $manager->getRepository(PaymentProvider::class)->findOneBy(['code' => BillingFixtures::PROVIDER]);
+        if (!$this->exists(1)) {
+            $this->loadScenarios();
+        }
+        if (!$this->exists(\count(self::BOOKINGS) + 1)) {
+            $this->loadRandom();
+        }
+    }
+
+    private function exists(int $number): bool
+    {
+        return null !== $this->em->getRepository(Booking::class)->findOneBy(['publicReference' => self::reference($number)]);
+    }
+
+    /** Un séjour au hasard par voyageur actif, dans un établissement tiré au hasard. */
+    private function loadRandom(): void
+    {
+        // Chaque flush() compare tous les objets en mémoire : on repart d'une mémoire vide.
+        $this->em->flush();
+        $this->em->clear();
+        $this->provider = $this->em->getRepository(PaymentProvider::class)->findOneBy(['code' => BillingFixtures::PROVIDER]);
+        $random = new RandomData(self::SEED);
+        // Les tests utilisent les annonces des douze premiers établissements.
+        $references = array_values(array_filter(EstablishmentFixtures::publishedReferences(), static fn (string $reference): bool => $reference > 'DEMO-12-9'));
+        $number = \count(self::BOOKINGS);
+        for ($i = UserFixtures::FIRST_RANDOM; $i <= UserFixtures::COUNT; ++$i) {
+            $guest = $this->findUser(UserFixtures::email($i));
+            if (UserStatus::Active !== $guest->status) {
+                continue;
+            }
+            $listing = $this->findListing($random->pick($references));
+            [$status, $offset, $nights] = $random->stay($listing->minimumStayNights);
+            $booking = $this->createBooking(++$number, $listing, $guest, $offset, $nights, $random->number(1, $listing->property->maxGuests), $status);
+            $this->addPayments($booking, $number);
+            if (Status::Completed === $status) {
+                $this->addReview($booking, $random->review());
+            }
+            if (\in_array($status, [Status::Confirmed, Status::AwaitingOwner], true)) {
+                $this->addConversation($booking);
+            }
+            $this->addAuditLog($guest->email, 'booking.created', $booking);
+            $this->em->flush();
+        }
+    }
+
+    private function loadScenarios(): void
+    {
 
         $completed = 0;
         foreach (self::BOOKINGS as $i => [$reference, $guest, $offset, $nights, $guests, $status]) {
@@ -119,11 +165,11 @@ final class BookingFixtures extends Fixture implements DependentFixtureInterface
             }
             $this->addAuditLog($guest, 'booking.created', $booking);
             // StayQuote cherche les séjours déjà enregistrés.
-            $manager->flush();
+            $this->em->flush();
         }
         $this->addQuestionBeforeBooking();
         $this->addOwnerBlock();
-        $manager->flush();
+        $this->em->flush();
     }
 
     private function createBooking(int $number, Listing $listing, User $guest, int $offset, int $nights, int $guests, Status $status): Booking

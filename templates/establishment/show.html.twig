@@ -23,7 +23,7 @@
         <div class="gallery">
             {% for photo in establishment.photos %}
                 {% set src = asset(photo.mediaAsset.storageKey) %}
-                <a href="{{ src }}" class="gallery-popup gallery__item" aria-label="{{ 'Agrandir la photo {number}'|trans({number: loop.index}) }}"><img src="{{ src }}" alt="{{ owner.publicName }} ({{ loop.index }})" width="960" height="912"></a>
+                <a href="{{ src }}" class="gallery-popup gallery__item" aria-label="{{ 'Agrandir la photo {number}'|trans({number: loop.index}) }}"><img src="{{ src }}" alt="{{ owner.publicName }} ({{ loop.index }})" width="960" height="912"{% if loop.index > 6 %} loading="lazy"{% endif %}>{% if loop.index == 6 and not loop.last %}<span class="gallery__more" aria-hidden="true">+{{ loop.revindex0 }}</span>{% endif %}</a>
             {% endfor %}
         </div>
     {% endif %}

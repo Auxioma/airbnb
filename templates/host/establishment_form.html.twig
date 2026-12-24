@@ -122,7 +122,7 @@
     </fieldset>
 
     <div class="listing-form__actions">
-        <a href="{{ path('app_host_establishments') }}" class="button-outline">{{ 'Annuler'|trans }}</a>
+        <a href="{{ path(is_granted('ROLE_HOTE') ? 'app_host_establishments' : 'app_host') }}" class="button-outline">{{ 'Annuler'|trans }}</a>
         <button type="submit" class="button-primary">{{ 'Enregistrer'|trans }}</button>
     </div>
 </form>

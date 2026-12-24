@@ -52,6 +52,7 @@ use App\Enum\SubscriptionStatus;
 use App\Enum\TranslationStatus;
 use App\Enum\UserStatus;
 use App\Enum\VerificationStatus;
+use App\Service\ListingPhotos;
 use App\Service\OwnerDeclarations;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
@@ -70,7 +71,11 @@ use Symfony\Component\String\Slugger\AsciiSlugger;
  */
 final class EstablishmentFixtures extends Fixture
 {
-    public const PASSWORD = 'demo-trouvemoi';
+    public const PASSWORD = '0000';
+
+    /** Un établissement par hôte, de hote01 à hote99. */
+    public const COUNT = 99;
+    private const SEED = 1;
 
     private const PLAN = 'demo_etablissements';
 
@@ -329,6 +334,11 @@ final class EstablishmentFixtures extends Fixture
     private \DateTimeImmutable $now;
     private Currency $currency;
     private ListingPurpose $purpose;
+    /** Photos qui complètent celles de l'unité. Les fichiers « -detail » sont des recadrages des autres photos. */
+    private const INTERIORS = ['appart', 'appart-detail', 'bain', 'bain-detail', 'bain-detail-2', 'lit', 'lit-detail', 'lit-detail-2', 'loft', 'loft-detail', 'salon', 'salon-detail', 'salon-bleu', 'salon-bleu-detail', 'studio', 'studio-detail'];
+    private const KITCHEN = ['cuisine', 'cuisine-detail'];
+    private const SURROUNDINGS = ['foret', 'maison-rouge', 'ocean', 'plage'];
+
     private SubscriptionPlan $plan;
     private string $passwordHash;
 
@@ -339,6 +349,30 @@ final class EstablishmentFixtures extends Fixture
     ) {
     }
 
+    public static function email(int $number): string
+    {
+        return \sprintf('hote%02d@hote.hote', $number);
+    }
+
+    /** @return list<string> première annonce de chaque établissement publié */
+    public static function publishedReferences(): array
+    {
+        $references = [];
+        foreach (array_values(self::all()) as $i => $data) {
+            if (ListingStatus::Published === ($data['status'] ?? ListingStatus::Published)) {
+                $references[] = \sprintf('DEMO-%02d-1', $i + 1);
+            }
+        }
+
+        return $references;
+    }
+
+    /** @return array<string, array<string, mixed>> les établissements écrits à la main, puis ceux tirés au hasard */
+    private static function all(): array
+    {
+        return self::ESTABLISHMENTS + (new RandomData(self::SEED))->establishments(self::COUNT - \count(self::ESTABLISHMENTS));
+    }
+
     public function load(ObjectManager $manager): void
     {
         $this->em = $manager;
@@ -346,6 +380,8 @@ final class EstablishmentFixtures extends Fixture
         // Sans --append, la commande de fixtures vide aussi les référentiels.
         if (!$manager->getRepository(Country::class)->count([])) {
             ($this->importReference)(new SymfonyStyle(new ArrayInput([]), new NullOutput()));
+            // Sans cela, chaque flush() compare aussi les milliers de traductions des référentiels.
+            $manager->clear();
         }
         $this->currency = $this->get(Currency::class, 'code', 'EUR');
         $this->purpose = $this->get(ListingPurpose::class, 'code', 'short_term_rent');
@@ -353,12 +389,12 @@ final class EstablishmentFixtures extends Fixture
         $this->passwordHash = $this->hasher->hashPassword(new User(), self::PASSWORD);
 
         $number = 0;
-        foreach (self::ESTABLISHMENTS as $key => $data) {
+        foreach (self::all() as $key => $data) {
             ++$number;
-            if (!$user = $manager->getRepository(User::class)->findOneBy(['emailNormalized' => $key.'@example.com'])) {
+            if (!$user = $manager->getRepository(User::class)->findOneBy(['emailNormalized' => self::email($number)])) {
                 $this->createEstablishment($key, $data, $number);
             } else {
-                $this->complete($key, $user);
+                $this->complete($key, $data, $number, $user);
             }
             $manager->flush();
         }
@@ -368,7 +404,7 @@ final class EstablishmentFixtures extends Fixture
     {
         $status = $data['status'] ?? ListingStatus::Published;
         $country = $this->get(Country::class, 'iso2', $data['country']);
-        $owner = $this->createOwner($key, $data, $country, $status);
+        $owner = $this->createOwner($key, $data, $number, $country, $status);
 
         $address = new Address();
         $address->country = $country;
@@ -379,7 +415,7 @@ final class EstablishmentFixtures extends Fixture
         $address->timezoneName = $data['timezone'];
         $this->em->persist($address);
 
-        $this->addEstablishment($key, $owner, $address);
+        $this->addEstablishment($key, $data, $number, $owner, $address);
 
         $subscription = \in_array($status, [ListingStatus::Published, ListingStatus::PendingReview], true) ? $this->createSubscription($owner) : null;
 
@@ -387,7 +423,7 @@ final class EstablishmentFixtures extends Fixture
             $reference = \sprintf('DEMO-%02d-%d', $number, $i + 1);
             $property = $this->createProperty($owner, $address, $reference, $unit, $data['amenities']);
             $listing = $this->createListing($property, $reference, $unit, $data, $status);
-            $this->addPhotos($listing, $unit[11]);
+            $this->addPhotos($listing, self::photos($reference, $unit[11], $data['amenities']));
             $this->addPricesAndFees($listing);
             $this->addCalendar($listing, $data);
 
@@ -401,10 +437,10 @@ final class EstablishmentFixtures extends Fixture
         }
     }
 
-    private function createOwner(string $key, array $data, Country $country, ListingStatus $status): OwnerProfile
+    private function createOwner(string $key, array $data, int $number, Country $country, ListingStatus $status): OwnerProfile
     {
         $user = new User();
-        $user->email = $key.'@example.com';
+        $user->email = self::email($number);
         $user->passwordHash = $this->passwordHash;
         $user->status = UserStatus::Active;
         $user->emailVerifiedAt = $this->now;
@@ -441,13 +477,13 @@ final class EstablishmentFixtures extends Fixture
         };
 
         array_map($this->em->persist(...), [$user, $role, $organization, $member, $owner]);
-        $this->addDeclaration($key, $owner, $user);
+        $this->addDeclaration($key, $data, $owner, $user);
 
         return $owner;
     }
 
     /** Ajoute à un établissement déjà chargé ce que les versions précédentes des fixtures ne créaient pas. */
-    private function complete(string $key, User $user): void
+    private function complete(string $key, array $data, int $number, User $user): void
     {
         $member = $this->em->getRepository(OrganizationMember::class)->findOneBy(['user' => $user]);
         if (!$owner = $member ? $this->em->getRepository(OwnerProfile::class)->findOneBy(['organization' => $member->organization]) : null) {
@@ -455,18 +491,23 @@ final class EstablishmentFixtures extends Fixture
         }
         $owner->slug ??= $key;
         if (!$this->em->getRepository(OwnerDeclaration::class)->count(['ownerProfile' => $owner])) {
-            $this->addDeclaration($key, $owner, $user);
+            $this->addDeclaration($key, $data, $owner, $user);
+        }
+        foreach ($data['units'] as $i => $unit) {
+            $reference = \sprintf('DEMO-%02d-%d', $number, $i + 1);
+            if ($listing = $this->em->getRepository(Listing::class)->findOneBy(['publicReference' => $reference])) {
+                $this->addPhotos($listing, self::photos($reference, $unit[11], $data['amenities']));
+            }
         }
         $property = $this->em->getRepository(Property::class)->findOneBy(['ownerProfile' => $owner], ['internalReference' => 'ASC']);
         if ($property && !$this->em->getRepository(Establishment::class)->count(['ownerProfile' => $owner])) {
-            $this->addEstablishment($key, $owner, $property->address);
+            $this->addEstablishment($key, $data, $number, $owner, $property->address);
         }
     }
 
-    private function addEstablishment(string $key, OwnerProfile $owner, Address $address): void
+    private function addEstablishment(string $key, array $data, int $number, OwnerProfile $owner, Address $address): void
     {
-        $data = self::ESTABLISHMENTS[$key];
-        $details = self::DETAILS[$key];
+        $details = $data['details'] ?? self::DETAILS[$key];
         $establishment = new Establishment();
         $establishment->ownerProfile = $owner;
         $establishment->address = $address;
@@ -477,9 +518,9 @@ final class EstablishmentFixtures extends Fixture
         $establishment->spokenLanguages = $details['languages'];
         $establishment->neighborhood = $details['neighborhood'];
         $establishment->directions = $details['directions'];
-        $establishment->contactEmail = $key.'@example.com';
+        $establishment->contactEmail = self::email($number);
         // Numéros que l'Arcep réserve aux œuvres de fiction.
-        $establishment->contactPhone = \sprintf('+33 1 99 00 10 %02d', array_search($key, array_keys(self::ESTABLISHMENTS), true) + 1);
+        $establishment->contactPhone = \sprintf('+33 1 99 00 10 %02d', $number);
         $owner->organization->websiteUrl ??= 'https://'.$key.'.example.com';
         $establishment->checkinFrom = new \DateTimeImmutable('16:00');
         $establishment->checkinUntil = new \DateTimeImmutable($details['checkin_end']);
@@ -506,9 +547,9 @@ final class EstablishmentFixtures extends Fixture
         }
     }
 
-    private function addDeclaration(string $key, OwnerProfile $owner, User $user): void
+    private function addDeclaration(string $key, array $data, OwnerProfile $owner, User $user): void
     {
-        if (!$status = self::DECLARATIONS[$key] ?? null) {
+        if (!$status = $data['declaration'] ?? self::DECLARATIONS[$key] ?? null) {
             return;
         }
         $declaration = new OwnerDeclaration();
@@ -608,14 +649,37 @@ final class EstablishmentFixtures extends Fixture
         return $listing;
     }
 
+    /**
+     * @param list<string> $photos    photos propres à l'unité, la principale d'abord
+     * @param list<string> $amenities
+     *
+     * @return list<string> de 6 à 20 photos différentes, toujours les mêmes pour une référence
+     */
+    private static function photos(string $reference, array $photos, array $amenities): array
+    {
+        $random = new RandomData(crc32($reference));
+        $interiors = [...self::INTERIORS, ...(\in_array('kitchen', $amenities, true) ? self::KITCHEN : [])];
+        $all = array_unique([...$photos, ...$random->shuffle($interiors), ...$random->shuffle(self::SURROUNDINGS)]);
+
+        return \array_slice($all, 0, $random->number(ListingPhotos::MIN_COUNT, ListingPhotos::MAX_COUNT));
+    }
+
+    /** Complète aussi une annonce chargée quand elle n'avait que trois à cinq photos. */
     private function addPhotos(Listing $listing, array $photos): void
     {
-        foreach ($photos as $i => $photo) {
+        $existing = $this->em->getRepository(ListingMedia::class)->findBy(['listing' => $listing]);
+        if (\count($existing) >= ListingPhotos::MIN_COUNT) {
+            return;
+        }
+        $keys = array_map(static fn (ListingMedia $m): string => basename($m->mediaAsset->storageKey, '.jpg'), $existing);
+        $order = $existing ? max(array_map(static fn (ListingMedia $m): int => $m->sortOrder, $existing)) + 1 : 0;
+        foreach (array_values(array_diff($photos, $keys)) as $i => $photo) {
+            $i += $order;
             $media = new ListingMedia();
             $media->listing = $listing;
             $media->mediaAsset = $this->findOrCreatePhoto($photo);
             $media->sortOrder = $i;
-            $media->isCover = 0 === $i;
+            $media->isCover = !$existing && 0 === $i;
             $media->altText = \sprintf('%s, photo %d', $listing->ownerProfile->publicName, $i + 1);
             $this->em->persist($media);
         }
