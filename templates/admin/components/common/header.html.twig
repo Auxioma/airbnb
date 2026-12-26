@@ -137,8 +137,8 @@
                         class="ltr:-right-2 rtl:-left-2 top-11 !py-0 text-dark dark:text-white-dark w-[300px] sm:w-[350px] divide-y dark:divide-white/10">
                         <li><div class="flex items-center px-4 py-2 justify-between font-semibold hover:!bg-transparent"><h4 class="text-lg">À traiter</h4>{% if task_count %}<span class="badge bg-primary/80">{{ task_count }}</span>{% endif %}</div></li>
                         {% for key, count in tasks %}
-                            <li><a href="{{ key == 'listings' ? path('app_admin_listings', {etat: 'pending_review'}) : path('app_admin_moderation') }}" class="flex items-center justify-between px-4 py-3">
-                                <span>{{ {listings: 'Annonces à valider', reports: 'Annonces signalées', declarations: 'Déclarations contestées', registrations: 'Numéros d’enregistrement à vérifier'}[key] }}</span><strong>{{ count }}</strong>
+                            <li><a href="{{ {listings: path('app_admin_listings', {etat: 'pending_review'}), privacy: path('app_admin_privacy')}[key] ?? path('app_admin_moderation') }}" class="flex items-center justify-between px-4 py-3">
+                                <span>{{ {listings: 'Annonces à valider', reports: 'Annonces signalées', declarations: 'Déclarations contestées', registrations: 'Numéros d’enregistrement à vérifier', privacy: 'Demandes sur les données personnelles'}[key] }}</span><strong>{{ count }}</strong>
                             </a></li>
                         {% else %}<li><p class="px-4 py-5">Rien à traiter.</p></li>{% endfor %}
                     </ul>
@@ -199,6 +199,7 @@
                 app_admin_subscriptions: 'Abonnements',
                 app_admin_invoices: 'Factures',
                 app_admin_moderation: 'Modération',
+                app_admin_privacy: 'Données personnelles',
                 app_admin_apps_hosts: 'Hôtes',
                 app_admin_apps_users: 'Utilisateurs',
                 app_admin_apps_contacts: 'Contacts',

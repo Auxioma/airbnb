@@ -3,4 +3,5 @@ rate_limiter:
     limiters:
         message: { policy: sliding_window, limit: 30, interval: '10 minutes' }
         listing: { policy: sliding_window, limit: 60, interval: '1 hour' }
+        privacy: { policy: sliding_window, limit: 10, interval: '1 hour' }
         report: { policy: sliding_window, limit: 10, interval: '1 hour' }

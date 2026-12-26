@@ -1,0 +1,61 @@
+{% extends 'base.html.twig' %}
+{% import 'booking/_format.html.twig' as format %}
+
+{% block title %}{{ 'Mes données personnelles'|trans }} | Cityscape{% endblock %}
+
+{% block body %}
+<div class="account-page privacy">
+    <h1>{{ 'Mes données personnelles'|trans }}</h1>
+    {% for message in app.flashes('success') %}<p class="form-success" role="status">{{ message|trans }}</p>{% endfor %}
+    {% for message in app.flashes('error') %}<p class="form-error" role="alert">{{ message|trans }}</p>{% endfor %}
+
+    <section class="host-section">
+        <h2>{{ 'Télécharger mes données'|trans }}</h2>
+        <p>{{ 'Le fichier contient les informations de votre compte, vos réservations, vos paiements, vos avis et les messages que vous avez envoyés.'|trans }}</p>
+        <form action="{{ path('app_privacy_export') }}" method="post">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('profile') }}">
+            <button type="submit" class="button-dark">{{ 'Télécharger'|trans }}</button>
+        </form>
+    </section>
+
+    <section class="host-section">
+        <h2>{{ 'Faire une demande'|trans }}</h2>
+        <p>{{ 'Nous répondons en un mois au maximum.'|trans }}</p>
+        <form class="privacy__form" action="{{ path('app_privacy_request') }}" method="post">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('profile') }}">
+            <label for="type">{{ 'Demande'|trans }}</label>
+            <select id="type" name="type" class="common-input" required>
+                <option value=""></option>
+                {% for type in enum_cases('App\\Enum\\PrivacyRequestType') %}<option value="{{ type.value }}">{{ type.label|trans }}</option>{% endfor %}
+            </select>
+            <label for="message">{{ 'Votre message'|trans }}</label>
+            <textarea id="message" name="message" class="common-input" rows="4" maxlength="2000"></textarea>
+            <label for="password">{{ 'Mot de passe (pour supprimer votre compte)'|trans }}</label>
+            <input id="password" type="password" name="password" class="common-input" autocomplete="current-password" maxlength="1000">
+            <p class="field-hint">{{ 'La suppression est définitive. Les réservations, paiements et factures sont conservés le temps prévu par la loi.'|trans }}</p>
+            <button type="submit" class="button-dark">{{ 'Envoyer la demande'|trans }}</button>
+        </form>
+    </section>
+
+    {% if requests %}
+    <section class="host-section">
+        <h2>{{ 'Mes demandes'|trans }}</h2>
+        {% for request in requests %}
+            <div class="payout" data-request="{{ request.type.value }}">
+                <div>
+                    <strong>{{ request.type.label|trans }}</strong> · {{ request.status.label|trans }}
+                    <p>{{ format.date(request.receivedAt) }}</p>
+                    {% if request.decision %}<p>{{ 'Réponse'|trans }} : {{ request.decision }}</p>{% endif %}
+                </div>
+                {% if request.status.value == 'open' %}
+                    <form action="{{ path('app_privacy_cancel', {privacyRequest: request.id}) }}" method="post">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('profile') }}">
+                        <button type="submit" class="button-outline">{{ 'Annuler la demande'|trans }}</button>
+                    </form>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

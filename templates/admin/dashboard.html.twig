@@ -37,6 +37,7 @@
         {{ _self.figure('Annonces signalées', tasks.reports|local_number, null, path('app_admin_moderation')) }}
         {{ _self.figure('Déclarations contestées', tasks.declarations|local_number, null, path('app_admin_moderation')) }}
         {{ _self.figure('Numéros à vérifier', tasks.registrations|local_number, null, path('app_admin_moderation')) }}
+        {{ _self.figure('Demandes sur les données', tasks.privacy|local_number, null, path('app_admin_privacy')) }}
     </div>
 
     <h5 class="font-semibold text-lg dark:text-white-light mt-5 mb-3">Activité</h5>
