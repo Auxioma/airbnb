@@ -230,7 +230,7 @@
 'Inscription incomplète chez Stripe.': 'Registo incompleto na Stripe.'
 'La réservation en ligne n’est pas ouverte pour ce logement.': 'A reserva online não está aberta para este alojamento.'
 'Le paiement se fait sur la page sécurisée de Stripe. L’argent va directement à {host}.': 'O pagamento é feito na página segura da Stripe. O dinheiro vai diretamente para {host}.'
-'Les voyageurs vous paient directement sur votre compte Stripe. Cityscape ne reçoit pas cet argent et ne prend aucune commission.': 'Os viajantes pagam-lhe diretamente na sua conta Stripe. A Cityscape não recebe esse dinheiro nem cobra comissão.'
+'Les voyageurs vous paient directement sur votre compte Stripe. Worliva ne reçoit pas cet argent et ne prend aucune commission.': 'Os viajantes pagam-lhe diretamente na sua conta Stripe. A Worliva não recebe esse dinheiro nem cobra comissão.'
 'L’hôte a 24 heures pour répondre. Vous payez seulement s’il accepte.': 'O anfitrião tem 24 horas para responder. Só paga se ele aceitar.'
 'L’hôte répond avant le {date}. Vous ne payez rien pour l’instant.': 'O anfitrião responde até {date}. Por agora não paga nada.'
 'L’hôte vous rembourse la totalité. Le délai dépend de votre moyen de paiement.': 'O anfitrião reembolsa o valor total. O prazo depende do seu meio de pagamento.'

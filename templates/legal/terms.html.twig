@@ -6,8 +6,8 @@
 {% block legal_body %}
 <p>En vigueur depuis le {{ field.show(publisher.terms_date, 'date') }}.</p>
 
-<h2>1. Rôle de Cityscape</h2>
-<p>Cityscape publie des annonces de logements et permet de les réserver. Cityscape n’est ni le propriétaire, ni le loueur des logements. Le contrat de location est conclu entre le voyageur et l’hôte.</p>
+<h2>1. Rôle de Worliva</h2>
+<p>Worliva publie des annonces de logements et permet de les réserver. Worliva n’est ni le propriétaire, ni le loueur des logements. Le contrat de location est conclu entre le voyageur et l’hôte.</p>
 
 <h2>2. Compte</h2>
 <p>Le compte est personnel. L’utilisateur donne des informations exactes et protège son mot de passe. {{ field.todo('âge minimum et capacité juridique') }}</p>
@@ -16,7 +16,7 @@
 <ul>
     <li>Réservation immédiate : les dates sont bloquées environ 35 minutes, le temps du paiement.</li>
     <li>Réservation sur demande : l’hôte a 24 heures pour répondre. Après son accord, le voyageur a 24 heures pour payer.</li>
-    <li>Le voyageur paie sur la page de Stripe, directement sur le compte de l’hôte. Cityscape ne prend aucune commission sur le séjour.</li>
+    <li>Le voyageur paie sur la page de Stripe, directement sur le compte de l’hôte. Worliva ne prend aucune commission sur le séjour.</li>
 </ul>
 
 <h2>4. Annulation</h2>
@@ -41,7 +41,7 @@
 <p>Les avis et les messages respectent la loi et les autres personnes. Seul un voyageur qui a terminé un séjour peut écrire un avis, dans les 60 jours après son départ. Un modérateur lit chaque avis avant sa publication. Si l’avis est refusé, le voyageur reçoit le motif par e-mail. L’hôte peut publier une réponse. Une personne connectée peut signaler une annonce ou un avis. Un modérateur décide et informe la personne par e-mail. {{ field.todo('moyen de contester une décision') }}</p>
 
 <h2>8. Suspension et fin du compte</h2>
-<p>Cityscape peut suspendre un compte qui ne respecte pas ces conditions. Un compte suspendu ne peut plus se connecter. L’utilisateur peut demander la suppression de son compte depuis la page <a href="{{ path('app_privacy') }}">Mes données personnelles</a>.</p>
+<p>Worliva peut suspendre un compte qui ne respecte pas ces conditions. Un compte suspendu ne peut plus se connecter. L’utilisateur peut demander la suppression de son compte depuis la page <a href="{{ path('app_privacy') }}">Mes données personnelles</a>.</p>
 
 <h2>9. Responsabilité</h2>
 <p>{{ field.todo('clause de responsabilité, à rédiger par un juriste') }}</p>

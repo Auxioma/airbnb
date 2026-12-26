@@ -230,7 +230,7 @@
 'Inscription incomplète chez Stripe.': 'Регистрацията в Stripe не е завършена.'
 'La réservation en ligne n’est pas ouverte pour ce logement.': 'Онлайн резервацията не е отворена за това жилище.'
 'Le paiement se fait sur la page sécurisée de Stripe. L’argent va directement à {host}.': 'Плащането се извършва на защитената страница на Stripe. Парите отиват директно при {host}.'
-'Les voyageurs vous paient directement sur votre compte Stripe. Cityscape ne reçoit pas cet argent et ne prend aucune commission.': 'Гостите ви плащат директно в профила ви в Stripe. Cityscape не получава тези пари и не взема комисиона.'
+'Les voyageurs vous paient directement sur votre compte Stripe. Worliva ne reçoit pas cet argent et ne prend aucune commission.': 'Гостите ви плащат директно в профила ви в Stripe. Worliva не получава тези пари и не взема комисиона.'
 'L’hôte a 24 heures pour répondre. Vous payez seulement s’il accepte.': 'Домакинът има 24 часа да отговори. Плащате само ако приеме.'
 'L’hôte répond avant le {date}. Vous ne payez rien pour l’instant.': 'Домакинът ще отговори до {date}. Засега не плащате нищо.'
 'L’hôte vous rembourse la totalité. Le délai dépend de votre moyen de paiement.': 'Домакинът ви възстановява цялата сума. Срокът зависи от начина ви на плащане.'

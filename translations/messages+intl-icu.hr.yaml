@@ -230,7 +230,7 @@
 'Inscription incomplète chez Stripe.': 'Registracija na Stripeu nije dovršena.'
 'La réservation en ligne n’est pas ouverte pour ce logement.': 'Online rezervacija nije otvorena za ovaj smještaj.'
 'Le paiement se fait sur la page sécurisée de Stripe. L’argent va directement à {host}.': 'Plaćanje se obavlja na sigurnoj stranici Stripea. Novac ide izravno primatelju {host}.'
-'Les voyageurs vous paient directement sur votre compte Stripe. Cityscape ne reçoit pas cet argent et ne prend aucune commission.': 'Gosti vam plaćaju izravno na vaš Stripe račun. Cityscape ne prima taj novac i ne uzima proviziju.'
+'Les voyageurs vous paient directement sur votre compte Stripe. Worliva ne reçoit pas cet argent et ne prend aucune commission.': 'Gosti vam plaćaju izravno na vaš Stripe račun. Worliva ne prima taj novac i ne uzima proviziju.'
 'L’hôte a 24 heures pour répondre. Vous payez seulement s’il accepte.': 'Domaćin ima 24 sata za odgovor. Plaćate samo ako prihvati.'
 'L’hôte répond avant le {date}. Vous ne payez rien pour l’instant.': 'Domaćin odgovara do {date}. Zasad ništa ne plaćate.'
 'L’hôte vous rembourse la totalité. Le délai dépend de votre moyen de paiement.': 'Domaćin vraća cijeli iznos. Rok ovisi o vašem načinu plaćanja.'

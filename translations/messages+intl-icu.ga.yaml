@@ -230,7 +230,7 @@
 'Inscription incomplète chez Stripe.': 'Níl an clárú le Stripe críochnaithe.'
 'La réservation en ligne n’est pas ouverte pour ce logement.': 'Níl áirithint ar líne oscailte don lóistín seo.'
 'Le paiement se fait sur la page sécurisée de Stripe. L’argent va directement à {host}.': 'Íocann tú ar leathanach slán Stripe. Téann an t-airgead go díreach chuig {host}.'
-'Les voyageurs vous paient directement sur votre compte Stripe. Cityscape ne reçoit pas cet argent et ne prend aucune commission.': 'Íocann aíonna go díreach isteach i do chuntas Stripe. Ní fhaigheann Cityscape an t-airgead seo agus ní ghearrann sé coimisiún.'
+'Les voyageurs vous paient directement sur votre compte Stripe. Worliva ne reçoit pas cet argent et ne prend aucune commission.': 'Íocann aíonna go díreach isteach i do chuntas Stripe. Ní fhaigheann Worliva an t-airgead seo agus ní ghearrann sé coimisiún.'
 'L’hôte a 24 heures pour répondre. Vous payez seulement s’il accepte.': 'Tá 24 uair an chloig ag an óstach chun freagra a thabhairt. Ní íocann tú ach má ghlacann an t-óstach leis.'
 'L’hôte répond avant le {date}. Vous ne payez rien pour l’instant.': 'Freagróidh an t-óstach roimh {date}. Ní íocann tú aon rud faoi láthair.'
 'L’hôte vous rembourse la totalité. Le délai dépend de votre moyen de paiement.': 'Aisíocann an t-óstach an méid iomlán. Braitheann an t-am ar do mhodh íocaíochta.'

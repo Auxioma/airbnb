@@ -230,7 +230,7 @@
 'Inscription incomplète chez Stripe.': 'Registreerimine Stripe’is on pooleli.'
 'La réservation en ligne n’est pas ouverte pour ce logement.': 'Veebis broneerimine ei ole selle majutuse jaoks avatud.'
 'Le paiement se fait sur la page sécurisée de Stripe. L’argent va directement à {host}.': 'Maksad Stripe’i turvalisel lehel. Raha läheb otse saajale {host}.'
-'Les voyageurs vous paient directement sur votre compte Stripe. Cityscape ne reçoit pas cet argent et ne prend aucune commission.': 'Külalised maksavad otse sinu Stripe’i kontole. Cityscape ei saa seda raha ega võta vahendustasu.'
+'Les voyageurs vous paient directement sur votre compte Stripe. Worliva ne reçoit pas cet argent et ne prend aucune commission.': 'Külalised maksavad otse sinu Stripe’i kontole. Worliva ei saa seda raha ega võta vahendustasu.'
 'L’hôte a 24 heures pour répondre. Vous payez seulement s’il accepte.': 'Majutajal on vastamiseks 24 tundi. Maksad ainult siis, kui ta nõustub.'
 'L’hôte répond avant le {date}. Vous ne payez rien pour l’instant.': 'Majutaja vastab hiljemalt {date}. Praegu sa midagi ei maksa.'
 'L’hôte vous rembourse la totalité. Le délai dépend de votre moyen de paiement.': 'Majutaja tagastab kogu summa. Aeg sõltub sinu makseviisist.'

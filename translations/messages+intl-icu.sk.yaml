@@ -230,7 +230,7 @@
 'Inscription incomplète chez Stripe.': 'Registrácia v Stripe nie je dokončená.'
 'La réservation en ligne n’est pas ouverte pour ce logement.': 'Online rezervácia nie je pre toto ubytovanie otvorená.'
 'Le paiement se fait sur la page sécurisée de Stripe. L’argent va directement à {host}.': 'Platba prebieha na zabezpečenej stránke Stripe. Peniaze idú priamo príjemcovi {host}.'
-'Les voyageurs vous paient directement sur votre compte Stripe. Cityscape ne reçoit pas cet argent et ne prend aucune commission.': 'Hostia platia priamo na váš účet Stripe. Cityscape tieto peniaze neprijíma a neúčtuje žiadnu províziu.'
+'Les voyageurs vous paient directement sur votre compte Stripe. Worliva ne reçoit pas cet argent et ne prend aucune commission.': 'Hostia platia priamo na váš účet Stripe. Worliva tieto peniaze neprijíma a neúčtuje žiadnu províziu.'
 'L’hôte a 24 heures pour répondre. Vous payez seulement s’il accepte.': 'Hostiteľ má na odpoveď 24 hodín. Platíte, iba ak súhlasí.'
 'L’hôte répond avant le {date}. Vous ne payez rien pour l’instant.': 'Hostiteľ odpovie do {date}. Zatiaľ nič neplatíte.'
 'L’hôte vous rembourse la totalité. Le délai dépend de votre moyen de paiement.': 'Hostiteľ vráti celú sumu. Čas závisí od vášho spôsobu platby.'

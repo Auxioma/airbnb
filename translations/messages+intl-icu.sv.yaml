@@ -230,7 +230,7 @@
 'Inscription incomplète chez Stripe.': 'Registreringen hos Stripe är inte klar.'
 'La réservation en ligne n’est pas ouverte pour ce logement.': 'Onlinebokning är inte öppen för det här boendet.'
 'Le paiement se fait sur la page sécurisée de Stripe. L’argent va directement à {host}.': 'Du betalar på Stripes säkra sida. Pengarna går direkt till {host}.'
-'Les voyageurs vous paient directement sur votre compte Stripe. Cityscape ne reçoit pas cet argent et ne prend aucune commission.': 'Gästerna betalar dig direkt till ditt Stripe-konto. Cityscape tar inte emot pengarna och tar ingen provision.'
+'Les voyageurs vous paient directement sur votre compte Stripe. Worliva ne reçoit pas cet argent et ne prend aucune commission.': 'Gästerna betalar dig direkt till ditt Stripe-konto. Worliva tar inte emot pengarna och tar ingen provision.'
 'L’hôte a 24 heures pour répondre. Vous payez seulement s’il accepte.': 'Värden har 24 timmar på sig att svara. Du betalar bara om värden accepterar.'
 'L’hôte répond avant le {date}. Vous ne payez rien pour l’instant.': 'Värden svarar före {date}. Du betalar inget just nu.'
 'L’hôte vous rembourse la totalité. Le délai dépend de votre moyen de paiement.': 'Värden återbetalar hela beloppet. Tiden beror på ditt betalningssätt.'

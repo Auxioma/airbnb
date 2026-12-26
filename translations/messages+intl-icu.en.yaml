@@ -230,7 +230,7 @@
 'Inscription incomplète chez Stripe.': 'Stripe registration incomplete.'
 'La réservation en ligne n’est pas ouverte pour ce logement.': 'Online booking is not open for this place.'
 'Le paiement se fait sur la page sécurisée de Stripe. L’argent va directement à {host}.': 'You pay on Stripe’s secure page. The money goes directly to {host}.'
-'Les voyageurs vous paient directement sur votre compte Stripe. Cityscape ne reçoit pas cet argent et ne prend aucune commission.': 'Guests pay you directly on your Stripe account. Cityscape does not receive this money and takes no commission.'
+'Les voyageurs vous paient directement sur votre compte Stripe. Worliva ne reçoit pas cet argent et ne prend aucune commission.': 'Guests pay you directly on your Stripe account. Worliva does not receive this money and takes no commission.'
 'L’hôte a 24 heures pour répondre. Vous payez seulement s’il accepte.': 'The host has 24 hours to reply. You pay only if they accept.'
 'L’hôte répond avant le {date}. Vous ne payez rien pour l’instant.': 'The host will reply before {date}. You pay nothing for now.'
 'L’hôte vous rembourse la totalité. Le délai dépend de votre moyen de paiement.': 'The host refunds the full amount. The time it takes depends on your payment method.'

@@ -4,7 +4,7 @@
 
 {% block host_body %}
 <h1>{{ 'Paiements'|trans }}</h1>
-<p class="calendar-help">{{ 'Les voyageurs vous paient directement sur votre compte Stripe. Cityscape ne reçoit pas cet argent et ne prend aucune commission.'|trans }}</p>
+<p class="calendar-help">{{ 'Les voyageurs vous paient directement sur votre compte Stripe. Worliva ne reçoit pas cet argent et ne prend aucune commission.'|trans }}</p>
 <section class="host-section">
     {% for owner in owners %}
         {% set ready = owner.account.canReceivePayments ?? false %}

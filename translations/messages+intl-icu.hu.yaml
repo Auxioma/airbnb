@@ -230,7 +230,7 @@
 'Inscription incomplète chez Stripe.': 'A Stripe-regisztráció nincs befejezve.'
 'La réservation en ligne n’est pas ouverte pour ce logement.': 'Ennél a szállásnál az online foglalás nem elérhető.'
 'Le paiement se fait sur la page sécurisée de Stripe. L’argent va directement à {host}.': 'A fizetés a Stripe biztonságos oldalán történik. A pénz közvetlenül a címzetthez kerül: {host}.'
-'Les voyageurs vous paient directement sur votre compte Stripe. Cityscape ne reçoit pas cet argent et ne prend aucune commission.': 'A vendégek közvetlenül az Ön Stripe-fiókjára fizetnek. A Cityscape nem kapja meg ezt a pénzt, és nem számít fel jutalékot.'
+'Les voyageurs vous paient directement sur votre compte Stripe. Worliva ne reçoit pas cet argent et ne prend aucune commission.': 'A vendégek közvetlenül az Ön Stripe-fiókjára fizetnek. A Worliva nem kapja meg ezt a pénzt, és nem számít fel jutalékot.'
 'L’hôte a 24 heures pour répondre. Vous payez seulement s’il accepte.': 'A házigazdának 24 órája van válaszolni. Csak akkor fizet, ha elfogadja.'
 'L’hôte répond avant le {date}. Vous ne payez rien pour l’instant.': 'A házigazda eddig válaszol: {date}. Egyelőre nem fizet semmit.'
 'L’hôte vous rembourse la totalité. Le délai dépend de votre moyen de paiement.': 'A házigazda a teljes összeget visszatéríti. Az időtartam a fizetési módtól függ.'

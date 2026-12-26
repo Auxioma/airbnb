@@ -230,7 +230,7 @@
 'Inscription incomplète chez Stripe.': 'Reģistrācija Stripe nav pabeigta.'
 'La réservation en ligne n’est pas ouverte pour ce logement.': 'Šim mājoklim tiešsaistes rezervācija nav pieejama.'
 'Le paiement se fait sur la page sécurisée de Stripe. L’argent va directement à {host}.': 'Maksājums notiek Stripe drošajā lapā. Nauda nonāk tieši pie saņēmēja {host}.'
-'Les voyageurs vous paient directement sur votre compte Stripe. Cityscape ne reçoit pas cet argent et ne prend aucune commission.': 'Viesi maksā tieši jūsu Stripe kontā. Cityscape šo naudu nesaņem un komisiju neņem.'
+'Les voyageurs vous paient directement sur votre compte Stripe. Worliva ne reçoit pas cet argent et ne prend aucune commission.': 'Viesi maksā tieši jūsu Stripe kontā. Worliva šo naudu nesaņem un komisiju neņem.'
 'L’hôte a 24 heures pour répondre. Vous payez seulement s’il accepte.': 'Saimniekam ir 24 stundas, lai atbildētu. Jūs maksājat tikai tad, ja viņš piekrīt.'
 'L’hôte répond avant le {date}. Vous ne payez rien pour l’instant.': 'Saimnieks atbildēs līdz {date}. Pagaidām jums nekas nav jāmaksā.'
 'L’hôte vous rembourse la totalité. Le délai dépend de votre moyen de paiement.': 'Saimnieks atmaksā visu summu. Termiņš ir atkarīgs no maksājuma veida.'

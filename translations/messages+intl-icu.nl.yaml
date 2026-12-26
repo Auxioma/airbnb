@@ -230,7 +230,7 @@
 'Inscription incomplète chez Stripe.': 'Registratie bij Stripe onvolledig.'
 'La réservation en ligne n’est pas ouverte pour ce logement.': 'Online boeken is niet mogelijk voor deze accommodatie.'
 'Le paiement se fait sur la page sécurisée de Stripe. L’argent va directement à {host}.': 'Je betaalt op de beveiligde pagina van Stripe. Het geld gaat rechtstreeks naar {host}.'
-'Les voyageurs vous paient directement sur votre compte Stripe. Cityscape ne reçoit pas cet argent et ne prend aucune commission.': 'Reizigers betalen je rechtstreeks op je Stripe-account. Cityscape ontvangt dit geld niet en rekent geen commissie.'
+'Les voyageurs vous paient directement sur votre compte Stripe. Worliva ne reçoit pas cet argent et ne prend aucune commission.': 'Reizigers betalen je rechtstreeks op je Stripe-account. Worliva ontvangt dit geld niet en rekent geen commissie.'
 'L’hôte a 24 heures pour répondre. Vous payez seulement s’il accepte.': 'De verhuurder heeft 24 uur om te antwoorden. Je betaalt alleen als de verhuurder accepteert.'
 'L’hôte répond avant le {date}. Vous ne payez rien pour l’instant.': 'De verhuurder antwoordt vóór {date}. Je betaalt voorlopig niets.'
 'L’hôte vous rembourse la totalité. Le délai dépend de votre moyen de paiement.': 'De verhuurder betaalt het volledige bedrag terug. De termijn hangt af van je betaalmethode.'

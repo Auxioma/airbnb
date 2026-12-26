@@ -230,7 +230,7 @@
 'Inscription incomplète chez Stripe.': 'Înregistrare incompletă la Stripe.'
 'La réservation en ligne n’est pas ouverte pour ce logement.': 'Rezervarea online nu este deschisă pentru această locuință.'
 'Le paiement se fait sur la page sécurisée de Stripe. L’argent va directement à {host}.': 'Plata se face pe pagina securizată Stripe. Banii merg direct la {host}.'
-'Les voyageurs vous paient directement sur votre compte Stripe. Cityscape ne reçoit pas cet argent et ne prend aucune commission.': 'Oaspeții îți plătesc direct în contul tău Stripe. Cityscape nu primește acești bani și nu ia comision.'
+'Les voyageurs vous paient directement sur votre compte Stripe. Worliva ne reçoit pas cet argent et ne prend aucune commission.': 'Oaspeții îți plătesc direct în contul tău Stripe. Worliva nu primește acești bani și nu ia comision.'
 'L’hôte a 24 heures pour répondre. Vous payez seulement s’il accepte.': 'Gazda are 24 de ore pentru a răspunde. Plătești doar dacă acceptă.'
 'L’hôte répond avant le {date}. Vous ne payez rien pour l’instant.': 'Gazda răspunde până la {date}. Deocamdată nu plătești nimic.'
 'L’hôte vous rembourse la totalité. Le délai dépend de votre moyen de paiement.': 'Gazda îți rambursează integral suma. Durata depinde de metoda ta de plată.'

@@ -230,7 +230,7 @@
 'Inscription incomplète chez Stripe.': 'Η εγγραφή στη Stripe δεν έχει ολοκληρωθεί.'
 'La réservation en ligne n’est pas ouverte pour ce logement.': 'Η ηλεκτρονική κράτηση δεν είναι ανοιχτή για αυτό το κατάλυμα.'
 'Le paiement se fait sur la page sécurisée de Stripe. L’argent va directement à {host}.': 'Η πληρωμή γίνεται στην ασφαλή σελίδα της Stripe. Τα χρήματα πηγαίνουν απευθείας στον παραλήπτη {host}.'
-'Les voyageurs vous paient directement sur votre compte Stripe. Cityscape ne reçoit pas cet argent et ne prend aucune commission.': 'Οι επισκέπτες σάς πληρώνουν απευθείας στον λογαριασμό σας Stripe. Η Cityscape δεν λαμβάνει αυτά τα χρήματα και δεν παίρνει προμήθεια.'
+'Les voyageurs vous paient directement sur votre compte Stripe. Worliva ne reçoit pas cet argent et ne prend aucune commission.': 'Οι επισκέπτες σάς πληρώνουν απευθείας στον λογαριασμό σας Stripe. Η Worliva δεν λαμβάνει αυτά τα χρήματα και δεν παίρνει προμήθεια.'
 'L’hôte a 24 heures pour répondre. Vous payez seulement s’il accepte.': 'Ο οικοδεσπότης έχει 24 ώρες να απαντήσει. Πληρώνετε μόνο αν δεχτεί.'
 'L’hôte répond avant le {date}. Vous ne payez rien pour l’instant.': 'Ο οικοδεσπότης απαντά έως {date}. Προς το παρόν δεν πληρώνετε τίποτα.'
 'L’hôte vous rembourse la totalité. Le délai dépend de votre moyen de paiement.': 'Ο οικοδεσπότης επιστρέφει ολόκληρο το ποσό. Ο χρόνος εξαρτάται από τον τρόπο πληρωμής σας.'

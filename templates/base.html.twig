@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}Cityscape: {{ 'Logements et séjours'|trans }}{% endblock %}</title>
-    <link rel="icon" href="{{ asset('images/logo/favicon.png') }}">
+    <title>{% block title %}Worliva: {{ 'Logements et séjours'|trans }}{% endblock %}</title>
+    <link rel="icon" href="{{ asset('images/logo/worliva-icone.svg') }}">
 
     {% if app.current_route and not app.user %}
         {% for code in languages()|keys %}
