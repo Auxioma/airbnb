@@ -17,7 +17,6 @@ use App\Entity\Billing\SubscriptionPlanTranslation;
 use App\Entity\Booking\AvailabilityBlock;
 use App\Entity\Booking\AvailabilityCalendar;
 use App\Entity\Catalog\Amenity;
-use App\Entity\Compliance\OwnerDeclaration;
 use App\Entity\Catalog\Establishment;
 use App\Entity\Catalog\EstablishmentMedia;
 use App\Entity\Catalog\FeeType;
@@ -39,21 +38,18 @@ use App\Enum\AreaUnit;
 use App\Enum\BillingInterval;
 use App\Enum\BlockType;
 use App\Enum\BookingMode;
-use App\Enum\DeclarationStatus;
 use App\Enum\FeeCalculation;
 use App\Enum\ListingStatus;
 use App\Enum\MediaStatus;
 use App\Enum\OrganizationRole;
 use App\Enum\OrganizationStatus;
 use App\Enum\OrganizationType;
-use App\Enum\PlatformCheck;
 use App\Enum\PricePeriod;
 use App\Enum\SubscriptionStatus;
 use App\Enum\TranslationStatus;
 use App\Enum\UserStatus;
 use App\Enum\VerificationStatus;
 use App\Service\ListingPhotos;
-use App\Service\OwnerDeclarations;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 use Symfony\Component\Console\Input\ArrayInput;
@@ -306,30 +302,6 @@ final class EstablishmentFixtures extends Fixture
         ],
     ];
 
-    /** État de la déclaration d'indépendance. Un établissement absent de la liste n'a rien déclaré. */
-    private const DECLARATIONS = [
-        'trois-lanternes-bleues' => DeclarationStatus::Declared,
-        'maison-corvelune' => DeclarationStatus::Declared,
-        'pre-tournelou' => DeclarationStatus::Declared,
-        'domaine-vaubrisane' => DeclarationStatus::Withdrawn,
-        'combe-orsaline' => DeclarationStatus::Declared,
-        'port-azelin' => DeclarationStatus::Declared,
-        'ferme-haldebrouck' => DeclarationStatus::Declared,
-        'casa-morvelhal' => DeclarationStatus::Expired,
-        // Rejetée par la recherche manuelle il y a 5 mois : le délai de 3 mois est passé, le propriétaire peut déclarer à nouveau.
-        'pension-tannelried' => DeclarationStatus::Rejected,
-        // Rejetée il y a 1 mois après un signalement (ModerationFixtures) : le propriétaire attend encore 2 mois.
-        'masia-riudelves' => DeclarationStatus::Rejected,
-        // Prend fin dans 20 jours : la page Établissement propose de renouveler, et app:declarations:process envoie le rappel.
-        'auberge-rossignel' => DeclarationStatus::Declared,
-    ];
-
-    /** Âge des déclarations qui n'ont pas l'âge par défaut (2 mois, ou 13 mois pour une déclaration expirée). */
-    private const DECLARED_AGO = [
-        'pension-tannelried' => '-8 months',
-        'auberge-rossignel' => '-11 months -10 days',
-    ];
-
     private ObjectManager $em;
     private \DateTimeImmutable $now;
     private Currency $currency;
@@ -477,7 +449,6 @@ final class EstablishmentFixtures extends Fixture
         };
 
         array_map($this->em->persist(...), [$user, $role, $organization, $member, $owner]);
-        $this->addDeclaration($key, $data, $owner, $user);
 
         return $owner;
     }
@@ -490,9 +461,6 @@ final class EstablishmentFixtures extends Fixture
             return;
         }
         $owner->slug ??= $key;
-        if (!$this->em->getRepository(OwnerDeclaration::class)->count(['ownerProfile' => $owner])) {
-            $this->addDeclaration($key, $data, $owner, $user);
-        }
         foreach ($data['units'] as $i => $unit) {
             $reference = \sprintf('DEMO-%02d-%d', $number, $i + 1);
             if ($listing = $this->em->getRepository(Listing::class)->findOneBy(['publicReference' => $reference])) {
@@ -545,31 +513,6 @@ final class EstablishmentFixtures extends Fixture
             $media->sortOrder = $i;
             $this->em->persist($media);
         }
-    }
-
-    private function addDeclaration(string $key, array $data, OwnerProfile $owner, User $user): void
-    {
-        if (!$status = $data['declaration'] ?? self::DECLARATIONS[$key] ?? null) {
-            return;
-        }
-        $declaration = new OwnerDeclaration();
-        $declaration->ownerProfile = $owner;
-        $declaration->status = $status;
-        $declaration->textVersion = OwnerDeclarations::TEXT_VERSION;
-        $declaration->declaredBy = $user;
-        $declaration->declaredAt = $this->now->modify(self::DECLARED_AGO[$key] ?? (DeclarationStatus::Expired === $status ? '-13 months' : '-2 months'));
-        $declaration->expiresAt = $declaration->declaredAt->modify('+12 months');
-        if (DeclarationStatus::Withdrawn === $status) {
-            $declaration->withdrawnAt = $this->now->modify('-1 week');
-        }
-        if ('pension-tannelried' === $key) {
-            $declaration->checkedAt = $declaration->rejectedAt = $this->now->modify('-5 months');
-            $declaration->checkResult = PlatformCheck::Found;
-        }
-        if ('masia-riudelves' === $key) {
-            $declaration->rejectedAt = $this->now->modify('-1 month');
-        }
-        $this->em->persist($declaration);
     }
 
     private function findOrCreateCity(Country $country, array $data): City

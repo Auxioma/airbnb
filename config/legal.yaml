@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../vendor/symfony/dependency-injection/Loader/schema/services.schema.json
+
+# Informations des pages légales. Une valeur vide (~) s'affiche « À compléter » sur la page.
+parameters:
+    # Passer à true quand un juriste a validé les trois pages : le bandeau « projet » disparaît.
+    app.legal_approved: false
+
+    app.publisher:
+        name: ~                  # Raison sociale, ou nom et prénom
+        legal_form: ~            # Exemple : SAS au capital de 1 000 €
+        address: ~               # Siège social
+        registration: ~          # Exemple : RCS Lyon 123 456 789
+        vat_number: ~            # Numéro de TVA intracommunautaire
+        email: ~
+        phone: ~
+        director: ~              # Directeur ou directrice de la publication
+        host: ~                  # Nom, adresse et téléphone de l'hébergeur du site
+        mail_provider: ~         # Service qui envoie les e-mails
+        privacy_contact: ~       # Adresse e-mail pour les données personnelles
+        mediator: ~              # Médiateur de la consommation
+        terms_date: ~            # Date d'entrée en vigueur des conditions

@@ -36,7 +36,6 @@ use App\Entity\Catalog\ListingTranslation;
 use App\Entity\Catalog\MediaAsset;
 use App\Entity\Catalog\Property;
 use App\Entity\Catalog\PropertyType;
-use App\Entity\Compliance\OwnerDeclaration;
 use App\Entity\Reference\Address;
 use App\Entity\Reference\City;
 use App\Entity\Reference\Country;
@@ -55,7 +54,6 @@ use App\Enum\BlockType;
 use App\Enum\BookingMode;
 use App\Enum\BookingStatus;
 use App\Enum\ContactType;
-use App\Enum\DeclarationStatus;
 use App\Enum\FeeCalculation;
 use App\Enum\InvoiceStatus;
 use App\Enum\ListingStatus;
@@ -167,7 +165,7 @@ final class DetailFixtures extends Fixture implements DependentFixtureInterface
 
     public function getDependencies(): array
     {
-        return [EstablishmentFixtures::class, UserFixtures::class, BillingFixtures::class, BookingFixtures::class, ReferenceFixtures::class, ModerationFixtures::class];
+        return [EstablishmentFixtures::class, UserFixtures::class, BillingFixtures::class, BookingFixtures::class, ReferenceFixtures::class];
     }
 
     public function load(ObjectManager $manager): void
@@ -249,10 +247,6 @@ final class DetailFixtures extends Fixture implements DependentFixtureInterface
         $address->addressLine3 ??= 'Accueil au rez-de-chaussée';
         $address->buildingName ??= 'Port Azelin';
         $address->dependentLocality ??= 'Quartier Haut';
-
-        // L'envoi d'un rappel ne concerne que les déclarations en cours : celle-ci a expiré.
-        $declaration = $this->get(OwnerDeclaration::class, ['status' => DeclarationStatus::Expired, 'ownerProfile' => $this->get(OwnerProfile::class, ['slug' => 'casa-morvelhal'])]);
-        $declaration->remindedAt ??= $declaration->expiresAt->modify('-30 days');
     }
 
     private function completeListings(): void

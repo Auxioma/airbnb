@@ -22,7 +22,6 @@ final class AdminDashboard
             SELECT
                 (SELECT COUNT(*) FROM listings WHERE status = 'pending_review' AND deleted_at IS NULL) AS listings,
                 (SELECT COUNT(*) FROM listing_reports WHERE status = 'open') AS reports,
-                (SELECT COUNT(*) FROM moderation_reports WHERE status = 'open') AS declarations,
                 (SELECT COUNT(*) FROM registration_numbers r JOIN properties p ON p.id = r.property_id WHERE r.status = 'declared' AND p.deleted_at IS NULL) AS registrations,
                 (SELECT COUNT(*) FROM privacy_requests WHERE status = 'open') AS privacy
             SQL));

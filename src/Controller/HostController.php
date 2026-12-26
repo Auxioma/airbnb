@@ -6,20 +6,17 @@ use App\Entity\Account\OwnerProfile;
 use App\Entity\Account\User;
 use App\Entity\Catalog\Listing;
 use App\Entity\Catalog\ListingMedia;
-use App\Entity\Compliance\ModerationReport;
 use App\Enum\BookingMode;
 use App\Enum\ListingStatus;
 use App\Enum\OrganizationRole;
 use App\Payment\PaymentException;
 use App\Service\BookingException;
 use App\Service\BookingManager;
-use App\Service\DeclarationModeration;
 use App\Service\HostBookings;
 use App\Service\HostEstablishments;
 use App\Service\HostListings;
 use App\Service\ListingModeration;
 use App\Service\ListingPhotos;
-use App\Service\OwnerDeclarations;
 use App\Service\PaymentAccounts;
 use App\Service\RegistrationNumbers;
 use Psr\Log\LoggerInterface;
@@ -56,9 +53,7 @@ final class HostController extends AbstractController
         private readonly HostBookings $bookings,
         private readonly BookingManager $manager,
         private readonly PaymentAccounts $accounts,
-        private readonly OwnerDeclarations $declarations,
         private readonly RegistrationNumbers $registrations,
-        private readonly DeclarationModeration $moderation,
         private readonly LoggerInterface $logger,
         private readonly Security $security,
         #[Target('listing.limiter')]
@@ -267,63 +262,11 @@ final class HostController extends AbstractController
     {
         $owners = $this->bookings->findOwners($user, [OrganizationRole::Admin]);
 
-        $reports = [];
-        foreach ($this->moderation->findOpenReports($owners) as $report) {
-            $reports[(string) $report->declaration->ownerProfile->id][] = $report;
-        }
-
-        $declarations = $this->declarations->findValid($owners);
-
         return $this->render('host/establishments.html.twig', [
             'owners' => $owners,
             'establishments' => $this->establishments->findAll($owners),
             'published' => $this->bookings->findPublishedOwners($owners),
-            'declarations' => $declarations,
-            'renewable' => array_keys(array_filter($declarations, $this->declarations->isRenewable(...))),
-            'blocked' => $this->declarations->findBlockedUntil($owners),
-            'reports' => $reports,
         ]);
-    }
-
-    /** Le propriétaire répond au signalement avant la décision du modérateur (section 6.4). */
-    #[Route('/signalement/{report}/repondre', name: 'report_answer', methods: ['POST'])]
-    #[IsCsrfTokenValid('host', tokenKey: '_csrf_token')]
-    public function answerReport(ModerationReport $report, Request $request, #[CurrentUser] User $user): Response
-    {
-        if (!\in_array($report->declaration->ownerProfile, $this->bookings->findOwners($user, [OrganizationRole::Admin]), true)) {
-            throw $this->createNotFoundException('Signalement introuvable.');
-        }
-        $response = trim($request->request->getString('response'));
-        if ('' === $response || mb_strlen($response) > 2000) {
-            $this->addFlash('error', 'Écrivez une réponse.');
-        } else {
-            $this->moderation->respond($report, $user, $response);
-            $this->addFlash('success', 'Votre réponse est envoyée au modérateur.');
-        }
-
-        return $this->redirectToRoute('app_host_establishments', status: 303);
-    }
-
-    #[Route('/etablissement/{owner}/{action<declarer|retirer>}', name: 'declaration', methods: ['POST'])]
-    #[IsCsrfTokenValid('host', tokenKey: '_csrf_token')]
-    public function declaration(OwnerProfile $owner, string $action, Request $request, #[CurrentUser] User $user): Response
-    {
-        if (!\in_array($owner, $this->bookings->findOwners($user, [OrganizationRole::Admin]), true)) {
-            throw $this->createNotFoundException('Propriétaire introuvable.');
-        }
-        if ('retirer' === $action) {
-            $this->declarations->withdraw($owner, $user);
-            $this->addFlash('success', 'Votre déclaration est retirée. Le badge n’est plus affiché.');
-        } elseif (!$request->request->getBoolean('accept')) {
-            // Règle IND-1 : la déclaration demande une case cochée par le propriétaire.
-            $this->addFlash('error', 'Cochez la case pour confirmer la déclaration.');
-        } elseif ($this->declarations->declare($owner, $user)) {
-            $this->addFlash('success', 'Votre déclaration est enregistrée pour 12 mois.');
-        } else {
-            $this->addFlash('error', 'Votre déclaration a été rejetée il y a moins de 3 mois. Vous ne pouvez pas encore déclarer à nouveau.');
-        }
-
-        return $this->redirectToRoute('app_host_establishments', status: 303);
     }
 
     private function findListing(User $user, string $reference): Listing

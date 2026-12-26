@@ -10,7 +10,7 @@ use App\Enum\ListingReportReason;
 use App\Enum\ReportStatus;
 use Doctrine\ORM\Mapping as ORM;
 
-/** Signalement d'une annonce par un voyageur. {@see ModerationReport} concerne seulement la déclaration d'indépendance. */
+/** Signalement d'une annonce par un voyageur. */
 #[ORM\Entity]
 #[ORM\Table(name: 'listing_reports')]
 // Un seul signalement ouvert par voyageur et par annonce. La condition est écrite comme PostgreSQL la réécrit.

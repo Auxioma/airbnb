@@ -70,7 +70,6 @@ final class HostEstablishmentTest extends WebTestCase
         $id = $this->createEstablishment('Auberge du Test', [$this->photo(), $this->photo()]);
         $this->client->followRedirect();
         $this->assertSelectorTextContains('.establishment-head', '4 rue Inventée, 74000 Annecy, France');
-        $this->assertSelectorExists('input[name="accept"]:not([checked])');
 
         // Sans logement en ligne, l'administrateur est le seul à voir la page.
         $this->client->request('GET', '/etablissement/auberge-du-test');

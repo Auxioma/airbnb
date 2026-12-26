@@ -1,0 +1,51 @@
+{% extends 'legal/_layout.html.twig' %}
+{% import 'legal/_field.html.twig' as field %}
+
+{% block legal_title %}{{ 'Conditions d’utilisation'|trans }}{% endblock %}
+
+{% block legal_body %}
+<p>En vigueur depuis le {{ field.show(publisher.terms_date, 'date') }}.</p>
+
+<h2>1. Rôle de Cityscape</h2>
+<p>Cityscape publie des annonces de logements et permet de les réserver. Cityscape n’est ni le propriétaire, ni le loueur des logements. Le contrat de location est conclu entre le voyageur et l’hôte.</p>
+
+<h2>2. Compte</h2>
+<p>Le compte est personnel. L’utilisateur donne des informations exactes et protège son mot de passe. {{ field.todo('âge minimum et capacité juridique') }}</p>
+
+<h2>3. Réservation et paiement d’un séjour</h2>
+<ul>
+    <li>Réservation immédiate : les dates sont bloquées environ 35 minutes, le temps du paiement.</li>
+    <li>Réservation sur demande : l’hôte a 24 heures pour répondre. Après son accord, le voyageur a 24 heures pour payer.</li>
+    <li>Le voyageur paie sur la page de Stripe, directement sur le compte de l’hôte. Cityscape ne prend aucune commission sur le séjour.</li>
+</ul>
+
+<h2>4. Annulation</h2>
+<ul>
+    <li>Avant le paiement, le voyageur peut annuler sans frais.</li>
+    <li>Après le paiement, le voyageur ne peut pas annuler sur le site. {{ field.todo('règle d’annulation par le voyageur et informations sur le droit de rétractation') }}</li>
+    <li>Si l’hôte ou un modérateur annule une réservation payée, le voyageur est remboursé en totalité depuis le compte de l’hôte.</li>
+</ul>
+
+<h2>5. Annonces</h2>
+<p>L’hôte est responsable de son annonce : description, photos, prix, autorisations et numéro d’enregistrement. Un modérateur peut refuser, corriger, suspendre ou supprimer une annonce, et l’hôte reçoit le motif par e-mail.</p>
+
+<h2>6. Abonnement des hôtes</h2>
+<ul>
+    <li>Le prix, la durée et le nombre d’annonces sont affichés avant l’achat. L’abonnement est renouvelé automatiquement.</li>
+    <li>L’hôte résilie depuis la page « Abonnement ». L’abonnement s’arrête à la fin de la période payée. {{ field.todo('règle de remboursement') }}</li>
+    <li>Après un paiement refusé, les annonces restent en ligne pendant un délai, puis sont suspendues jusqu’au paiement.</li>
+    <li>Prix et taxes : {{ field.todo('régime de TVA') }}.</li>
+</ul>
+
+<h2>7. Avis, messages et signalements</h2>
+<p>Les avis et les messages respectent la loi et les autres personnes. Une personne connectée peut signaler une annonce. Un modérateur décide et informe la personne par e-mail. {{ field.todo('moyen de contester une décision') }}</p>
+
+<h2>8. Suspension et fin du compte</h2>
+<p>Cityscape peut suspendre un compte qui ne respecte pas ces conditions. Un compte suspendu ne peut plus se connecter. L’utilisateur peut demander la suppression de son compte depuis la page <a href="{{ path('app_privacy') }}">Mes données personnelles</a>.</p>
+
+<h2>9. Responsabilité</h2>
+<p>{{ field.todo('clause de responsabilité, à rédiger par un juriste') }}</p>
+
+<h2>10. Litiges</h2>
+<p>Médiateur : {{ field.show(publisher.mediator, 'nom et adresse du médiateur de la consommation') }}. Droit applicable et tribunal compétent : {{ field.todo('droit et tribunal') }}.</p>
+{% endblock %}

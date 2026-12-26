@@ -1,0 +1,2 @@
+{% macro show(value, label) %}{% if value %}{{ value }}{% else %}<mark>[À compléter : {{ label }}]</mark>{% endif %}{% endmacro %}
+{% macro todo(text) %}<mark>[À compléter : {{ text }}]</mark>{% endmacro %}

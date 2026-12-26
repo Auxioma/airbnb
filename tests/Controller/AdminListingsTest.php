@@ -178,7 +178,7 @@ final class AdminListingsTest extends WebTestCase
 
     private function report(string $reason, string $details): void
     {
-        $this->client->request('POST', '/logement/DEMO-02-1/signaler-annonce', ['_csrf_token' => 'csrf-token', 'reason' => $reason, 'details' => $details]);
+        $this->client->request('POST', '/logement/DEMO-02-1/signaler', ['_csrf_token' => 'csrf-token', 'reason' => $reason, 'details' => $details]);
         $this->assertResponseStatusCodeSame(303);
     }
 

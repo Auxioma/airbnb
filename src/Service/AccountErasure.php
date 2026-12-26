@@ -81,7 +81,6 @@ final class AccountErasure
         $db->executeStatement('UPDATE organization_members SET revoked_at = GREATEST(joined_at, ?::timestamptz) WHERE user_id = ? AND revoked_at IS NULL', [$now, $id]);
         $db->executeStatement("UPDATE messages SET body = '', deleted_at = COALESCE(deleted_at, GREATEST(sent_at, ?::timestamptz)) WHERE sender_user_id = ?", [$now, $id]);
         $db->executeStatement('UPDATE listing_reports SET reporter_id = NULL WHERE reporter_id = ?', [$id]);
-        $db->executeStatement('UPDATE moderation_reports SET reporter_id = NULL WHERE reporter_id = ?', [$id]);
         $db->executeStatement('UPDATE privacy_requests SET message = NULL WHERE requester_id = ?', [$id]);
 
         // ".invalid" est réservé : aucun e-mail ne peut partir à cette adresse.

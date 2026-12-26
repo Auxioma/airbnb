@@ -2,7 +2,7 @@
     <summary><i class="las la-flag" aria-hidden="true"></i> {{ 'Signaler cette annonce'|trans }}</summary>
     {% if error %}<p class="form-error" role="alert">{{ error|trans }}</p>{% endif %}
     {% if app.user %}
-        <form class="independent-badge__report" action="{{ path('app_listing_report_listing', {id: listing_id}) }}" method="post">
+        <form class="listing-report__form" action="{{ path('app_listing_report', {id: listing_id}) }}" method="post">
             <input type="hidden" name="_csrf_token" value="{{ csrf_token('report') }}">
             <label>{{ 'Motif'|trans }}
                 <select name="reason" class="common-input" required>

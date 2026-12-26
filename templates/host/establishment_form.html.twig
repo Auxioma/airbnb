@@ -114,11 +114,7 @@
                 {% endfor %}
             </div>
         {% endif %}
-        <div>
-            <label for="photos">{{ 'Ajouter des photos'|trans }}{{ optional }}</label>
-            <input type="file" id="photos" name="photos[]" class="common-input" accept="image/jpeg,image/png,image/webp" multiple>
-            <p class="field-hint">{{ 'JPEG, PNG ou WebP, 15 Mo par photo. 20 photos au maximum.'|trans }}</p>
-        </div>
+        {{ include('host/_photo_input.html.twig') }}
     </fieldset>
 
     <div class="listing-form__actions">

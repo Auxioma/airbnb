@@ -7,7 +7,6 @@ use App\Enum\ListingStatus;
 use App\Service\HostListings;
 use App\Service\ListingModeration;
 use App\Service\ListingReports;
-use App\Service\OwnerDeclarations;
 use App\Service\RegistrationNumbers;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -48,7 +47,7 @@ final class ListingsController extends AbstractController
     }
 
     #[Route('/{reference<[A-Z0-9-]+>}', name: '', methods: ['GET'])]
-    public function show(string $reference, HostListings $listings, RegistrationNumbers $registrations, OwnerDeclarations $declarations, ListingReports $reports): Response
+    public function show(string $reference, HostListings $listings, RegistrationNumbers $registrations, ListingReports $reports): Response
     {
         $listing = $this->find($reference);
 
@@ -57,7 +56,6 @@ final class ListingsController extends AbstractController
             'text' => $listing->translate($listing->publicationLocale),
             'photos' => $listings->getPhotos($listing),
             'registration' => $registrations->find($listing->property),
-            'declaration' => $declarations->findValid([$listing->ownerProfile])[(string) $listing->ownerProfile->id] ?? null,
             'reports' => $reports->findOpen($listing),
             'history' => $this->moderation->getHistory($listing),
             'suspended_by_moderator' => $this->moderation->isSuspendedByModerator($listing),

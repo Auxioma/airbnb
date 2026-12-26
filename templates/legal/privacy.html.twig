@@ -1,0 +1,43 @@
+{% extends 'legal/_layout.html.twig' %}
+{% import 'legal/_field.html.twig' as field %}
+
+{% block legal_title %}{{ 'Confidentialité'|trans }}{% endblock %}
+
+{% block legal_body %}
+<h2>Responsable des données</h2>
+<p>{{ field.show(publisher.name, 'raison sociale') }}, {{ field.show(publisher.address, 'adresse du siège') }}. Contact : {{ field.show(publisher.privacy_contact, 'adresse e-mail pour les données personnelles') }}.</p>
+
+<h2>Données utilisées</h2>
+<div class="legal__table"><table>
+    <thead><tr><th>Données</th><th>Pourquoi</th><th>Base légale (à valider)</th><th>Durée</th></tr></thead>
+    <tbody>
+        <tr><td>Compte : nom, e-mail, mot de passe (enregistré sous forme d’empreinte), langue</td><td>Créer et protéger le compte</td><td>Contrat</td><td>{{ field.todo('durée après la dernière connexion') }}</td></tr>
+        <tr><td>Réservations : dates, logement, montant, état</td><td>Organiser le séjour</td><td>Contrat</td><td>{{ field.todo('durée légale') }}</td></tr>
+        <tr><td>Paiements et factures : montant, date, référence. Le site ne reçoit jamais le numéro de carte.</td><td>Comptabilité et remboursements</td><td>Obligation légale</td><td>{{ field.todo('durée de conservation comptable') }}</td></tr>
+        <tr><td>Messages entre voyageurs et hôtes</td><td>Préparer le séjour</td><td>Contrat</td><td>{{ field.todo('durée') }}</td></tr>
+        <tr><td>Avis</td><td>Informer les autres voyageurs</td><td>Intérêt légitime</td><td>{{ field.todo('durée') }}</td></tr>
+        <tr><td>Hôtes : établissement, adresse, téléphone, photos, numéro d’enregistrement</td><td>Publier les annonces</td><td>Contrat et obligation légale</td><td>{{ field.todo('durée') }}</td></tr>
+        <tr><td>Signalements et journal des actions</td><td>Modérer et protéger le site</td><td>Intérêt légitime</td><td>{{ field.todo('durée') }}</td></tr>
+    </tbody>
+</table></div>
+
+<h2>Qui reçoit ces données ?</h2>
+<ul>
+    <li>L’hôte voit le prénom du voyageur, ses dates et ses messages.</li>
+    <li>Le voyageur reçoit l’adresse exacte, l’e-mail et le téléphone de l’établissement après la confirmation de sa réservation.</li>
+    <li>Tout le monde voit le prénom de l’auteur d’un avis.</li>
+    <li>Stripe traite les paiements des séjours et des abonnements.</li>
+    <li>Google fournit la police de caractères du site et reçoit l’adresse IP du visiteur.</li>
+    <li>L’hébergeur du site : {{ field.show(publisher.host, 'nom de l’hébergeur') }}.</li>
+    <li>Le service d’envoi des e-mails : {{ field.show(publisher.mail_provider, 'nom du service') }}.</li>
+</ul>
+<p>Transferts hors de l’Union européenne : {{ field.todo('pays et garanties, en particulier pour Stripe et Google') }}.</p>
+
+<h2>Cookies et stockage dans le navigateur</h2>
+<p>Le site utilise un seul cookie, le cookie de session, nécessaire pour rester connecté. Il enregistre aussi dans le navigateur des choix comme les favoris. Il n’utilise ni publicité, ni mesure d’audience.</p>
+
+<h2>Vos droits</h2>
+<p>Vous pouvez télécharger vos données, les corriger, vous opposer à une utilisation ou supprimer votre compte depuis la page <a href="{{ path('app_privacy') }}">Mes données personnelles</a>. Nous répondons en un mois au maximum.</p>
+<p>Après une suppression, les réservations, les paiements et les avis sont gardés sans votre nom. Les factures gardent votre nom, car la loi impose de les conserver.</p>
+<p>Vous pouvez aussi déposer une réclamation auprès de la CNIL : <a href="https://www.cnil.fr/fr/plaintes" rel="noopener noreferrer">www.cnil.fr</a>.</p>
+{% endblock %}

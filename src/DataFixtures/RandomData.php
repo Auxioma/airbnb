@@ -4,7 +4,6 @@ namespace App\DataFixtures;
 
 use App\Enum\BookingMode;
 use App\Enum\BookingStatus;
-use App\Enum\DeclarationStatus;
 use App\Enum\ListingStatus;
 use App\Enum\ReviewStatus;
 use App\Enum\UserStatus;
@@ -95,10 +94,12 @@ final class RandomData
                 $amenities[] = 'pool';
             }
             $units = \array_slice($units, 0, $this->random->getInt(1, 2));
+            $owner = $this->person();
+            $status = $this->weighted([[ListingStatus::Published, 85], [ListingStatus::PendingReview, 8], [ListingStatus::Draft, 7]]);
+            // Tirage sans usage : sans lui, tous les établissements suivants changeraient dans les bases déjà remplies.
+            $this->random->getInt(1, 100);
             $establishments[$key] = [
-                'name' => $name, 'owner' => $this->person(), 'description' => $description,
-                'status' => $this->weighted([[ListingStatus::Published, 85], [ListingStatus::PendingReview, 8], [ListingStatus::Draft, 7]]),
-                'declaration' => $this->chance(40) ? DeclarationStatus::Declared : null,
+                'name' => $name, 'owner' => $owner, 'description' => $description, 'status' => $status,
                 'country' => $country, 'city' => $city, 'postal' => $postal, 'street' => $this->street(),
                 'position' => [$this->near($latitude), $this->near($longitude)], 'timezone' => $timezone,
                 'amenities' => $amenities, 'mode' => $this->pick([BookingMode::Instant, BookingMode::Request]), 'minimum' => $this->random->getInt(1, 3),
@@ -213,11 +214,6 @@ final class RandomData
     private function some(array $values, int $count): array
     {
         return \array_slice($this->random->shuffleArray($values), 0, $count);
-    }
-
-    private function chance(int $percent): bool
-    {
-        return $this->random->getInt(1, 100) <= $percent;
     }
 
     /** @param non-empty-list<array{mixed, int}> $choices valeur et poids, pour un total de 100 */

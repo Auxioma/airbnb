@@ -36,7 +36,6 @@
             <div><dt class="text-white-dark">Prix</dt><dd>{% if listing.priceAmountMinor and listing.currency %}{{ (listing.priceAmountMinor / 10 ** listing.currency.minorUnit)|money(listing.currency.code) }} par {{ {night: 'nuit', week: 'semaine', month: 'mois', year: 'an'}[listing.pricePeriod.value ?? 'night'] ?? 'séjour' }}{% else %}–{% endif %}</dd></div>
             <div><dt class="text-white-dark">Première mise en ligne</dt><dd>{{ listing.publishedAt ? format.date(listing.publishedAt) : 'Jamais' }}</dd></div>
             <div><dt class="text-white-dark">Numéro d’enregistrement</dt><dd>{{ registration ? registration.number ~ ' (' ~ registration_statuses[registration.status.value] ~ ')' : 'Aucun' }}</dd></div>
-            <div><dt class="text-white-dark">Déclaration « Hors grandes plateformes »</dt><dd>{{ declaration ? 'Du ' ~ format.date(declaration.declaredAt) : 'Aucune' }}</dd></div>
         </dl>
         <h5 class="font-semibold text-lg dark:text-white-light mt-5 mb-3">Photos ({{ photos|length }})</h5>
         <div class="grid sm:grid-cols-4 grid-cols-2 gap-4">

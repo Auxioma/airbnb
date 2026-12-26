@@ -264,6 +264,77 @@ if (search) {
 const messages = one('[data-messages]');
 if (messages) messages.scrollTop = messages.scrollHeight;
 
+/* ---------- Dépôt de photos ---------- */
+all('[data-dropzone]').forEach((zone) => {
+    const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+    const MAX_BYTES = 15_000_000;
+    const input = one('input[type="file"]', zone);
+    const area = one('[data-dropzone-area]', zone);
+    const list = one('[data-dropzone-list]', zone);
+    const error = one('[data-dropzone-error]', zone);
+    let files = [];
+
+    // Le formulaire envoie toujours le contenu du champ : la liste y est recopiée.
+    const update = () => {
+        const transfer = new DataTransfer();
+        files.forEach(({ file }) => transfer.items.add(file));
+        input.files = transfer.files;
+        list.replaceChildren(...files.map((item) => {
+            const row = document.createElement('li');
+            const image = document.createElement('img');
+            const button = document.createElement('button');
+            image.src = item.url;
+            image.alt = item.file.name;
+            button.type = 'button';
+            button.textContent = '×';
+            button.setAttribute('aria-label', zone.dataset.remove.replace('{name}', item.file.name));
+            button.addEventListener('click', () => {
+                const index = files.indexOf(item);
+                files.splice(index, 1);
+                URL.revokeObjectURL(item.url);
+                error.hidden = true;
+                update();
+                (all('button', list)[Math.min(index, files.length - 1)] ?? input).focus();
+            });
+            row.append(image, button);
+            return row;
+        }));
+    };
+
+    const add = (added) => {
+        const messages = [];
+        // Les photos déjà enregistrées comptent, sauf celles que l'hôte supprime.
+        const saved = all('[name="cover"]', input.form).length - all('[name="removed[]"]:checked', input.form).length;
+        for (const file of added) {
+            if (files.some((item) => item.file.name === file.name && item.file.size === file.size && item.file.lastModified === file.lastModified)) continue;
+            if (!TYPES.includes(file.type) || file.size > MAX_BYTES) {
+                messages.push(zone.dataset.refused.replace('{name}', file.name));
+            } else if (saved + files.length >= Number(zone.dataset.max)) {
+                messages.push(zone.dataset.full);
+                break;
+            } else {
+                files.push({ file, url: URL.createObjectURL(file) });
+            }
+        }
+        error.textContent = messages.join(' ');
+        error.hidden = !messages.length;
+        update();
+    };
+
+    zone.classList.add('is-enhanced');
+    input.addEventListener('change', () => add([...input.files]));
+    const hasFiles = (event) => event.dataTransfer?.types.includes('Files');
+    // Une photo lâchée à côté de la zone remplacerait la page, et l'hôte perdrait son formulaire.
+    ['dragover', 'drop'].forEach((type) => window.addEventListener(type, (event) => { if (hasFiles(event)) event.preventDefault(); }));
+    ['dragenter', 'dragover'].forEach((type) => area.addEventListener(type, (event) => { if (hasFiles(event)) area.classList.add('is-over'); }));
+    area.addEventListener('dragleave', (event) => { if (!area.contains(event.relatedTarget)) area.classList.remove('is-over'); });
+    area.addEventListener('drop', (event) => {
+        event.preventDefault();
+        area.classList.remove('is-over');
+        add([...event.dataTransfer.files]);
+    });
+});
+
 /* ---------- Divers ---------- */
 all('[data-demo-action]').forEach((button) => button.addEventListener('click', () => toast(button.dataset.demoAction)));
 

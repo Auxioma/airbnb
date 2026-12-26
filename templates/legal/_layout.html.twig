@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ block('legal_title') }} | Cityscape{% endblock %}
+{% block body_class %}page-legal{% endblock %}
+
+{% block body %}
+<article class="legal">
+    <h1>{{ block('legal_title') }}</h1>
+    {% if app.locale != 'fr' %}<p>{{ 'Ce texte existe seulement en français.'|trans }}</p>{% endif %}
+    <div lang="fr">
+        {% if not is_approved %}<p class="legal__draft" role="note"><strong>Projet de texte.</strong> Cette page n’est pas encore validée. Les passages surlignés sont à compléter.</p>{% endif %}
+        {% block legal_body %}{% endblock %}
+    </div>
+</article>
+{% endblock %}

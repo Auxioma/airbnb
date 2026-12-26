@@ -9,7 +9,6 @@ use App\Enum\ListingReportReason;
 use App\Enum\OrganizationRole;
 use App\Service\BookingException;
 use App\Service\BookingManager;
-use App\Service\DeclarationModeration;
 use App\Service\HostBookings;
 use App\Service\HostEstablishments;
 use App\Service\ListingCatalog;
@@ -62,7 +61,6 @@ final class FrontController extends AbstractController
         private readonly StayQuote $quote,
         private readonly PaymentAccounts $accounts,
         private readonly BookingManager $bookings,
-        private readonly DeclarationModeration $moderation,
         private readonly HostEstablishments $establishments,
         private readonly HostBookings $hostBookings,
     ) {
@@ -74,8 +72,6 @@ final class FrontController extends AbstractController
         $listings = $this->catalog->findAll();
         $categories = array_merge(...array_column($listings, 'categories'));
         ksort($categories);
-        // Les établissements hors grandes plateformes sont la raison d'être du site : leur catégorie vient en premier.
-        $categories = array_intersect_key($categories, ['independent' => true]) + $categories;
         $destinations = array_column($listings, 'country', 'city');
         uksort($destinations, (new \Collator('fr'))->compare(...));
 
@@ -112,29 +108,10 @@ final class FrontController extends AbstractController
         ]);
     }
 
-    /** Signalement « présent sur une autre plateforme » (section 6.4 du cahier des charges des établissements indépendants). */
     #[Route('/logement/{id<[A-Z0-9-]+>}/signaler', name: 'app_listing_report', methods: ['POST'])]
     #[IsGranted('ROLE_USER')]
     #[IsCsrfTokenValid('report', tokenKey: '_csrf_token')]
-    public function report(string $id, Request $request, #[CurrentUser] User $user): Response
-    {
-        $listing = $this->findListing($id)['entity'];
-        $details = trim($request->request->getString('details')) ?: null;
-        if (null !== $details && (mb_strlen($details) > 500 || !preg_match('~^https?://~i', $details) || !filter_var($details, \FILTER_VALIDATE_URL))) {
-            $this->addFlash('report_error', 'Le lien doit commencer par https:// et compter au plus 500 caractères.');
-        } elseif (!$this->moderation->report($listing, $user, $details)) {
-            throw $this->createNotFoundException('Cette annonce n’a pas de déclaration à signaler.');
-        } else {
-            $this->addFlash('report', 'Merci. Le propriétaire peut répondre, puis un modérateur décide. Le badge reste affiché pendant l’examen.');
-        }
-
-        return $this->redirectToRoute('app_listing_show', ['id' => $id], 303);
-    }
-
-    #[Route('/logement/{id<[A-Z0-9-]+>}/signaler-annonce', name: 'app_listing_report_listing', methods: ['POST'])]
-    #[IsGranted('ROLE_USER')]
-    #[IsCsrfTokenValid('report', tokenKey: '_csrf_token')]
-    public function reportListing(string $id, Request $request, #[CurrentUser] User $user, ListingReports $reports, #[Target('report.limiter')] RateLimiterFactoryInterface $limiter): Response
+    public function report(string $id, Request $request, #[CurrentUser] User $user, ListingReports $reports, #[Target('report.limiter')] RateLimiterFactoryInterface $limiter): Response
     {
         $listing = $this->findListing($id)['entity'];
         $reason = ListingReportReason::tryFrom($request->request->getString('reason'));

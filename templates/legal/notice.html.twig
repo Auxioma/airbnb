@@ -1,0 +1,30 @@
+{% extends 'legal/_layout.html.twig' %}
+{% import 'legal/_field.html.twig' as field %}
+
+{% block legal_title %}{{ 'Mentions légales'|trans }}{% endblock %}
+
+{% block legal_body %}
+<h2>Éditeur du site</h2>
+<dl>
+    <dt>Nom</dt><dd>{{ field.show(publisher.name, 'raison sociale, ou nom et prénom') }}</dd>
+    <dt>Forme juridique et capital</dt><dd>{{ field.show(publisher.legal_form, 'forme juridique et capital') }}</dd>
+    <dt>Adresse</dt><dd>{{ field.show(publisher.address, 'adresse du siège') }}</dd>
+    <dt>Immatriculation</dt><dd>{{ field.show(publisher.registration, 'RCS et numéro SIREN') }}</dd>
+    <dt>TVA intracommunautaire</dt><dd>{{ field.show(publisher.vat_number, 'numéro de TVA') }}</dd>
+    <dt>E-mail</dt><dd>{{ field.show(publisher.email, 'adresse e-mail') }}</dd>
+    <dt>Téléphone</dt><dd>{{ field.show(publisher.phone, 'numéro de téléphone') }}</dd>
+    <dt>Direction de la publication</dt><dd>{{ field.show(publisher.director, 'nom et prénom') }}</dd>
+</dl>
+
+<h2>Hébergeur</h2>
+<p>{{ field.show(publisher.host, 'nom, adresse et téléphone de l’hébergeur') }}</p>
+
+<h2>Rôle du site</h2>
+<p>Cityscape publie les annonces des hôtes et leur permet de recevoir des réservations. Le contrat de location est conclu entre le voyageur et l’hôte. Le voyageur paie directement l’hôte.</p>
+
+<h2>Signaler un contenu</h2>
+<p>Une personne connectée peut signaler une annonce avec le lien « Signaler cette annonce », en bas de la fiche. Un modérateur examine chaque signalement.</p>
+
+<h2>Médiation</h2>
+<p>{{ field.show(publisher.mediator, 'nom et adresse du médiateur de la consommation') }}</p>
+{% endblock %}

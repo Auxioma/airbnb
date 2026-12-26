@@ -1,0 +1,16 @@
+{# Sans JavaScript, le champ de fichiers reste visible et fonctionne seul. #}
+{% set max = constant('App\\Service\\ListingPhotos::MAX_COUNT') %}
+<div class="dropzone" data-dropzone data-max="{{ max }}"
+    data-refused="{{ '{name} : ce fichier n’est pas une photo JPEG, PNG ou WebP de 15 Mo au maximum.'|trans({name: '{name}'}) }}"
+    data-full="{{ '{count} photos au maximum.'|trans({count: max}) }}"
+    data-remove="{{ 'Retirer {name}'|trans({name: '{name}'}) }}">
+    <label for="photos">{{ 'Ajouter des photos'|trans }}{{ optional|default }}</label>
+    <div class="dropzone__area" data-dropzone-area>
+        <i class="las la-cloud-upload-alt" aria-hidden="true"></i>
+        <p>{{ 'Glissez vos photos ici, ou cliquez pour les choisir.'|trans }}</p>
+        <input type="file" id="photos" name="photos[]" class="common-input" accept="image/jpeg,image/png,image/webp" aria-describedby="photos-hint" multiple{% if required|default(false) %} required{% endif %}>
+    </div>
+    <p class="form-error" role="alert" data-dropzone-error hidden></p>
+    <ul class="dropzone__list" data-dropzone-list></ul>
+    <p class="field-hint" id="photos-hint">{{ 'JPEG, PNG ou WebP, 15 Mo par photo. 20 photos au maximum.'|trans }}{% if hint|default %} {{ hint }}{% endif %}</p>
+</div>

@@ -3,7 +3,6 @@
 {% set place = listings|first|default({
     city: establishment.address.city.canonicalName|default,
     country: establishment.address.country.iso2|default,
-    declared_at: null,
 }) %}
 
 {% block title %}{{ owner.publicName }}, {{ place.city }} | Cityscape{% endblock %}
@@ -14,7 +13,6 @@
     <div class="page-intro">
         <p>{{ type ?? 'Établissement'|trans }} · {{ place.city }}, {{ place.country|country_name }}</p>
         <h1>{{ owner.publicName }}{% if establishment.starRating|default %} <span class="establishment__stars" role="img" aria-label="{{ establishment.starRating }}/5">{% for i in 1..establishment.starRating %}★{% endfor %}</span>{% endif %}</h1>
-        {% if place.declared_at %}{{ include('listing/_independent_badge.html.twig', {declared_at: place.declared_at}) }}{% endif %}
         {% if owner.description %}<p class="is-text">{{ owner.description }}</p>{% endif %}
         {% if listings %}<p>{{ 'listings'|trans({count: listings|length}) }}</p>{% endif %}
     </div>

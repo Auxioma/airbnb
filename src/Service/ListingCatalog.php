@@ -64,7 +64,6 @@ final class ListingCatalog
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly TranslatorInterface $translator,
-        private readonly OwnerDeclarations $declarations,
     ) {
     }
 
@@ -144,8 +143,6 @@ final class ListingCatalog
             $calendars[(string) $calendar->listing->id] = $calendar;
         }
 
-        $declarations = $this->declarations->findValid(array_map(static fn (Listing $l) => $l->ownerProfile, $listings));
-
         $views = [];
         foreach ($listings as $listing) {
             $id = (string) $listing->id;
@@ -158,10 +155,6 @@ final class ListingCatalog
             $propertyAmenities = $amenities[(string) $property->id] ?? [];
             $listingReviews = $reviews[$id] ?? [];
             $categories = [$type->code => ['label' => $this->label($type->translations, $type->code), 'icon' => self::TYPE_ICONS[$type->code] ?? 'la-home']];
-            $declaration = $declarations[(string) $listing->ownerProfile->id] ?? null;
-            if ($declaration) {
-                $categories['independent'] = ['label' => $this->translator->trans('Hors grandes plateformes'), 'icon' => 'la-seedling'];
-            }
             if (isset($propertyAmenities['pool'])) {
                 $categories['pool'] = $propertyAmenities['pool'];
             }
@@ -173,7 +166,6 @@ final class ListingCatalog
                 'host' => $listing->ownerProfile->publicName,
                 'host_description' => $listing->ownerProfile->description,
                 'host_slug' => $listing->ownerProfile->slug,
-                'declared_at' => $declaration?->declaredAt,
                 'city' => $property->address->city->canonicalName,
                 'country' => $property->address->country->iso2,
                 'price' => $listing->priceAmountMinor / 10 ** $listing->currency->minorUnit,
