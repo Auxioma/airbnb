@@ -19,6 +19,7 @@ final class PersonalDataExport
         'messages_envoyes' => 'SELECT l.public_reference AS annonce, m.body AS texte, m.sent_at AS date FROM messages m JOIN conversations v ON v.id = m.conversation_id LEFT JOIN listings l ON l.id = v.listing_id WHERE m.sender_user_id = :user AND m.deleted_at IS NULL ORDER BY m.sent_at',
         'signalements' => 'SELECT l.public_reference AS annonce, r.reason AS motif, r.details AS texte, r.status AS etat, r.created_at AS date FROM listing_reports r JOIN listings l ON l.id = r.listing_id WHERE r.reporter_id = :user ORDER BY r.created_at',
         'etablissements' => 'SELECT COALESCE(o.public_name, g.display_name) AS nom, m.role, m.joined_at AS depuis, m.revoked_at AS jusqu_au FROM organization_members m JOIN organizations g ON g.id = m.organization_id LEFT JOIN owner_profiles o ON o.organization_id = g.id WHERE m.user_id = :user UNION ALL SELECT public_name, \'owner\', created_at, NULL FROM owner_profiles WHERE user_id = :user ORDER BY depuis',
+        'conditions_acceptees' => 'SELECT version, accepted_at AS date FROM terms_acceptances WHERE user_id = :user ORDER BY accepted_at',
         'demandes' => 'SELECT type, status AS etat, message, decision AS reponse, received_at AS date FROM privacy_requests WHERE requester_id = :user ORDER BY received_at',
     ];
 

@@ -5,10 +5,12 @@ namespace App\Tests\Controller;
 use App\Entity\Account\User;
 use App\Enum\UserStatus;
 use App\Repository\UserRepository;
+use App\Service\LegalTerms;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\MockClock;
 
 final class AccountControllerTest extends WebTestCase
 {
@@ -95,6 +97,31 @@ final class AccountControllerTest extends WebTestCase
         $this->register('ana@example.com', url: '/inscription?vers=/devenir-hote');
 
         $this->assertResponseRedirects('/devenir-hote');
+    }
+
+    /** À retirer quand app.legal_approved passe à true. */
+    public function testDraftTermsAreNotAccepted(): void
+    {
+        $this->client->request('GET', '/inscription');
+        $this->assertSelectorNotExists('[name="terms"]');
+    }
+
+    public function testTermsAreAcceptedOnceTheyAreApproved(): void
+    {
+        // Le remplacement du service dure tant que le noyau ne redémarre pas.
+        $this->client->disableReboot();
+        self::getContainer()->set(LegalTerms::class, new LegalTerms(new MockClock('2027-02-01 10:00 UTC'), true, '2027-01'));
+        $this->client->request('GET', '/inscription');
+        $this->assertSelectorExists('[name="terms"]:not([checked])');
+        $data = ['_csrf_token' => 'csrf-token', 'firstname' => 'Ana', 'lastname' => 'Diaz', 'email' => 'ana@example.com', 'password' => self::PASSWORD];
+        $this->client->request('POST', '/inscription', $data);
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertSelectorTextSame('.form-error', 'Acceptez les conditions d’utilisation pour créer un compte.');
+        $this->client->request('POST', '/inscription', $data + ['terms' => '1']);
+        $this->assertResponseRedirects('/');
+        $acceptance = self::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchAssociative('SELECT a.version, a.accepted_at FROM terms_acceptances a JOIN users u ON u.id = a.user_id WHERE u.email = ?', ['ana@example.com']);
+        $this->assertSame('2027-01', $acceptance['version']);
+        $this->assertEquals(new \DateTimeImmutable('2027-02-01 10:00 UTC'), new \DateTimeImmutable($acceptance['accepted_at']));
     }
 
     public function testLoginIsThrottled(): void

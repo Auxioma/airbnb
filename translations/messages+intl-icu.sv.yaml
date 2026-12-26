@@ -463,6 +463,8 @@
 'Faites glisser les photos pour changer leur ordre. La première est la photo principale.': 'Dra fotona för att ändra ordningen. Det första är huvudfotot.'
 'Placer avant : {name}': 'Flytta framåt: {name}'
 'Placer après : {name}': 'Flytta bakåt: {name}'
+'J’accepte les {terms} et j’ai lu la page {privacy}.': 'Jag godkänner {terms} och har läst sidan {privacy}.'
+'Acceptez les conditions d’utilisation pour créer un compte.': 'Godkänn användarvillkoren för att skapa ett konto.'
 'guests': '{count, plural, one {# gäst} other {# gäster}}'
 'bedrooms': '{count, plural, one {# sovrum} other {# sovrum}}'
 'beds': '{count, plural, one {# säng} other {# sängar}}'

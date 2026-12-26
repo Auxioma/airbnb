@@ -463,6 +463,8 @@
 'Faites glisser les photos pour changer leur ordre. La première est la photo principale.': 'Arraste as fotos para mudar a ordem. A primeira é a foto principal.'
 'Placer avant : {name}': 'Mover para antes: {name}'
 'Placer après : {name}': 'Mover para depois: {name}'
+'J’accepte les {terms} et j’ai lu la page {privacy}.': 'Aceito as {terms} e li a página {privacy}.'
+'Acceptez les conditions d’utilisation pour créer un compte.': 'Aceite as condições de utilização para criar uma conta.'
 'guests': '{count, plural, one {# viajante} other {# viajantes}}'
 'bedrooms': '{count, plural, one {# quarto} other {# quartos}}'
 'beds': '{count, plural, one {# cama} other {# camas}}'

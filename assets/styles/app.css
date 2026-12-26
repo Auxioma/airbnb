@@ -326,6 +326,9 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .password-field { position: relative; }
 .password-field .common-input { padding-right: 96px; }
 .password-field button { position: absolute; right: 8px; top: 50%; padding: 8px; transform: translateY(-50%); color: var(--ink); font-size: .85rem; font-weight: 600; text-decoration: underline; }
+.auth .auth__terms { display: flex; align-items: flex-start; gap: 10px; font-weight: 400; }
+.auth__terms input { flex: none; margin-top: 4px; }
+.auth__terms a { color: var(--ink); text-decoration: underline; }
 .auth__help { margin-top: 6px; color: var(--muted); font-size: .85rem; }
 .auth__switch { margin-top: 24px; text-align: center; }
 .auth__switch a { color: var(--ink); font-weight: 600; text-decoration: underline; }

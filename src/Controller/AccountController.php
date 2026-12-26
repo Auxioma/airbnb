@@ -8,6 +8,7 @@ use App\Entity\Reference\Locale;
 use App\Enum\UserStatus;
 use App\Repository\UserRepository;
 use App\Service\GuestTrips;
+use App\Service\LegalTerms;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -49,14 +50,14 @@ final class AccountController extends AbstractController
 
     #[Route('/inscription', name: 'app_register', methods: ['GET', 'POST'])]
     #[IsCsrfTokenValid('register', tokenKey: '_csrf_token', methods: ['POST'])]
-    public function register(Request $request, UserPasswordHasherInterface $hasher, Security $security): Response
+    public function register(Request $request, UserPasswordHasherInterface $hasher, Security $security, LegalTerms $terms): Response
     {
         $this->rememberTarget($request);
         if ($this->getUser()) {
             return $this->redirectToRoute('app_home');
         }
         if (!$request->isMethod('POST')) {
-            return $this->render('security/register.html.twig');
+            return $this->render('security/register.html.twig', ['ask_terms' => $terms->isApproved]);
         }
 
         [$email, $firstname, $lastname] = self::readIdentity($request);
@@ -66,6 +67,7 @@ final class AccountController extends AbstractController
             !$email || '' === $firstname => 'Indiquez un prénom et une adresse e-mail valide.',
             $length < 8 || $length > 1000 => '8 caractères minimum.',
             null !== $this->users->findOneByEmail($email) => self::EMAIL_TAKEN,
+            $terms->isApproved && !$request->request->getBoolean('terms') => 'Acceptez les conditions d’utilisation pour créer un compte.',
             default => null,
         };
 
@@ -80,6 +82,9 @@ final class AccountController extends AbstractController
             $user->profile->firstName = $firstname;
             $user->profile->lastName = $lastname ?: null;
             $this->em->persist($user);
+            if ($terms->isApproved) {
+                $this->em->persist($terms->accept($user));
+            }
             try {
                 $this->em->flush();
 
@@ -90,7 +95,7 @@ final class AccountController extends AbstractController
             }
         }
 
-        return $this->render('security/register.html.twig', ['error' => $error], new Response(status: 422));
+        return $this->render('security/register.html.twig', ['error' => $error, 'ask_terms' => $terms->isApproved], new Response(status: 422));
     }
 
     /** Le pare-feu "main" intercepte cette route. */

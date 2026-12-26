@@ -463,6 +463,8 @@
 'Faites glisser les photos pour changer leur ordre. La première est la photo principale.': 'Плъзнете снимките, за да промените реда им. Първата е основната снимка.'
 'Placer avant : {name}': 'Премести напред: {name}'
 'Placer après : {name}': 'Премести назад: {name}'
+'J’accepte les {terms} et j’ai lu la page {privacy}.': 'Приемам {terms} и прочетох страницата {privacy}.'
+'Acceptez les conditions d’utilisation pour créer un compte.': 'Приемете условията за ползване, за да създадете акаунт.'
 'guests': '{count, plural, one {# гост} other {# гости}}'
 'bedrooms': '{count, plural, one {# спалня} other {# спални}}'
 'beds': '{count, plural, one {# легло} other {# легла}}'

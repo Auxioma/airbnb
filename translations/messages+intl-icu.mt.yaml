@@ -463,6 +463,8 @@
 'Faites glisser les photos pour changer leur ordre. La première est la photo principale.': 'Kaxkar ir-ritratti biex tibdel l-ordni tagħhom. L-ewwel wieħed huwa r-ritratt ewlieni.'
 'Placer avant : {name}': 'Mexxi ’l quddiem: {name}'
 'Placer après : {name}': 'Mexxi lura: {name}'
+'J’accepte les {terms} et j’ai lu la page {privacy}.': 'Naċċetta l-{terms} u qrajt il-paġna {privacy}.'
+'Acceptez les conditions d’utilisation pour créer un compte.': 'Aċċetta l-kundizzjonijiet tal-użu biex toħloq kont.'
 'guests': '{count, plural, one {# mistieden} two {# mistednin} few {# mistednin} many {#-il mistieden} other {# mistieden}}'
 'bedrooms': '{count, plural, one {# kamra tas-sodda} two {# kmamar tas-sodda} few {# kmamar tas-sodda} many {#-il kamra tas-sodda} other {# kamra tas-sodda}}'
 'beds': '{count, plural, one {# sodda} two {# sodod} few {# sodod} many {#-il sodda} other {# sodda}}'

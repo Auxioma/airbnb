@@ -463,6 +463,8 @@
 'Faites glisser les photos pour changer leur ordre. La première est la photo principale.': 'Vilkite nuotraukas, kad pakeistumėte jų tvarką. Pirmoji yra pagrindinė nuotrauka.'
 'Placer avant : {name}': 'Perkelti į priekį: {name}'
 'Placer après : {name}': 'Perkelti atgal: {name}'
+'J’accepte les {terms} et j’ai lu la page {privacy}.': 'Sutinku su: {terms}, ir perskaičiau puslapį {privacy}.'
+'Acceptez les conditions d’utilisation pour créer un compte.': 'Norėdami sukurti paskyrą, sutikite su naudojimo sąlygomis.'
 'guests': '{count, plural, one {# svečias} few {# svečiai} other {# svečių}}'
 'bedrooms': '{count, plural, one {# miegamasis} few {# miegamieji} other {# miegamųjų}}'
 'beds': '{count, plural, one {# lova} few {# lovos} other {# lovų}}'

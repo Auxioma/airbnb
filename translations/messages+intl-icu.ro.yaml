@@ -463,6 +463,8 @@
 'Faites glisser les photos pour changer leur ordre. La première est la photo principale.': 'Trageți fotografiile pentru a le schimba ordinea. Prima este fotografia principală.'
 'Placer avant : {name}': 'Mută înainte: {name}'
 'Placer après : {name}': 'Mută înapoi: {name}'
+'J’accepte les {terms} et j’ai lu la page {privacy}.': 'Accept {terms} și am citit pagina {privacy}.'
+'Acceptez les conditions d’utilisation pour créer un compte.': 'Acceptați condițiile de utilizare pentru a crea un cont.'
 'guests': '{count, plural, one {# oaspete} few {# oaspeți} other {# de oaspeți}}'
 'bedrooms': '{count, plural, one {# dormitor} few {# dormitoare} other {# de dormitoare}}'
 'beds': '{count, plural, one {# pat} few {# paturi} other {# de paturi}}'

@@ -463,6 +463,8 @@
 'Faites glisser les photos pour changer leur ordre. La première est la photo principale.': 'Ziehen Sie die Fotos, um ihre Reihenfolge zu ändern. Das erste ist das Hauptfoto.'
 'Placer avant : {name}': 'Nach vorne: {name}'
 'Placer après : {name}': 'Nach hinten: {name}'
+'J’accepte les {terms} et j’ai lu la page {privacy}.': 'Ich akzeptiere die {terms} und habe die Seite {privacy} gelesen.'
+'Acceptez les conditions d’utilisation pour créer un compte.': 'Akzeptieren Sie die Nutzungsbedingungen, um ein Konto zu erstellen.'
 'guests': '{count, plural, one {# Gast} other {# Gäste}}'
 'bedrooms': '{count, plural, one {# Schlafzimmer} other {# Schlafzimmer}}'
 'beds': '{count, plural, one {# Bett} other {# Betten}}'

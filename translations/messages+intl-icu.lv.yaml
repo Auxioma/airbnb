@@ -463,6 +463,8 @@
 'Faites glisser les photos pour changer leur ordre. La première est la photo principale.': 'Velciet fotoattēlus, lai mainītu to secību. Pirmais ir galvenais fotoattēls.'
 'Placer avant : {name}': 'Pārvietot uz priekšu: {name}'
 'Placer après : {name}': 'Pārvietot atpakaļ: {name}'
+'J’accepte les {terms} et j’ai lu la page {privacy}.': 'Es piekrītu: {terms}, un esmu izlasījis lapu {privacy}.'
+'Acceptez les conditions d’utilisation pour créer un compte.': 'Lai izveidotu kontu, piekrītiet lietošanas noteikumiem.'
 'guests': '{count, plural, zero {# viesu} one {# viesis} other {# viesi}}'
 'bedrooms': '{count, plural, zero {# guļamistabu} one {# guļamistaba} other {# guļamistabas}}'
 'beds': '{count, plural, zero {# gultu} one {# gulta} other {# gultas}}'

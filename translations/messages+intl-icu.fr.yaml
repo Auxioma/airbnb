@@ -463,6 +463,8 @@
 'Faites glisser les photos pour changer leur ordre. La première est la photo principale.': 'Faites glisser les photos pour changer leur ordre. La première est la photo principale.'
 'Placer avant : {name}': 'Placer avant : {name}'
 'Placer après : {name}': 'Placer après : {name}'
+'J’accepte les {terms} et j’ai lu la page {privacy}.': 'J’accepte les {terms} et j’ai lu la page {privacy}.'
+'Acceptez les conditions d’utilisation pour créer un compte.': 'Acceptez les conditions d’utilisation pour créer un compte.'
 'guests': '{count, plural, one {# voyageur} other {# voyageurs}}'
 'bedrooms': '{count, plural, one {# chambre} other {# chambres}}'
 'beds': '{count, plural, one {# lit} other {# lits}}'

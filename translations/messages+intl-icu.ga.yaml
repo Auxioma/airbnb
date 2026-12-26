@@ -463,6 +463,8 @@
 'Faites glisser les photos pour changer leur ordre. La première est la photo principale.': 'Tarraing na grianghraif chun an t-ord a athrú. Is é an chéad cheann an príomhghrianghraf.'
 'Placer avant : {name}': 'Bog chun tosaigh: {name}'
 'Placer après : {name}': 'Bog siar: {name}'
+'J’accepte les {terms} et j’ai lu la page {privacy}.': 'Glacaim leis na {terms} agus tá an leathanach {privacy} léite agam.'
+'Acceptez les conditions d’utilisation pour créer un compte.': 'Glac leis na téarmaí úsáide chun cuntas a chruthú.'
 'guests': '{count, plural, one {# aoi} two {# aoi} few {# aoi} many {# n-aoi} other {# aoi}}'
 'bedrooms': '{count, plural, one {# seomra leapa} two {# sheomra leapa} few {# sheomra leapa} many {# seomra leapa} other {# seomra leapa}}'
 'beds': '{count, plural, one {# leaba} two {# leaba} few {# leaba} many {# leaba} other {# leaba}}'

@@ -463,6 +463,8 @@
 'Faites glisser les photos pour changer leur ordre. La première est la photo principale.': 'Træk fotos for at ændre rækkefølgen. Det første er hovedfotoet.'
 'Placer avant : {name}': 'Flyt frem: {name}'
 'Placer après : {name}': 'Flyt tilbage: {name}'
+'J’accepte les {terms} et j’ai lu la page {privacy}.': 'Jeg accepterer {terms} og har læst siden {privacy}.'
+'Acceptez les conditions d’utilisation pour créer un compte.': 'Accepter brugsvilkårene for at oprette en konto.'
 'guests': '{count, plural, one {# gæst} other {# gæster}}'
 'bedrooms': '{count, plural, one {# soveværelse} other {# soveværelser}}'
 'beds': '{count, plural, one {# seng} other {# senge}}'

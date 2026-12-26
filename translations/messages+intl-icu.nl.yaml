@@ -463,6 +463,8 @@
 'Faites glisser les photos pour changer leur ordre. La première est la photo principale.': 'Sleep de foto’s om de volgorde te wijzigen. De eerste is de hoofdfoto.'
 'Placer avant : {name}': 'Naar voren: {name}'
 'Placer après : {name}': 'Naar achteren: {name}'
+'J’accepte les {terms} et j’ai lu la page {privacy}.': 'Ik ga akkoord met de {terms} en heb de pagina {privacy} gelezen.'
+'Acceptez les conditions d’utilisation pour créer un compte.': 'Ga akkoord met de gebruiksvoorwaarden om een account aan te maken.'
 'guests': '{count, plural, one {# reiziger} other {# reizigers}}'
 'bedrooms': '{count, plural, one {# slaapkamer} other {# slaapkamers}}'
 'beds': '{count, plural, one {# bed} other {# bedden}}'

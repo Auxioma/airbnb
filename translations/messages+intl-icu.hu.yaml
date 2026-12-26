@@ -463,6 +463,8 @@
 'Faites glisser les photos pour changer leur ordre. La première est la photo principale.': 'Húzza a fotókat a sorrend módosításához. Az első a fő fotó.'
 'Placer avant : {name}': 'Előrébb: {name}'
 'Placer après : {name}': 'Hátrébb: {name}'
+'J’accepte les {terms} et j’ai lu la page {privacy}.': 'Elfogadom: {terms}, és elolvastam ezt az oldalt: {privacy}.'
+'Acceptez les conditions d’utilisation pour créer un compte.': 'Fiók létrehozásához fogadja el a felhasználási feltételeket.'
 'guests': '{count, plural, one {# vendég} other {# vendég}}'
 'bedrooms': '{count, plural, one {# hálószoba} other {# hálószoba}}'
 'beds': '{count, plural, one {# ágy} other {# ágy}}'

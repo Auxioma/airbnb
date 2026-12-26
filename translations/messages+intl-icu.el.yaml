@@ -463,6 +463,8 @@
 'Faites glisser les photos pour changer leur ordre. La première est la photo principale.': 'Σύρετε τις φωτογραφίες για να αλλάξετε τη σειρά τους. Η πρώτη είναι η κύρια φωτογραφία.'
 'Placer avant : {name}': 'Μετακίνηση πιο μπροστά: {name}'
 'Placer après : {name}': 'Μετακίνηση πιο πίσω: {name}'
+'J’accepte les {terms} et j’ai lu la page {privacy}.': 'Αποδέχομαι τους {terms} και διάβασα τη σελίδα {privacy}.'
+'Acceptez les conditions d’utilisation pour créer un compte.': 'Αποδεχτείτε τους όρους χρήσης για να δημιουργήσετε λογαριασμό.'
 'guests': '{count, plural, one {# επισκέπτης} other {# επισκέπτες}}'
 'bedrooms': '{count, plural, one {# υπνοδωμάτιο} other {# υπνοδωμάτια}}'
 'beds': '{count, plural, one {# κρεβάτι} other {# κρεβάτια}}'

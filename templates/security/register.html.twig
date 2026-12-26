@@ -30,6 +30,13 @@
             </div>
             <p class="auth__help" id="password-help">{{ '8 caractères minimum.'|trans }}</p>
 
+            {% if ask_terms %}
+                {# Jamais cochée d'avance : l'accord vient de l'utilisateur. #}
+                <label class="auth__terms"><input type="checkbox" name="terms" value="1" required> <span>{{ 'J’accepte les {terms} et j’ai lu la page {privacy}.'|trans({
+                    terms: '<a href="' ~ path('app_legal_terms') ~ '" target="_blank">' ~ 'Conditions d’utilisation'|trans|e ~ '</a>',
+                    privacy: '<a href="' ~ path('app_legal_privacy') ~ '" target="_blank">' ~ 'Confidentialité'|trans|e ~ '</a>',
+                })|raw }}</span></label>
+            {% endif %}
             <button type="submit" class="button-primary">{{ 'Créer un compte'|trans }}</button>
         </form>
         <p class="auth__switch">{{ 'Déjà inscrit ?'|trans }} <a href="{{ path('app_login') }}">{{ 'Connexion'|trans }}</a></p>

@@ -463,6 +463,8 @@
 'Faites glisser les photos pour changer leur ordre. La première est la photo principale.': 'Poradie fotiek zmeníte presunutím. Prvá je hlavná fotka.'
 'Placer avant : {name}': 'Posunúť dopredu: {name}'
 'Placer après : {name}': 'Posunúť dozadu: {name}'
+'J’accepte les {terms} et j’ai lu la page {privacy}.': 'Súhlasím s dokumentom {terms} a poznám obsah stránky {privacy}.'
+'Acceptez les conditions d’utilisation pour créer un compte.': 'Ak chcete vytvoriť účet, prijmite podmienky používania.'
 'guests': '{count, plural, one {# hosť} few {# hostia} other {# hostí}}'
 'bedrooms': '{count, plural, one {# spálňa} few {# spálne} other {# spální}}'
 'beds': '{count, plural, one {# posteľ} few {# postele} other {# postelí}}'

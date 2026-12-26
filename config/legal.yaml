@@ -2,8 +2,12 @@
 
 # Informations des pages légales. Une valeur vide (~) s'affiche « À compléter » sur la page.
 parameters:
-    # Passer à true quand un juriste a validé les trois pages : le bandeau « projet » disparaît.
+    # Passer à true quand un juriste a validé les trois pages : le bandeau « projet » disparaît,
+    # et l'inscription demande d'accepter les conditions.
     app.legal_approved: false
+
+    # À changer à chaque nouvelle version des conditions. Elle est enregistrée avec l'accord de l'utilisateur.
+    app.terms_version: '1'
 
     app.publisher:
         name: ~                  # Raison sociale, ou nom et prénom

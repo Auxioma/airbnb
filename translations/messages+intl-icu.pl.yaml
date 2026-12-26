@@ -463,6 +463,8 @@
 'Faites glisser les photos pour changer leur ordre. La première est la photo principale.': 'Przeciągnij zdjęcia, aby zmienić ich kolejność. Pierwsze jest zdjęciem głównym.'
 'Placer avant : {name}': 'Przesuń wcześniej: {name}'
 'Placer après : {name}': 'Przesuń później: {name}'
+'J’accepte les {terms} et j’ai lu la page {privacy}.': 'Akceptuję {terms} i znam treść strony {privacy}.'
+'Acceptez les conditions d’utilisation pour créer un compte.': 'Zaakceptuj warunki korzystania, aby utworzyć konto.'
 'guests': '{count, plural, one {# gość} few {# goście} many {# gości} other {# gości}}'
 'bedrooms': '{count, plural, one {# sypialnia} few {# sypialnie} many {# sypialni} other {# sypialni}}'
 'beds': '{count, plural, one {# łóżko} few {# łóżka} many {# łóżek} other {# łóżek}}'

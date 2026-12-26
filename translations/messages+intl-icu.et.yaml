@@ -463,6 +463,8 @@
 'Faites glisser les photos pour changer leur ordre. La première est la photo principale.': 'Järjekorra muutmiseks lohistage fotosid. Esimene on põhifoto.'
 'Placer avant : {name}': 'Liiguta ettepoole: {name}'
 'Placer après : {name}': 'Liiguta tahapoole: {name}'
+'J’accepte les {terms} et j’ai lu la page {privacy}.': 'Nõustun lehega {terms} ja olen lugenud lehte {privacy}.'
+'Acceptez les conditions d’utilisation pour créer un compte.': 'Konto loomiseks nõustuge kasutustingimustega.'
 'guests': '{count, plural, one {# külaline} other {# külalist}}'
 'bedrooms': '{count, plural, one {# magamistuba} other {# magamistuba}}'
 'beds': '{count, plural, one {# voodi} other {# voodit}}'
