@@ -3,10 +3,10 @@
         <div class="relative bg-white flex w-full items-center px-5 py-2.5 dark:bg-[#0e1726]">
             <div class="horizontal-logo flex lg:hidden justify-between items-center ltr:mr-2 rtl:ml-2">
                 <a href="{{ path('app_admin_dashboard') }}" class="main-logo flex items-center shrink-0">
-                    <img class="w-8 ltr:-ml-1 rtl:-mr-1 inline" src="{{ asset('admin/images/logo.svg') }} "
+                    <img class="w-8 ltr:-ml-1 rtl:-mr-1 inline" src="{{ asset('images/logo/favicon.png') }} "
                         alt="image" />
                     <span
-                        class="text-2xl ltr:ml-1.5 rtl:mr-1.5  font-semibold  align-middle hidden md:inline dark:text-white-light transition-all duration-300">VRISTO</span>
+                        class="text-2xl ltr:ml-1.5 rtl:mr-1.5  font-semibold  align-middle hidden md:inline dark:text-white-light transition-all duration-300">Cityscape</span>
                 </a>
 
                 <a href="javascript:;"
@@ -26,12 +26,12 @@
                 <div class="sm:ltr:mr-auto sm:rtl:ml-auto" x-data="{ search: false }" @click.outside="search = false">
                     <form
                         class="sm:relative absolute inset-x-0 sm:top-0 top-1/2 sm:translate-y-0 -translate-y-1/2 sm:mx-0 mx-4 z-10 sm:block hidden"
-                        :class="{ '!block': search }" @submit.prevent="search = false">
+                        :class="{ '!block': search }" action="{{ path('app_admin_search') }}" method="get" role="search">
                         <div class="relative">
-                            <input type="text"
+                            <input type="search" name="q" value="{{ app.current_route == 'app_admin_search' ? app.request.query.get('q') }}" maxlength="100" aria-label="Rechercher une annonce ou une réservation"
                                 class="form-input ltr:pl-9 rtl:pr-9 ltr:sm:pr-4 rtl:sm:pl-4 ltr:pr-9 rtl:pl-9 peer sm:bg-transparent bg-gray-100 placeholder:tracking-widest"
                                 placeholder="Rechercher…" />
-                            <button type="button"
+                            <button type="submit" aria-label="Rechercher"
                                 class="absolute w-9 h-9 inset-0 ltr:right-auto rtl:left-auto appearance-none peer-focus:text-primary">
                                 <svg class="mx-auto" width="16" height="16" viewBox="0 0 24 24"
                                     fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -116,94 +116,10 @@
                     </a>
                 </div>
 
+                {% set tasks = admin_tasks() %}
+                {% set task_count = tasks|reduce((sum, count) => sum + count, 0) %}
                 <div class="dropdown" x-data="dropdown" @click.outside="open = false">
-                    <a href="javascript:;"
-                        class="block p-2 rounded-full bg-white-light/40 dark:bg-dark/40 hover:text-primary hover:bg-white-light/90 dark:hover:bg-dark/60"
-                        @click="toggle">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
-                            xmlns="http://www.w3.org/2000/svg">
-                            <path
-                                d="M22 10C22.0185 10.7271 22 11.0542 22 12C22 15.7712 22 17.6569 20.8284 18.8284C19.6569 20 17.7712 20 14 20H10C6.22876 20 4.34315 20 3.17157 18.8284C2 17.6569 2 15.7712 2 12C2 8.22876 2 6.34315 3.17157 5.17157C4.34315 4 6.22876 4 10 4H13"
-                                stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                            <path
-                                d="M6 8L8.1589 9.79908C9.99553 11.3296 10.9139 12.0949 12 12.0949C13.0861 12.0949 14.0045 11.3296 15.8411 9.79908"
-                                stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                            <circle cx="19" cy="5" r="3" stroke="currentColor"
-                                stroke-width="1.5" />
-                        </svg>
-                    </a>
-                    <ul x-cloak x-show="open" x-transition x-transition.duration.300ms
-                        class="top-11 !py-0 text-dark dark:text-white-dark w-[300px] ltr:-right-16 sm:ltr:-right-2 rtl:-left-16 sm:rtl:-left-2 sm:w-[375px] text-xs">
-                        <li class="mb-5">
-                            <div class="overflow-hidden relative rounded-t-md !p-5 text-white">
-                                <div
-                                    class="absolute h-full w-full bg-admin-menu bg-no-repeat bg-center bg-cover inset-0">
-                                </div>
-                                <h4 class="font-semibold relative z-10 text-lg">Messages</h4>
-                            </div>
-                        </li>
-                        <template x-for="msg in messages">
-                            <li>
-                                <div class="flex items-center px-5 py-3" @click.self="toggle">
-                                    <div x-html="msg.image"></div>
-                                    <span class="px-3 dark:text-gray-500">
-                                        <div class="font-semibold text-sm dark:text-white-light/90"
-                                            x-text="msg.title"></div>
-                                        <div x-text="msg.message"></div>
-                                    </span>
-                                    <span
-                                        class="font-semibold bg-white-dark/20 rounded text-dark/60 px-1 ltr:ml-auto rtl:mr-auto whitespace-pre dark:text-white-dark ltr:mr-2 rtl:ml-2"
-                                        x-text="msg.time"></span>
-                                    <span class="text-neutral-300 hover:text-danger" @click="removeMessage(msg.id)">
-                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
-                                            xmlns="http://www.w3.org/2000/svg">
-                                            <circle opacity="0.5" cx="12" cy="12" r="10"
-                                                stroke="currentColor" stroke-width="1.5" />
-                                            <path d="M14.5 9.50002L9.5 14.5M9.49998 9.5L14.5 14.5"
-                                                stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                                        </svg>
-                                    </span>
-                                </div>
-                            </li>
-                        </template>
-                        <template x-if="messages.length">
-                            <li class="border-t border-white-light text-center dark:border-white/10 mt-5 ">
-                                <div class="flex items-center px-4 py-4 text-primary font-semibold group dark:text-gray-400  justify-center cursor-pointer"
-                                    @click="toggle">
-                                    <span class="group-hover:underline ltr:mr-1 rtl:ml-1">VOIR TOUTE L’ACTIVITÉ</span>
-                                    <svg class="w-4 h-4 group-hover:translate-x-1 transition duration-300 ltr:ml-1 rtl:mr-1"
-                                        viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                        <path d="M4 12H20M20 12L14 6M20 12L14 18" stroke="currentColor"
-                                            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                                    </svg>
-                                </div>
-                            </li>
-                        </template>
-                        <template x-if="!messages.length">
-                            <li class="mb-5">
-                                <div class="!grid place-content-center hover:!bg-transparent text-lg min-h-[200px]">
-                                    <div class="mx-auto ring-4 ring-primary/30 rounded-full mb-4 text-primary">
-                                        <svg width="40" height="40" viewBox="0 0 20 20" fill="none"
-                                            xmlns="http://www.w3.org/2000/svg">
-                                            <path opacity="0.5"
-                                                d="M20 10C20 4.47715 15.5228 0 10 0C4.47715 0 0 4.47715 0 10C0 15.5228 4.47715 20 10 20C15.5228 20 20 15.5228 20 10Z"
-                                                fill="currentColor" />
-                                            <path
-                                                d="M10 4.25C10.4142 4.25 10.75 4.58579 10.75 5V11C10.75 11.4142 10.4142 11.75 10 11.75C9.58579 11.75 9.25 11.4142 9.25 11V5C9.25 4.58579 9.58579 4.25 10 4.25Z"
-                                                fill="currentColor" />
-                                            <path
-                                                d="M10 15C10.5523 15 11 14.5523 11 14C11 13.4477 10.5523 13 10 13C9.44772 13 9 13.4477 9 14C9 14.5523 9.44772 15 10 15Z"
-                                                fill="currentColor" />
-                                        </svg>
-                                    </div>
-                                    Aucune donnée.
-                                </div>
-                            </li>
-                        </template>
-                    </ul>
-                </div>
-                <div class="dropdown" x-data="dropdown" @click.outside="open = false">
-                    <a href="javascript:;"
+                    <button type="button" aria-label="Tâches en attente : {{ task_count }}" :aria-expanded="open"
                         class="relative block p-2 rounded-full bg-white-light/40 dark:bg-dark/40 hover:text-primary hover:bg-white-light/90 dark:hover:bg-dark/60"
                         @click="toggle">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
@@ -215,86 +131,16 @@
                                 stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
                             <path d="M12 6V10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
                         </svg>
-
-                        <span class="flex absolute w-3 h-3 ltr:right-0 rtl:left-0 top-0">
-                            <span
-                                class="animate-ping absolute ltr:-left-[3px] rtl:-right-[3px] -top-[3px] inline-flex h-full w-full rounded-full bg-success/50 opacity-75"></span>
-                            <span class="relative inline-flex rounded-full w-[6px] h-[6px] bg-success"></span>
-                        </span>
-                    </a>
-                    <ul x-cloak x-show="open" x-transition x-transition.duration.300ms
+                        {% if task_count %}<span class="flex absolute w-3 h-3 ltr:right-0 rtl:left-0 top-0"><span class="relative inline-flex rounded-full w-[6px] h-[6px] bg-success"></span></span>{% endif %}
+                    </button>
+                    <ul x-cloak x-show="open" x-transition x-transition.duration.300ms data-tasks
                         class="ltr:-right-2 rtl:-left-2 top-11 !py-0 text-dark dark:text-white-dark w-[300px] sm:w-[350px] divide-y dark:divide-white/10">
-                        <li>
-                            <div
-                                class="flex items-center px-4 py-2 justify-between font-semibold hover:!bg-transparent">
-                                <h4 class="text-lg">Notification</h4>
-                                <template x-if="notifications.length">
-                                    <span class="badge bg-primary/80" x-text="notifications.length + 'New'"></span>
-                                </template>
-                            </div>
-                        </li>
-                        <template x-for="notification in notifications">
-                            <li class=" dark:text-white-light/90 ">
-                                <div class="flex items-center px-4 py-2 group" @click.self="toggle">
-                                    <div class="grid place-content-center rounded">
-                                        <div class="w-12 h-12 relative">
-                                            <img class="w-12 h-12 rounded-full object-cover"
-                                                :src="`${adminImage(`${notification.profile}`)}`"
-                                                alt="image" />
-                                            <span
-                                                class="bg-success w-2 h-2 rounded-full block absolute right-[6px] bottom-0"></span>
-                                        </div>
-                                    </div>
-                                    <div class="ltr:pl-3 rtl:pr-3 flex flex-auto">
-                                        <div class="ltr:pr-3 rtl:pl-3">
-                                            <h6 x-html="notification.message"></h6>
-                                            <span class="text-xs block font-normal dark:text-gray-500"
-                                                x-text="notification.time"></span>
-                                        </div>
-                                        <button type="button"
-                                            class="ltr:ml-auto rtl:mr-auto text-neutral-300 hover:text-danger opacity-0 group-hover:opacity-100"
-                                            @click="removeNotification(notification.id)">
-                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
-                                                xmlns="http://www.w3.org/2000/svg">
-                                                <circle opacity="0.5" cx="12" cy="12" r="10"
-                                                    stroke="currentColor" stroke-width="1.5" />
-                                                <path d="M14.5 9.50002L9.5 14.5M9.49998 9.5L14.5 14.5"
-                                                    stroke="currentColor" stroke-width="1.5"
-                                                    stroke-linecap="round" />
-                                            </svg>
-                                        </button>
-                                    </div>
-                                </div>
-                            </li>
-                        </template>
-                        <template x-if="notifications.length">
-                            <li>
-                                <div class="p-4">
-                                    <button class="btn btn-primary block w-full btn-small" @click="toggle">Lire toutes les notifications</button>
-                                </div>
-                            </li>
-                        </template>
-                        <template x-if="!notifications.length">
-                            <li>
-                                <div class="!grid place-content-center hover:!bg-transparent text-lg min-h-[200px]">
-                                    <div class="mx-auto ring-4 ring-primary/30 rounded-full mb-4 text-primary">
-                                        <svg width="40" height="40" viewBox="0 0 20 20" fill="none"
-                                            xmlns="http://www.w3.org/2000/svg">
-                                            <path opacity="0.5"
-                                                d="M20 10C20 4.47715 15.5228 0 10 0C4.47715 0 0 4.47715 0 10C0 15.5228 4.47715 20 10 20C15.5228 20 20 15.5228 20 10Z"
-                                                fill="currentColor" />
-                                            <path
-                                                d="M10 4.25C10.4142 4.25 10.75 4.58579 10.75 5V11C10.75 11.4142 10.4142 11.75 10 11.75C9.58579 11.75 9.25 11.4142 9.25 11V5C9.25 4.58579 9.58579 4.25 10 4.25Z"
-                                                fill="currentColor" />
-                                            <path
-                                                d="M10 15C10.5523 15 11 14.5523 11 14C11 13.4477 10.5523 13 10 13C9.44772 13 9 13.4477 9 14C9 14.5523 9.44772 15 10 15Z"
-                                                fill="currentColor" />
-                                        </svg>
-                                    </div>
-                                    Aucune donnée.
-                                </div>
-                            </li>
-                        </template>
+                        <li><div class="flex items-center px-4 py-2 justify-between font-semibold hover:!bg-transparent"><h4 class="text-lg">À traiter</h4>{% if task_count %}<span class="badge bg-primary/80">{{ task_count }}</span>{% endif %}</div></li>
+                        {% for key, count in tasks %}
+                            <li><a href="{{ key == 'listings' ? path('app_admin_listings', {etat: 'pending_review'}) : path('app_admin_moderation') }}" class="flex items-center justify-between px-4 py-3">
+                                <span>{{ {listings: 'Annonces à valider', reports: 'Annonces signalées', declarations: 'Déclarations contestées', registrations: 'Numéros d’enregistrement à vérifier'}[key] }}</span><strong>{{ count }}</strong>
+                            </a></li>
+                        {% else %}<li><p class="px-4 py-5">Rien à traiter.</p></li>{% endfor %}
                     </ul>
                 </div>
                 <div class="dropdown flex-shrink-0" x-data="dropdown" @click.outside="open = false">
@@ -381,66 +227,6 @@
                         }
                     }
                 }
-            },
-
-            notifications: [{
-                    id: 1,
-                    profile: 'user-profile.jpeg',
-                    message: '<strong class="text-sm mr-1">John Doe</strong>vous invite à <strong>Prototyping</strong>',
-                    time: '45 min ago',
-                },
-                {
-                    id: 2,
-                    profile: 'profile-34.jpeg',
-                    message: '<strong class="text-sm mr-1">Adam Nolan</strong>vous a mentionné dans <strong>UX Basics</strong>',
-                    time: '9h Ago',
-                },
-                {
-                    id: 3,
-                    profile: 'profile-16.jpeg',
-                    message: '<strong class="text-sm mr-1">Anna Morgan</strong>a envoyé un fichier',
-                    time: '9h Ago',
-                }
-            ],
-
-            messages: [{
-                    id: 1,
-                    image: '<span class="grid place-content-center w-9 h-9 rounded-full bg-success-light dark:bg-success text-success dark:text-success-light"><svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg></span>',
-                    title: 'Félicitations !',
-                    message: 'Votre système est à jour.',
-                    time: '1hr',
-                },
-                {
-                    id: 2,
-                    image: '<span class="grid place-content-center w-9 h-9 rounded-full bg-info-light dark:bg-info text-info dark:text-info-light"><svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></span>',
-                    title: 'Le saviez-vous ?',
-                    message: 'Vous pouvez changer de plan de travail.',
-                    time: '2hr',
-                },
-                {
-                    id: 3,
-                    image: '<span class="grid place-content-center w-9 h-9 rounded-full bg-danger-light dark:bg-danger text-danger dark:text-danger-light"><svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></span>',
-                    title: 'Une erreur est survenue',
-                    message: 'Envoyer un rapport',
-                    time: '2days',
-                },
-                {
-                    id: 4,
-                    image: '<span class="grid place-content-center w-9 h-9 rounded-full bg-warning-light dark:bg-warning text-warning dark:text-warning-light"><svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">    <circle cx="12" cy="12" r="10"></circle>    <line x1="12" y1="8" x2="12" y2="12"></line>    <line x1="12" y1="16" x2="12.01" y2="16"></line></svg></span>',
-                    title: 'Attention',
-                    message: 'Votre mot de passe est faible.',
-                    time: '5days',
-                },
-            ],
-
-
-
-            removeNotification(value) {
-                this.notifications = this.notifications.filter((d) => d.id !== value);
-            },
-
-            removeMessage(value) {
-                this.messages = this.messages.filter((d) => d.id !== value);
             },
         }));
     });

@@ -1,0 +1,36 @@
+{% extends 'admin/components/layout/default.html.twig' %}
+{% import 'booking/_format.html.twig' as format %}
+
+{% block content %}
+<div>
+    <h2 class="text-xl">{{ search ? 'Résultats pour « ' ~ search ~ ' »' : 'Recherche' }}</h2>
+    {% if not search %}<p class="mt-5">Cherchez une référence, un titre, un hôte, une ville ou un voyageur.</p>{% else %}
+    <div class="mt-5 panel p-0 border-0 overflow-hidden">
+        <div class="flex items-center justify-between p-5"><h5 class="font-semibold text-lg dark:text-white-light">Annonces ({{ listing_count }})</h5>{% if listing_count > listings|length %}<a class="text-primary hover:underline" href="{{ path('app_admin_listings', {q: search}) }}">Voir toutes ces annonces</a>{% endif %}</div>
+        <div class="table-responsive"><table class="table-striped table-hover"><tbody>
+        {% for listing in listings %}
+            <tr data-listing="{{ listing.reference }}">
+                <td><a class="text-primary hover:underline" href="{{ path('app_admin_listing', {reference: listing.reference}) }}">{{ listing.title ?? listing.reference }}</a><div class="text-white-dark">{{ listing.reference }}</div></td>
+                <td>{{ listing.owner }}</td>
+                <td>{{ listing.city ? listing.city ~ ', ' }}{{ listing.country|country_name }}</td>
+                <td>{{ include('admin/_listing_status.html.twig', {status: listing.status}) }}</td>
+            </tr>
+        {% else %}<tr><td>Aucune annonce trouvée.</td></tr>{% endfor %}
+        </tbody></table></div>
+    </div>
+    <div class="mt-5 panel p-0 border-0 overflow-hidden">
+        <div class="flex items-center justify-between p-5"><h5 class="font-semibold text-lg dark:text-white-light">Réservations ({{ booking_count }})</h5>{% if booking_count > bookings|length %}<a class="text-primary hover:underline" href="{{ path('app_admin_bookings', {q: search}) }}">Voir toutes ces réservations</a>{% endif %}</div>
+        <div class="table-responsive"><table class="table-striped table-hover"><tbody>
+        {% for booking in bookings %}
+            <tr data-booking="{{ booking.reference }}">
+                <td><a class="text-primary hover:underline" href="{{ path('app_admin_booking', {reference: booking.reference}) }}">{{ booking.reference }}</a><div class="text-white-dark">{{ booking.title ?? booking.listing }}</div></td>
+                <td>{{ booking.guest }}<div class="text-white-dark">{{ booking.email }}</div></td>
+                <td>{{ format.short(booking.checkin) }} – {{ format.date(booking.checkout) }}</td>
+                <td>{{ include('admin/_booking_status.html.twig', {status: booking.status}) }}</td>
+            </tr>
+        {% else %}<tr><td>Aucune réservation trouvée.</td></tr>{% endfor %}
+        </tbody></table></div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -40,6 +40,28 @@ final class AdminDashboardTest extends WebTestCase
         $this->assertResponseIsSuccessful();
     }
 
+    public function testHeaderSearchesAndShowsTheTasks(): void
+    {
+        $this->loadPage();
+        $this->assertSelectorTextContains('[data-tasks]', 'Annonces signalées');
+        $this->assertSelectorTextNotContains('body', 'John Doe');
+
+        $this->client->request('GET', '/admin/recherche', ['q' => ' demo-02-1 ']);
+        $this->assertResponseRedirects('/admin/annonces/DEMO-02-1');
+        $booking = $this->db()->fetchOne('SELECT public_reference FROM bookings LIMIT 1');
+        $this->client->request('GET', '/admin/recherche', ['q' => strtolower($booking)]);
+        $this->assertResponseRedirects('/admin/reservations/'.$booking);
+
+        $this->client->request('GET', '/admin/recherche', ['q' => 'corvelune']);
+        $this->assertSelectorCount(2, '[data-listing]');
+        $this->assertSelectorCount(min(10, $this->db()->fetchOne("SELECT COUNT(*) FROM bookings b JOIN owner_profiles o ON o.id = b.owner_profile_id WHERE o.public_name = 'Maison Corvelune'")), '[data-booking]');
+        foreach (['', '<script>'] as $search) {
+            $this->client->request('GET', '/admin/recherche', ['q' => $search]);
+            $this->assertResponseIsSuccessful();
+            $this->assertSelectorNotExists('[data-listing]');
+        }
+    }
+
     public function testRecurringRevenueUsesMonthlyPricesAndPermanentDiscounts(): void
     {
         $this->db()->executeStatement("UPDATE subscriptions SET status = 'expired', promotion_code_id = NULL");
