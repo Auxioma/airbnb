@@ -1,0 +1,33 @@
+{% macro show(value, currency) %}{{ currency ? value|money : value|local_number }}{% endmacro %}
+{# Une seule série : le titre la nomme. Le survol, le clavier et le tableau donnent chaque valeur. #}
+{% set highest = max(months|map(m => m.value)) %}
+{# Graduation ronde : 1, 2 ou 5 fois une puissance de dix. #}
+{% set power = highest > 0 ? 10 ** ((highest / 4)|round(0, 'ceil')|length - 1) : 1 %}
+{% set step = [1, 2, 5, 10]|map(n => n * power)|filter(n => n * 4 >= highest)|first %}
+{% set top = max(step, step * (highest / step)|round(0, 'ceil')) %}
+{% set labelled = false %}
+<div class="panel h-full">
+    <h5 class="font-semibold text-lg dark:text-white-light">{{ title }}</h5>
+    <p class="text-white-dark">{{ subtitle }}</p>
+    <div class="month-chart">
+        <div class="month-chart__plot">
+            {% for i in 0..(top / step) %}<span class="month-chart__line" style="bottom: {{ i * step / top * 100 }}%"><i>{{ _self.show(i * step, currency) }}</i></span>{% endfor %}
+            {% for month in months %}
+                {% set is_label = highest > 0 and month.value == highest and not labelled %}
+                {% if is_label %}{% set labelled = true %}{% endif %}
+                <div class="month-chart__band" tabindex="0" aria-label="{{ month.date|local_date('yMMMM') }} : {{ _self.show(month.value, currency) }}">
+                    <div class="month-chart__bar" style="height: {{ month.value / top * 100 }}%">{% if is_label %}<b>{{ _self.show(month.value, currency) }}</b>{% endif %}</div>
+                    <span class="month-chart__tip" aria-hidden="true"><strong>{{ _self.show(month.value, currency) }}</strong>{{ month.date|local_date('yMMMM') }}</span>
+                </div>
+            {% endfor %}
+        </div>
+        <div class="month-chart__months" aria-hidden="true">{% for month in months %}<span>{{ month.date|local_date('MMM') }}</span>{% endfor %}</div>
+    </div>
+    <details class="mt-5">
+        <summary class="cursor-pointer text-primary">Voir le tableau</summary>
+        <table class="mt-3" data-chart="{{ id }}">
+            <thead><tr><th>Mois</th><th>{{ title }}</th></tr></thead>
+            <tbody>{% for month in months %}<tr><td>{{ month.date|local_date('yMMMM') }}</td><td>{{ _self.show(month.value, currency) }}</td></tr>{% endfor %}</tbody>
+        </table>
+    </details>
+</div>

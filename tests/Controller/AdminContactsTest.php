@@ -62,7 +62,10 @@ final class AdminContactsTest extends WebTestCase
         $this->assertStringContainsString('Sarlat-la-Canéda, France', $row);
 
         $links = $crawler->filter('.sidebar a')->extract(['href']);
-        $this->assertSame(array_search('/admin/apps/chat', $links, true) - 1, array_search('/admin/apps/utilisateurs', $links, true));
+        $this->assertSame(['/admin/apps/hote', '/admin/apps/utilisateurs', '/admin/apps/contacts'], \array_slice($links, -3));
+        // Les pages de démonstration du thème ne sont pas dans le menu.
+        $this->assertSelectorNotExists('a[href="/admin/apps/chat"]');
+        $this->assertSame([], array_diff($crawler->filter('.sidebar li a')->extract(['href']), $crawler->filter('.horizontal-menu a')->extract(['href'])));
     }
 
     public function testSuspendedAccountIsLoggedOutUntilItIsReactivated(): void
