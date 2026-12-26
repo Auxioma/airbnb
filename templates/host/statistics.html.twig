@@ -1,0 +1,85 @@
+{% extends 'host/base.html.twig' %}
+{% import 'booking/_format.html.twig' as format %}
+
+{% block page_title %}{{ 'Statistiques'|trans }}{% endblock %}
+
+{% macro rate(value) %}{{ value is null ? '–' : (value * 100)|local_number(1) ~ ' %' }}{% endmacro %}
+
+{% block host_body %}
+{% set is_months = period == 'mois' %}
+{% set best = max(buckets|map(b => b.views)) %}
+{# Graduation ronde : 1, 2 ou 5 fois une puissance de dix. #}
+{% set power = best > 0 ? 10 ** ((best / 4)|round(0, 'ceil')|length - 1) : 1 %}
+{% set step = [1, 2, 5, 10]|map(n => n * power)|filter(n => n * 4 >= best)|first %}
+{% set top = max(step, step * (best / step)|round(0, 'ceil')) %}
+<h1>{{ 'Statistiques'|trans }}</h1>
+<nav class="host-listing__actions" aria-label="{{ 'Période'|trans }}">
+    {% for value, label in {semaines: '12 dernières semaines'|trans, mois: '12 derniers mois'|trans} %}
+        <a href="{{ path('app_host_statistics', {periode: value}) }}" class="button-small{{ value == period ? ' button-small--dark' }}"{% if value == period %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+</nav>
+<p class="calendar-help">{% if since %}{{ 'Vues comptées depuis le {date}.'|trans({date: format.date(since)}) }} {% endif %}{{ 'Vos propres visites et celles des robots ne comptent pas.'|trans }}</p>
+
+<dl class="stats">
+    <div><dt>{{ 'Vues'|trans }}</dt><dd>{{ totals.views|local_number }}</dd></div>
+    <div><dt>{{ 'Demandes'|trans }}</dt><dd>{{ totals.requests|local_number }}</dd></div>
+    <div><dt>{{ 'Réservations confirmées'|trans }}</dt><dd>{{ totals.confirmed|local_number }}</dd></div>
+    <div><dt>{{ 'Vues suivies d’une demande'|trans }}</dt><dd>{{ _self.rate(totals.rate) }}</dd></div>
+</dl>
+
+<section class="host-section">
+    <h2 id="chart-title">{{ (is_months ? 'Vues par mois' : 'Vues par semaine')|trans }}</h2>
+    <div class="chart" role="group" aria-labelledby="chart-title">
+        <div class="chart__grid" aria-hidden="true">
+            {% for value in range(top, 0, -step) %}<span style="bottom: {{ value / top * 100 }}%">{{ value|local_number }}</span>{% endfor %}
+        </div>
+        <div class="chart__bars">
+            {% for item in buckets %}
+                {% set date = is_months ? format.month(item.date) : format.short(item.date) ~ ' – ' ~ format.short(item.date|date_modify('+6 days')) %}
+                <div class="chart__bar" tabindex="0" role="img" aria-label="{{ date }} : {{ item.views|local_number }}">
+                    <span class="chart__fill" style="height: {{ item.views / top * 100 }}%">
+                        {% if item.views > 0 and (item.views == best or loop.last) %}<b>{{ item.views|local_number }}</b>{% endif %}
+                    </span>
+                    <span class="chart__tip"><strong>{{ item.views|local_number }}</strong>{{ date }}{{ loop.last ? ' (' ~ 'En cours'|trans ~ ')' }}</span>
+                </div>
+            {% endfor %}
+        </div>
+        <div class="chart__labels" aria-hidden="true">
+            {% for item in buckets %}<span>{{ is_months ? item.date|local_date('LLL') : format.short(item.date) }}</span>{% endfor %}
+        </div>
+    </div>
+    <details class="chart-table">
+        <summary>{{ 'Voir les chiffres'|trans }}</summary>
+        <table class="host-table">
+            <thead><tr><th scope="col">{{ 'Période'|trans }}</th><th scope="col" class="is-number">{{ 'Vues'|trans }}</th></tr></thead>
+            <tbody>{% for item in buckets|reverse %}<tr><td>{{ is_months ? format.month(item.date) : format.short(item.date) ~ ' – ' ~ format.short(item.date|date_modify('+6 days')) }}</td><td class="is-number">{{ item.views|local_number }}</td></tr>{% endfor %}</tbody>
+        </table>
+    </details>
+</section>
+
+<section class="host-section">
+    <h2>{{ 'Annonces'|trans }}</h2>
+    <div class="host-table__scroll">
+        <table class="host-table">
+            <thead><tr>
+                <th scope="col">{{ 'Logement'|trans }}</th>
+                <th scope="col" class="is-number">{{ 'Vues'|trans }}</th>
+                <th scope="col" class="is-number">{{ 'Demandes'|trans }}</th>
+                <th scope="col" class="is-number">{{ 'Réservations confirmées'|trans }}</th>
+                <th scope="col" class="is-number">{{ 'Vues suivies d’une demande'|trans }}</th>
+            </tr></thead>
+            <tbody>
+            {% for listing in listings %}
+                <tr data-statistics="{{ listing.id }}">
+                    <td><a href="{{ path('app_host_listing_edit', {id: listing.id}) }}">{{ listing.title }}</a></td>
+                    <td class="is-number">{{ listing.views|local_number }}</td>
+                    <td class="is-number">{{ listing.requests|local_number }}</td>
+                    <td class="is-number">{{ listing.confirmed|local_number }}</td>
+                    <td class="is-number">{{ _self.rate(listing.rate) }}</td>
+                </tr>
+            {% else %}<tr><td colspan="5">{{ 'Vous n’avez pas encore d’annonce.'|trans }}</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

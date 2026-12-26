@@ -567,6 +567,8 @@ button.day:hover { border-color: var(--ink); }
     .host-nav { order: 3; width: 100%; height: 48px; }
 }
 .host-section > h3 { margin-top: 32px; }
+.host-table__scroll { overflow-x: auto; }
+.host-table__scroll .host-table { min-width: 640px; }
 .payout__form { display: grid; gap: 8px; }
 .privacy h2 { font-size: 1.375rem; }
 .privacy form { margin-top: 16px; }

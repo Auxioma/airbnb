@@ -13,6 +13,7 @@ use App\Service\HostBookings;
 use App\Service\HostEstablishments;
 use App\Service\ListingCatalog;
 use App\Service\ListingReports;
+use App\Service\ListingStatistics;
 use App\Service\PaymentAccounts;
 use App\Service\RegistrationNumbers;
 use App\Service\StayQuote;
@@ -96,9 +97,10 @@ final class FrontController extends AbstractController
     }
 
     #[Route('/logement/{id<[A-Z0-9-]+>}', name: 'app_listing_show', methods: ['GET'])]
-    public function show(string $id, RegistrationNumbers $registrations): Response
+    public function show(string $id, Request $request, RegistrationNumbers $registrations, ListingStatistics $statistics, #[CurrentUser] ?User $user): Response
     {
         $listing = $this->findListing($id);
+        $statistics->recordView($listing['entity'], $request, $user);
 
         return $this->render('listing/show.html.twig', [
             'listing' => $listing,
