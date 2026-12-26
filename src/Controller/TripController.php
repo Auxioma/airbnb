@@ -8,8 +8,10 @@ use App\Payment\PaymentException;
 use App\Service\BookingException;
 use App\Service\BookingManager;
 use App\Service\GuestTrips;
+use App\Service\Reviews;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -32,7 +34,7 @@ final class TripController extends AbstractController
     }
 
     #[Route('', name: 'app_trip', methods: ['GET'])]
-    public function show(string $reference, #[CurrentUser] User $user): Response
+    public function show(string $reference, Reviews $reviews, #[CurrentUser] User $user): Response
     {
         $booking = $this->findBooking($user, $reference);
         try {
@@ -42,7 +44,25 @@ final class TripController extends AbstractController
             $this->logger->error($e->getMessage());
         }
 
-        return $this->render('booking/trip.html.twig', ['trip' => $this->trips->toViews([$booking])[0]]);
+        return $this->render('booking/trip.html.twig', ['trip' => $this->trips->toViews([$booking])[0], 'review' => $reviews->find($booking), 'deadline' => $reviews->getDeadline($booking)]);
+    }
+
+    #[Route('/avis', name: 'app_trip_review', methods: ['POST'])]
+    #[IsCsrfTokenValid('booking', tokenKey: '_csrf_token')]
+    public function review(string $reference, Request $request, Reviews $reviews, #[CurrentUser] User $user): Response
+    {
+        $booking = $this->findBooking($user, $reference);
+        $rating = $request->request->getInt('rating');
+        $body = trim($request->request->getString('body'));
+        if ($rating < 1 || $rating > 5 || !Reviews::isValidText($body)) {
+            $this->addFlash('review_error', 'Choisissez une note et écrivez entre 10 et 2000 caractères.');
+            $this->addFlash('review_body', mb_substr($body, 0, Reviews::MAX_LENGTH));
+
+            return $this->redirectToRoute('app_trip', ['reference' => $reference, '_fragment' => 'avis'], 303);
+        }
+        $reviews->submit($booking, $rating, $body, $request->getLocale());
+
+        return $this->redirectToRoute('app_trip', ['reference' => $reference], 303);
     }
 
     #[Route('/payer', name: 'app_trip_pay', methods: ['POST'])]

@@ -76,6 +76,8 @@ final class BookingFixtures extends Fixture implements DependentFixtureInterface
         ['DEMO-04-2', self::SOFIA, 55, 5, 4, Status::CancelledByOwner],
     ];
 
+    private const WITHOUT_REVIEW = 900;
+
     /** Un avis par séjour terminé, dans le même ordre : note, texte français, texte anglais, état. */
     private const REVIEWS = [
         [5, 'Chambre calme et très propre. La vue sur la baie est telle que sur les photos.', 'Quiet and very clean room. The bay view matches the pictures.', ReviewStatus::Published],
@@ -112,6 +114,12 @@ final class BookingFixtures extends Fixture implements DependentFixtureInterface
         if (!$this->exists(\count(self::BOOKINGS) + 1)) {
             $this->loadRandom();
         }
+        // Numéro fixe : le voyageur peut écrire un avis sur ce séjour.
+        if (!$this->exists(self::WITHOUT_REVIEW)) {
+            $booking = $this->createBooking(self::WITHOUT_REVIEW, $this->findListing(self::randomListings()[0]), $this->findUser(self::CAMILLE), -10, 3, 1, Status::Completed);
+            $this->addPayments($booking, self::WITHOUT_REVIEW);
+            $this->em->flush();
+        }
     }
 
     private function exists(int $number): bool
@@ -127,8 +135,7 @@ final class BookingFixtures extends Fixture implements DependentFixtureInterface
         $this->em->clear();
         $this->provider = $this->em->getRepository(PaymentProvider::class)->findOneBy(['code' => BillingFixtures::PROVIDER]);
         $random = new RandomData(self::SEED);
-        // Les tests utilisent les annonces des douze premiers établissements.
-        $references = array_values(array_filter(EstablishmentFixtures::publishedReferences(), static fn (string $reference): bool => $reference > 'DEMO-12-9'));
+        $references = self::randomListings();
         $number = \count(self::BOOKINGS);
         for ($i = UserFixtures::FIRST_RANDOM; $i <= UserFixtures::COUNT; ++$i) {
             $guest = $this->findUser(UserFixtures::email($i));
@@ -148,6 +155,12 @@ final class BookingFixtures extends Fixture implements DependentFixtureInterface
             $this->addAuditLog($guest->email, 'booking.created', $booking);
             $this->em->flush();
         }
+    }
+
+    /** @return list<string> Les tests utilisent les annonces des douze premiers établissements. */
+    private static function randomListings(): array
+    {
+        return array_values(array_filter(EstablishmentFixtures::publishedReferences(), static fn (string $reference): bool => $reference > 'DEMO-12-9'));
     }
 
     private function loadScenarios(): void
@@ -332,6 +345,7 @@ final class BookingFixtures extends Fixture implements DependentFixtureInterface
         $review->authorUser = $booking->guestUser;
         [$review->rating, $review->body, $english, $review->status] = $data;
         $review->sourceLocale = 'fr';
+        $review->rejectionReason = ReviewStatus::Rejected === $review->status ? 'Le texte ne parle pas du séjour.' : null;
         $review->publishedAt = ReviewStatus::Published === $review->status ? $booking->checkoutDate->modify('+3 days') : null;
         $this->em->persist($review);
 

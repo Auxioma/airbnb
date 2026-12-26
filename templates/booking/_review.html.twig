@@ -1,0 +1,28 @@
+{% import 'booking/_format.html.twig' as format %}
+{% if review %}
+    <section class="trip-review">
+        <h2>{{ 'Votre avis'|trans }}</h2>
+        {% if review.status.value == 'pending' %}<p class="form-success" role="status">{{ 'Merci. Votre avis sera publié après vérification.'|trans }}</p>
+        {% elseif review.status.value == 'rejected' %}<p class="form-error">{{ 'Votre avis n’est pas publié'|trans }}{% if review.rejectionReason %}. {{ 'Motif'|trans }} : {{ review.rejectionReason }}{% endif %}</p>{% endif %}
+        <p><i class="las la-star" aria-hidden="true"></i> {{ review.rating }} / 5</p>
+        <p>{{ review.body|nl2br }}</p>
+        {{ include('listing/_review_response.html.twig') }}
+    </section>
+{% elseif deadline %}
+    <section class="trip-review" id="avis">
+        <h2>{{ 'Donnez votre avis'|trans }}</h2>
+        <p>{{ 'Un modérateur lit chaque avis avant sa publication. Vous pouvez écrire jusqu’au {date}.'|trans({date: format.date(deadline)}) }}</p>
+        {% for message in app.flashes('review_error') %}<p class="form-error" role="alert">{{ message|trans }}</p>{% endfor %}
+        <form class="listing-report__form" action="{{ path('app_trip_review', {reference: trip.reference}) }}" method="post">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('booking') }}">
+            <fieldset class="rating-choice">
+                <legend>{{ 'Note'|trans }}</legend>
+                {% for value in 1..5 %}<label><input type="radio" name="rating" value="{{ value }}" required>{{ value }} <i class="las la-star" aria-hidden="true"></i></label>{% endfor %}
+            </fieldset>
+            <label>{{ 'Votre commentaire'|trans }}
+                <textarea name="body" class="common-input" rows="5" minlength="10" maxlength="2000" required>{{ app.flashes('review_body')|first }}</textarea>
+            </label>
+            <button type="submit" class="button-primary">{{ 'Envoyer mon avis'|trans }}</button>
+        </form>
+    </section>
+{% endif %}

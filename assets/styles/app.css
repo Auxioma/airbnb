@@ -249,6 +249,15 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .booking__total p:last-child { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .reviews { padding-top: 40px; border-top: 1px solid var(--line); }
 .reviews__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 36px clamp(32px, 7vw, 96px); margin-top: 28px; }
+.reviews__rules { max-width: 70ch; color: var(--muted); font-size: .9rem; }
+.review-response { margin: 12px 0; padding: 12px 16px; border-left: 3px solid var(--line); background: var(--soft); }
+.trip-review { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); }
+.rating-choice { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
+.rating-choice legend { margin-bottom: 4px; font-size: 1rem; }
+.rating-choice label { padding: 8px 14px; border: 1px solid var(--line); border-radius: 24px; cursor: pointer; }
+.rating-choice label:has(:checked) { border-color: var(--ink); background: var(--ink); color: #fff; }
+.rating-choice label:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+.rating-choice input { position: absolute; opacity: 0; }
 .reviews__author { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .reviews__author > span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--ink); color: #fff; font-weight: 600; }
 .mobile-booking { display: none; }

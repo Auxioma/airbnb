@@ -1,0 +1,18 @@
+{% extends 'admin/components/layout/default.html.twig' %}
+
+{% block content %}
+<div>
+    <h2 class="text-xl">Avis</h2>
+    {{ include('admin/components/_messages.html.twig') }}
+    {% for title, group in {'Avis à vérifier': pending, 'Avis signalés': reported} %}
+        <div class="panel mt-5">
+            <h5 class="font-semibold text-lg dark:text-white-light mb-5">{{ title }} ({{ group|length }})</h5>
+            {% for review in group %}{{ include('admin/_review.html.twig', {review: review, reports: reports[review.id ~ ''] ?? []}, with_context: false) }}{% else %}<p>Rien à traiter.</p>{% endfor %}
+        </div>
+    {% endfor %}
+    <div class="panel mt-5">
+        <h5 class="font-semibold text-lg dark:text-white-light mb-5">Derniers avis publiés</h5>
+        {% for review in recent %}{{ include('admin/_review.html.twig', {review: review}, with_context: false) }}{% else %}<p>Aucun avis publié.</p>{% endfor %}
+    </div>
+</div>
+{% endblock %}

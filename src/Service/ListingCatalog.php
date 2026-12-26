@@ -136,7 +136,7 @@ final class ListingCatalog
         foreach ($this->em->createQuery('SELECT pa, a, t FROM '.PropertyAmenity::class.' pa JOIN pa.amenity a LEFT JOIN a.translations t WHERE pa.property IN (:properties) ORDER BY a.sortOrder, a.code')->setParameter('properties', $properties)->getResult() as $link) {
             $amenities[(string) $link->property->id][$link->amenity->code] = $this->amenity($link->amenity);
         }
-        foreach ($this->em->createQuery('SELECT r, u, p FROM '.Review::class.' r JOIN r.authorUser u LEFT JOIN u.profile p WHERE r.listing IN (:listings) AND r.status = :status ORDER BY r.publishedAt DESC')->setParameter('listings', $listings)->setParameter('status', ReviewStatus::Published)->getResult() as $review) {
+        foreach ($this->em->createQuery('SELECT r, b, u, p FROM '.Review::class.' r JOIN r.booking b JOIN r.authorUser u LEFT JOIN u.profile p WHERE r.listing IN (:listings) AND r.status = :status ORDER BY r.publishedAt DESC')->setParameter('listings', $listings)->setParameter('status', ReviewStatus::Published)->getResult() as $review) {
             $reviews[(string) $review->listing->id][] = $review;
         }
         foreach ($this->em->getRepository(AvailabilityCalendar::class)->findBy(['listing' => $listings]) as $calendar) {

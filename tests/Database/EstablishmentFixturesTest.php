@@ -108,7 +108,7 @@ final class EstablishmentFixturesTest extends KernelTestCase
         }
         $this->assertSame([], $empty, 'Chaque entité a des fixtures.');
         $this->assertSame(self::WITHOUT_DATA, $this->findMissingData($em));
-        $this->assertEquals(106, $db->fetchOne('SELECT COUNT(*) FROM bookings'));
+        $this->assertEquals(107, $db->fetchOne('SELECT COUNT(*) FROM bookings'));
         $this->assertCount(\count(BookingStatus::cases()), $db->fetchFirstColumn('SELECT DISTINCT status FROM bookings'));
 
         foreach (['hote' => '@hote.hote', 'visiteur' => '@visiteur.visiteur'] as $name => $domain) {

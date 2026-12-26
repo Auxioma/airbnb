@@ -32,9 +32,10 @@
     <h2 class="text-xl">Tableau de bord</h2>
 
     <h5 class="font-semibold text-lg dark:text-white-light mt-5 mb-3">À traiter</h5>
-    <div class="grid sm:grid-cols-2 xl:grid-cols-4 grid-cols-1 gap-6">
+    <div class="grid sm:grid-cols-2 xl:grid-cols-5 grid-cols-1 gap-6">
         {{ _self.figure('Annonces à valider', tasks.listings|local_number, null, path('app_admin_listings', {etat: 'pending_review'})) }}
         {{ _self.figure('Annonces signalées', tasks.reports|local_number, null, path('app_admin_moderation')) }}
+        {{ _self.figure('Avis à vérifier', tasks.reviews|local_number, null, path('app_admin_reviews')) }}
         {{ _self.figure('Numéros à vérifier', tasks.registrations|local_number, null, path('app_admin_moderation')) }}
         {{ _self.figure('Demandes sur les données', tasks.privacy|local_number, null, path('app_admin_privacy')) }}
     </div>

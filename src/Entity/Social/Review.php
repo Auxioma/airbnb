@@ -49,6 +49,21 @@ class Review extends AbstractEntity
     #[ORM\Column(type: 'datetimetz_immutable', nullable: true)]
     public ?\DateTimeImmutable $publishedAt = null;
 
+    /** Envoyé à l'auteur quand un modérateur refuse ou retire l'avis. */
+    #[ORM\Column(type: 'text', nullable: true)]
+    public ?string $rejectionReason = null;
+
+    /** Publiée sans vérification. Un modérateur peut la retirer. */
+    #[ORM\Column(type: 'text', nullable: true)]
+    public ?string $hostResponse = null;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    public ?User $hostResponseAuthor = null;
+
+    #[ORM\Column(type: 'datetimetz_immutable', nullable: true)]
+    public ?\DateTimeImmutable $hostRespondedAt = null;
+
     /** @var Collection<string, ReviewTranslation> indexée par langue */
     #[ORM\OneToMany(targetEntity: ReviewTranslation::class, mappedBy: 'review', cascade: ['persist'], indexBy: 'locale')]
     public private(set) Collection $translations;

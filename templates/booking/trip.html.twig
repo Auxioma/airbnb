@@ -58,6 +58,7 @@
                 </form>
             {% endif %}
         </div>
+        {{ include('booking/_review.html.twig') }}
     </div>
     <figure>
         {% if listing.photos %}<img src="{{ asset(listing.photos|first) }}" alt="" width="960" height="912">{% endif %}

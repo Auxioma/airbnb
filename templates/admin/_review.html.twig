@@ -1,0 +1,18 @@
+{% import 'booking/_format.html.twig' as format %}
+<div class="border-t border-[#e0e6ed] dark:border-[#1b2e4b] py-4" data-review="{{ review.id }}">
+    <p><strong>{{ review.rating }} / 5</strong> · <a class="text-primary hover:underline" href="{{ path('app_admin_listing', {reference: review.listing.publicReference}) }}">{{ review.listing.translate('fr').title ?? review.listing.publicReference }}</a> · {{ review.authorUser.deletedAt ? 'Compte supprimé' : review.authorUser.email }} · <a class="text-primary hover:underline" href="{{ path('app_admin_booking', {reference: review.booking.publicReference}) }}">Séjour du {{ format.date(review.booking.checkinDate) }}</a></p>
+    <p>« {{ review.body|nl2br }} »</p>
+    {% if review.hostResponse %}<p class="text-white-dark">Réponse de l’hôte : « {{ review.hostResponse|nl2br }} »</p>{% endif %}
+    {% for report in reports|default([]) %}<p class="text-danger">{{ report.reason.label }} : « {{ report.details }} » (signalé par {{ report.reporter.email ?? 'un compte supprimé' }})</p>{% endfor %}
+    <form class="mt-3 flex flex-wrap items-end gap-3" method="post">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('moderation') }}">
+        {% set decide = {review: review.id} %}
+        {% if review.status.value == 'pending' %}<button type="submit" class="btn btn-success" formnovalidate formaction="{{ path('app_admin_reviews_decide', decide|merge({action: 'publier'})) }}">Publier</button>{% endif %}
+        {% if reports|default([]) %}<button type="submit" class="btn btn-outline-primary" formnovalidate formaction="{{ path('app_admin_reviews_decide', decide|merge({action: 'classer'})) }}">Garder l’avis</button>{% endif %}
+        {% if review.hostResponse %}<button type="submit" class="btn btn-outline-danger" formnovalidate formaction="{{ path('app_admin_reviews_decide', decide|merge({action: 'retirer-reponse'})) }}">Retirer la réponse de l’hôte</button>{% endif %}
+        <label class="grow">Motif, envoyé au voyageur
+            <input type="text" name="reason" class="form-input mt-1" maxlength="1000" required>
+        </label>
+        <button type="submit" class="btn btn-danger" formaction="{{ path('app_admin_reviews_decide', decide|merge({action: 'refuser'})) }}">{{ review.status.value == 'pending' ? 'Refuser' : 'Retirer l’avis' }}</button>
+    </form>
+</div>

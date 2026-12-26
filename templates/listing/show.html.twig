@@ -87,15 +87,37 @@
     {% if listing.reviews %}
     <section class="reviews" id="avis">
         <h2><i class="las la-star" aria-hidden="true"></i> {{ listing.rating|local_number(2) }} · {{ 'reviews'|trans({count: listing.reviews|length}) }}</h2>
+        <p class="reviews__rules">{{ 'Seuls les voyageurs qui ont terminé un séjour peuvent écrire un avis. Un modérateur lit chaque avis avant sa publication.'|trans }}</p>
+        {% for message in app.flashes('review_error') %}<p class="form-error" role="alert">{{ message|trans }}</p>{% endfor %}
         <div class="reviews__grid">
             {% for review in listing.reviews %}
                 {% set author = review.authorUser.profile.firstName ?? 'Voyageur'|trans %}
                 <article>
                     <div class="reviews__author">
                         <span aria-hidden="true">{{ author|first }}</span>
-                        <div><h3>{{ author }}</h3><p>{{ format.month(review.publishedAt ?? review.createdAt) }}</p></div>
+                        <div><h3>{{ author }}</h3><p>{{ format.date(review.publishedAt ?? review.createdAt) }} · {{ 'Séjour : {date}'|trans({date: format.month(review.booking.checkoutDate)}) }}</p></div>
                     </div>
-                    <p>{{ review.body }}</p>
+                    <p><i class="las la-star" aria-hidden="true"></i> {{ review.rating }} / 5</p>
+                    <p>{{ review.body|nl2br }}</p>
+                    {{ include('listing/_review_response.html.twig') }}
+                    {% if app.user %}
+                        <details class="listing-report">
+                            <summary>{{ 'Signaler cet avis'|trans }}</summary>
+                            <form class="listing-report__form" action="{{ path('app_review_report', {review: review.id}) }}" method="post">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token('report') }}">
+                                <label>{{ 'Motif'|trans }}
+                                    <select name="reason" class="common-input" required>
+                                        <option value=""></option>
+                                        {% for reason in enum_cases('App\\Enum\\ReviewReportReason') %}<option value="{{ reason.value }}">{{ reason.label|trans }}</option>{% endfor %}
+                                    </select>
+                                </label>
+                                <label>{{ 'Décrivez le problème'|trans }}
+                                    <textarea name="details" class="common-input" rows="3" minlength="10" maxlength="2000" required></textarea>
+                                </label>
+                                <button type="submit" class="button-dark">{{ 'Envoyer le signalement'|trans }}</button>
+                            </form>
+                        </details>
+                    {% endif %}
                 </article>
             {% endfor %}
         </div>

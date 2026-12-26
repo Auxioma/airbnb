@@ -1,0 +1,28 @@
+{% extends 'host/base.html.twig' %}
+{% import 'booking/_format.html.twig' as format %}
+
+{% block page_title %}{{ 'Avis'|trans }}{% endblock %}
+
+{% block host_body %}
+<h1>{{ 'Avis'|trans }}</h1>
+{% for review in reviews %}
+    <article class="host-section host-review" data-review="{{ review.id }}">
+        <h2>{{ review.listing.translate(app.locale).title ?? review.listing.publicReference }}</h2>
+        <p><i class="las la-star" aria-hidden="true"></i> {{ review.rating }} / 5 · {{ review.authorUser.profile.firstName ?? 'Voyageur'|trans }} · {{ format.date(review.publishedAt) }}</p>
+        <p>{{ review.body|nl2br }}</p>
+        {% if review.hostResponse %}{{ include('listing/_review_response.html.twig') }}{% else %}
+            <details>
+                <summary>{{ 'Répondre'|trans }}</summary>
+                <form class="listing-report__form" action="{{ path('app_host_review_respond', {review: review.id}) }}" method="post">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('host') }}">
+                    <label>{{ 'Votre réponse'|trans }}
+                        <textarea name="response" class="common-input" rows="4" minlength="10" maxlength="2000" required></textarea>
+                    </label>
+                    <p class="calendar-help">{{ 'Tout le monde peut lire la réponse. Vous ne pourrez pas la modifier.'|trans }}</p>
+                    <button type="submit" class="button-small button-small--dark">{{ 'Publier la réponse'|trans }}</button>
+                </form>
+            </details>
+        {% endif %}
+    </article>
+{% else %}<p class="host-empty">{{ 'Vos logements n’ont pas encore d’avis.'|trans }}</p>{% endfor %}
+{% endblock %}
