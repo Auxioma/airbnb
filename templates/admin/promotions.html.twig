@@ -1,0 +1,34 @@
+{% extends 'admin/components/layout/default.html.twig' %}
+{% import 'booking/_format.html.twig' as format %}
+
+{% block content %}
+<div>
+    <div class="flex items-center justify-between flex-wrap gap-4">
+        <h2 class="text-xl">Codes promotionnels</h2>
+        <a class="btn btn-primary" href="{{ path('app_admin_promotion_new') }}">Créer un code</a>
+    </div>
+    {{ include('admin/components/_messages.html.twig') }}
+    <p class="mt-5">Un code réduit le prix d’un abonnement. Un hôte ne l’utilise qu’une fois. Le prix des séjours ne change pas.</p>
+    <div class="mt-5 panel p-0 border-0 overflow-hidden">
+        <div class="table-responsive">
+            <table class="table-striped table-hover">
+                <thead><tr><th>Code</th><th>Réduction</th><th>Utilisations</th><th>Dernier jour</th><th>État</th><th></th></tr></thead>
+                <tbody>
+                {% for row in promotions %}
+                    {% set promotion = row.promotion %}
+                    {% set state = not promotion.isActive ? ['Inactif', 'bg-dark'] : (promotion.expiresAt and promotion.expiresAt <= date() ? ['Expiré', 'bg-dark'] : (promotion.maxRedemptions and row.uses >= promotion.maxRedemptions ? ['Épuisé', 'bg-warning'] : ['Actif', 'bg-success'])) %}
+                    <tr data-promotion="{{ promotion.code }}">
+                        <td>{{ promotion.code }}</td>
+                        <td>{{ promotion.percentOff }} % sur {{ promotion.isRecurring ? 'chaque paiement' : 'le premier paiement' }}</td>
+                        <td>{{ row.uses }}{% if promotion.maxRedemptions %} sur {{ promotion.maxRedemptions }}{% endif %}</td>
+                        <td>{{ promotion.expiresAt ? format.date(promotion.expiresAt|date_modify('-1 day')) : 'Sans limite' }}</td>
+                        <td><span class="badge {{ state[1] }}">{{ state[0] }}</span></td>
+                        <td><a class="btn btn-sm btn-outline-primary" href="{{ path('app_admin_promotion_edit', {promotion: promotion.id}) }}" aria-label="Modifier le code {{ promotion.code }}">Modifier</a></td>
+                    </tr>
+                {% else %}<tr><td colspan="6">Aucun code.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

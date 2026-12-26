@@ -94,7 +94,7 @@ final class StripeClient
     }
 
     /** @return array{id: string, url: string} */
-    public function createSubscriptionCheckout(string $reference, string $label, int $amountMinor, string $currency, string $interval, int $intervalCount, int $trialDays, string $email, string $returnUrl, string $idempotencyKey): array
+    public function createSubscriptionCheckout(string $reference, string $label, int $amountMinor, string $currency, string $interval, int $intervalCount, int $trialDays, string $email, string $returnUrl, string $idempotencyKey, ?string $coupon = null): array
     {
         return $this->request('POST', '/v1/checkout/sessions', ['body' => [
             'mode' => 'subscription',
@@ -110,7 +110,18 @@ final class StripeClient
             'billing_address_collection' => 'required',
             'success_url' => $returnUrl,
             'cancel_url' => $returnUrl,
-        ] + ($trialDays ? ['subscription_data' => ['trial_period_days' => $trialDays]] : [])], idempotencyKey: $idempotencyKey);
+        ] + ($trialDays ? ['subscription_data' => ['trial_period_days' => $trialDays]] : []) + ($coupon ? ['discounts' => [['coupon' => $coupon]]] : [])], idempotencyKey: $idempotencyKey);
+    }
+
+    /** @param bool $forever faux : la réduction ne porte que sur le premier paiement */
+    public function createCoupon(string $name, int $percentOff, bool $forever, string $idempotencyKey): string
+    {
+        return $this->request('POST', '/v1/coupons', ['body' => ['name' => $name, 'percent_off' => $percentOff, 'duration' => $forever ? 'forever' : 'once', 'max_redemptions' => 1]], idempotencyKey: $idempotencyKey)['id'];
+    }
+
+    public function getNextAmount(string $subscription): int
+    {
+        return $this->request('POST', '/v1/invoices/create_preview', ['body' => ['subscription' => $subscription]])['total'];
     }
 
     /** @return array<string, mixed> */

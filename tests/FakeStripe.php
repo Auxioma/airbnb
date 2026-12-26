@@ -94,6 +94,12 @@ final class FakeStripe
 
             return self::json(self::$subscriptions[$id]);
         }
+        if ('/v1/coupons' === $path) {
+            return self::json(['id' => 'coupon_'.$body['name']]);
+        }
+        if ('/v1/invoices/create_preview' === $path) {
+            return self::json(['total' => 1520]);
+        }
         if ('/v1/invoices' === $path) {
             return self::json(['data' => self::$invoices[$options['query']['subscription']]]);
         }

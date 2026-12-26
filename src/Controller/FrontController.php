@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\Account\OwnerProfile;
 use App\Entity\Account\User;
 use App\Enum\BookingStatus;
+use App\Enum\ListingReportReason;
 use App\Enum\OrganizationRole;
 use App\Service\BookingException;
 use App\Service\BookingManager;
@@ -12,14 +13,18 @@ use App\Service\DeclarationModeration;
 use App\Service\HostBookings;
 use App\Service\HostEstablishments;
 use App\Service\ListingCatalog;
+use App\Service\ListingReports;
 use App\Service\PaymentAccounts;
 use App\Service\RegistrationNumbers;
 use App\Service\StayQuote;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\Intl\Languages;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
@@ -122,6 +127,29 @@ final class FrontController extends AbstractController
         } else {
             $this->addFlash('report', 'Merci. Le propriétaire peut répondre, puis un modérateur décide. Le badge reste affiché pendant l’examen.');
         }
+
+        return $this->redirectToRoute('app_listing_show', ['id' => $id], 303);
+    }
+
+    #[Route('/logement/{id<[A-Z0-9-]+>}/signaler-annonce', name: 'app_listing_report_listing', methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
+    #[IsCsrfTokenValid('report', tokenKey: '_csrf_token')]
+    public function reportListing(string $id, Request $request, #[CurrentUser] User $user, ListingReports $reports, #[Target('report.limiter')] RateLimiterFactoryInterface $limiter): Response
+    {
+        $listing = $this->findListing($id)['entity'];
+        $reason = ListingReportReason::tryFrom($request->request->getString('reason'));
+        $details = trim($request->request->getString('details'));
+        if (!$reason || mb_strlen($details) < 10 || mb_strlen($details) > 2000) {
+            $this->addFlash('listing_report_error', 'Choisissez un motif et expliquez le problème en 10 à 2000 caractères.');
+
+            return $this->redirectToRoute('app_listing_show', ['id' => $id, '_fragment' => 'signaler'], 303);
+        }
+        $limit = $limiter->create($user->getUserIdentifier())->consume();
+        if (!$limit->isAccepted()) {
+            throw new TooManyRequestsHttpException($limit->getRetryAfter()->getTimestamp() - time());
+        }
+        $reports->create($listing, $user, $reason, $details);
+        $this->addFlash('report', 'Merci. Un modérateur va examiner votre signalement.');
 
         return $this->redirectToRoute('app_listing_show', ['id' => $id], 303);
     }

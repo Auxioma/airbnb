@@ -28,6 +28,8 @@ final class EstablishmentFixturesTest extends KernelTestCase
         'cities.external_geoname_id',
         // Identifiants de Stripe : les abonnements de démonstration n'y existent pas.
         'invoices.provider_invoice_id',
+        // Un signalement d'annonce est classé ou confirmé.
+        'listing_reports.status=closed',
         // Les 24 langues du site n'ont ni région, ni écriture particulière, ni sens de droite à gauche.
         'locales.region_code',
         'locales.script_code',

@@ -1,0 +1,13 @@
+<div class="border-t border-[#e0e6ed] dark:border-[#1b2e4b] py-4" data-listing-report="{{ report.id }}">
+    <p><strong>{{ report.reason.label }}</strong> · <a class="text-primary hover:underline" href="{{ path('app_admin_listing', {reference: report.listing.publicReference}) }}">{{ report.listing.translate('fr').title ?? report.listing.publicReference }}</a> · {{ report.listing.ownerProfile.publicName }} · {{ report.createdAt|local_date('yMMMMd') }}</p>
+    <p>« {{ report.details }} »</p>
+    <p class="text-white-dark">Signalé par {{ report.reporter.email ?? 'un compte supprimé' }}</p>
+    <form class="mt-3 flex flex-wrap items-end gap-3" action="{{ path('app_admin_moderation_listing_report', {report: report.id}) }}" method="post">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('moderation') }}">
+        <label class="grow">Note de décision (facultative, non envoyée)
+            <input type="text" name="note" class="form-input mt-1" maxlength="1000">
+        </label>
+        <button type="submit" class="btn btn-outline-primary">Classer sans suite</button>
+        {% if show_link %}<a class="btn btn-danger" href="{{ path('app_admin_listing', {reference: report.listing.publicReference}) }}">Examiner l’annonce</a>{% endif %}
+    </form>
+</div>

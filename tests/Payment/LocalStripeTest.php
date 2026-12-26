@@ -71,6 +71,14 @@ final class LocalStripeTest extends TestCase
         $stripe->setCancelAtPeriodEnd($id, true);
         $this->assertTrue($stripe->getSubscription($id)['cancel_at_period_end']);
 
+        foreach (['once' => 1900, 'forever' => 1520] as $duration => $next) {
+            $coupon = $stripe->createCoupon('TEST', 20, 'forever' === $duration, 'coupon-1');
+            $checkout = $stripe->createSubscriptionCheckout('S-2', 'Essentiel', 1900, 'EUR', 'month', 1, 0, 'host@example.com', 'https://localhost/hote/abonnement', 'subscription-2', $coupon);
+            $local->pay($checkout['id']);
+            $id = $stripe->getCheckout(null, $checkout['id'])['subscription'];
+            $this->assertSame([1520, $next], [$stripe->getInvoices($id)[0]['total'], $stripe->getNextAmount($id)]);
+        }
+
         $trial = $subscribe(14);
         $this->assertSame('trialing', $stripe->getSubscription($trial)['status']);
         $this->assertSame([], $stripe->getInvoices($trial));

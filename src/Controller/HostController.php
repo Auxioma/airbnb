@@ -17,6 +17,7 @@ use App\Service\DeclarationModeration;
 use App\Service\HostBookings;
 use App\Service\HostEstablishments;
 use App\Service\HostListings;
+use App\Service\ListingModeration;
 use App\Service\ListingPhotos;
 use App\Service\OwnerDeclarations;
 use App\Service\PaymentAccounts;
@@ -44,6 +45,7 @@ final class HostController extends AbstractController
 {
     private const PAYMENT_ERROR = 'Le service de paiement ne répond pas. Réessayez dans quelques minutes.';
 
+    private const REVIEW = 'Votre annonce est envoyée. Un modérateur va la vérifier.';
     private const IMPOSSIBLE = 'Cette action n’est plus possible.';
 
     private const NEW_LISTING = ['title' => '', 'description' => '', 'type' => '', 'street' => '', 'postal' => '', 'city' => '', 'country' => 'FR', 'guests' => 2, 'bedrooms' => 1, 'beds' => 1, 'baths' => 1, 'amenities' => [], 'price' => '', 'week_price' => null, 'cleaning' => null, 'mode' => 'request', 'minimum' => 1, 'maximum' => 30, 'checkin_time' => '16:00', 'checkout_time' => '10:00', 'registration' => ''];
@@ -140,9 +142,9 @@ final class HostController extends AbstractController
     }
 
     #[Route('/annonces', name: 'listings', methods: ['GET'])]
-    public function listings(#[CurrentUser] User $user): Response
+    public function listings(#[CurrentUser] User $user, ListingModeration $listingModeration): Response
     {
-        return $this->render('host/listings.html.twig', ['listings' => $this->bookings->getListings($user)]);
+        return $this->render('host/listings.html.twig', ['listings' => $listings = $this->bookings->getListings($user), 'reasons' => $listingModeration->findReasons(array_column($listings, 'entity'))]);
     }
 
     #[Route('/annonces/nouvelle', name: 'listing_new', methods: ['GET', 'POST'])]
@@ -203,6 +205,8 @@ final class HostController extends AbstractController
         $listing = $this->findListing($user, $id);
         if (!$this->listings->setPublished($listing, 'publier' === $action)) {
             $this->addFlash('error', 'publier' === $action ? $this->explainRefusal($listing) : self::IMPOSSIBLE);
+        } elseif (ListingStatus::PendingReview === $listing->status) {
+            $this->addFlash('success', self::REVIEW);
         }
 
         return $this->redirectToRoute('app_host_listings', status: 303);
@@ -330,7 +334,7 @@ final class HostController extends AbstractController
     private function explainRefusal(Listing $listing): string|TranslatableMessage
     {
         return match (true) {
-            !\in_array($listing->status, [ListingStatus::Draft, ListingStatus::Archived], true) => self::IMPOSSIBLE,
+            !\in_array($listing->status, [ListingStatus::Draft, ListingStatus::Archived, ListingStatus::Rejected], true) => self::IMPOSSIBLE,
             !$this->listings->hasEnoughPhotos($listing) => self::missingPhotos(),
             default => 'Pour publier cette annonce, choisissez un abonnement ou libérez une place.',
         };
@@ -365,7 +369,7 @@ final class HostController extends AbstractController
         if ($keptPhotos) {
             $this->addFlash('error', self::missingPhotos());
         }
-        $this->addFlash('success', $isNew ? 'L’annonce est créée.' : 'L’annonce est à jour.');
+        $this->addFlash('success', $isNew ? (ListingStatus::PendingReview === $listing->status ? self::REVIEW : 'L’annonce est créée.') : 'L’annonce est à jour.');
 
         return $refused || $keptPhotos ? $this->redirectToRoute('app_host_listing_edit', ['id' => $listing->publicReference], 303) : $this->redirectToRoute('app_host_listings', status: 303);
     }

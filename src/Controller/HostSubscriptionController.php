@@ -10,6 +10,7 @@ use App\Enum\OrganizationRole;
 use App\Payment\PaymentException;
 use App\Service\HostBookings;
 use App\Service\ListingCatalog;
+use App\Service\Promotions;
 use App\Service\SubscriptionException;
 use App\Service\Subscriptions;
 use Psr\Log\LoggerInterface;
@@ -33,6 +34,7 @@ final class HostSubscriptionController extends AbstractController
         private readonly Subscriptions $subscriptions,
         private readonly HostBookings $hosts,
         private readonly ListingCatalog $catalog,
+        private readonly Promotions $promotions,
         private readonly LoggerInterface $logger,
     ) {
     }
@@ -62,19 +64,20 @@ final class HostSubscriptionController extends AbstractController
 
         return $this->render('host/subscriptions.html.twig', [
             'owners' => $owners,
+            'has_promotions' => $this->promotions->hasActive(),
             'plans' => array_map(fn (SubscriptionPlan $plan): array => $this->toView($plan, $request->getLocale()), $this->subscriptions->findPlans()),
         ]);
     }
 
     #[Route('/{owner}/souscrire/{plan}', name: '_subscribe', methods: ['POST'])]
     #[IsCsrfTokenValid('host', tokenKey: '_csrf_token')]
-    public function subscribe(OwnerProfile $owner, SubscriptionPlan $plan, #[CurrentUser] User $user): Response
+    public function subscribe(OwnerProfile $owner, SubscriptionPlan $plan, Request $request, #[CurrentUser] User $user): Response
     {
         $this->checkOwner($owner, $user);
         try {
             $url = $this->generateUrl('app_host_subscriptions', referenceType: UrlGeneratorInterface::ABSOLUTE_URL);
 
-            return $this->redirect($this->subscriptions->subscribe($owner, $plan, $user, $url, $this->catalog->label($plan->translations, $plan->code)), 303);
+            return $this->redirect($this->subscriptions->subscribe($owner, $plan, $user, $url, $this->catalog->label($plan->translations, $plan->code), $request->request->getString('code')), 303);
         } catch (SubscriptionException $e) {
             $this->addFlash('error', $e->getMessage());
         } catch (PaymentException $e) {

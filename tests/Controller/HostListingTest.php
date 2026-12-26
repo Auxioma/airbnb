@@ -197,6 +197,29 @@ final class HostListingTest extends WebTestCase
         $this->assertSame('review_required', $this->db()->fetchOne("SELECT t.translation_status FROM listing_translations t JOIN listings l ON l.id = t.listing_id WHERE l.public_reference = 'DEMO-02-1' AND t.locale = 'en'"));
     }
 
+    public function testNewListingWaitsForTheModerator(): void
+    {
+        $_SERVER['LISTING_REVIEW'] = '1';
+        try {
+            $reference = $this->createListing(files: $this->photos(6));
+            $this->client->followRedirect();
+            $this->assertSelectorTextSame('.form-success', 'Votre annonce est envoyée. Un modérateur va la vérifier.');
+            $status = fn (): string => $this->db()->fetchOne('SELECT status FROM listings WHERE public_reference = ?', [$reference]);
+            $this->assertSame('pending_review', $status());
+            $this->client->request('GET', '/logement/'.$reference);
+            $this->assertResponseStatusCodeSame(404);
+
+            // Une annonce déjà acceptée revient en ligne sans nouvelle vérification.
+            $this->db()->executeStatement("UPDATE listings SET status = 'published', published_at = NOW() WHERE public_reference = ?", [$reference]);
+            foreach (['masquer', 'publier'] as $action) {
+                $this->client->request('POST', '/hote/annonces/'.$reference.'/'.$action, ['_csrf_token' => 'csrf-token']);
+            }
+            $this->assertSame('published', $status());
+        } finally {
+            unset($_SERVER['LISTING_REVIEW']);
+        }
+    }
+
     public function testRegistrationNumberIsCheckedByAModerator(): void
     {
         $this->createListing(['registration' => 'abc!'], [$this->photo()]);

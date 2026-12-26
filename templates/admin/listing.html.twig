@@ -1,0 +1,97 @@
+{% extends 'admin/components/layout/default.html.twig' %}
+{% import 'booking/_format.html.twig' as format %}
+
+{% set actions = {
+    'listing.approved': 'Validée',
+    'listing.rejected': 'Refusée',
+    'listing.suspended': 'Suspendue',
+    'listing.reactivated': 'Réactivée',
+    'listing.text_edited': 'Texte corrigé',
+    'listing.unpaid': 'Suspendue : abonnement impayé',
+    'listing.paid': 'Remise en ligne : abonnement payé',
+    'listing.subscription_ended': 'Masquée : abonnement terminé',
+    'listing.paused': 'Suspendue : compte de l’hôte suspendu',
+    'listing.resumed': 'Remise en ligne : compte de l’hôte réactivé',
+} %}
+{% set status = listing.status.value %}
+{% set address = listing.property.address %}
+{% set registration_statuses = {declared: 'à vérifier', verified: 'vérifié', rejected: 'refusé'} %}
+
+{% block content %}
+<div>
+    <ul class="flex space-x-2 rtl:space-x-reverse">
+        <li><a href="{{ path('app_admin_listings') }}" class="text-primary hover:underline">Annonces</a></li>
+        <li class="before:content-['/'] ltr:before:mr-1 rtl:before:ml-1"><span>{{ listing.publicReference }}</span></li>
+    </ul>
+    {{ include('admin/components/_messages.html.twig') }}
+
+    <div class="panel mt-5">
+        <div class="flex flex-wrap items-center gap-3 mb-5">
+            <h2 class="text-xl">{{ text.title ?? listing.publicReference }}</h2>{{ include('admin/_listing_status.html.twig', {status: status}) }}
+            {% if status == 'published' %}<a class="text-primary hover:underline" href="{{ path('app_listing_show', {id: listing.publicReference}) }}" target="_blank">Voir sur le site</a>{% endif %}
+        </div>
+        <dl class="grid sm:grid-cols-2 grid-cols-1 gap-4">
+            <div><dt class="text-white-dark">Hôte</dt><dd>{{ listing.ownerProfile.publicName }}</dd></div>
+            <div><dt class="text-white-dark">Adresse</dt><dd>{{ [address.addressLine1, address.postalCode, address.city.canonicalName ?? null]|filter(v => v)|join(', ') }}, {{ address.country.iso2|country_name }}</dd></div>
+            <div><dt class="text-white-dark">Prix</dt><dd>{% if listing.priceAmountMinor and listing.currency %}{{ (listing.priceAmountMinor / 10 ** listing.currency.minorUnit)|money(listing.currency.code) }} par {{ {night: 'nuit', week: 'semaine', month: 'mois', year: 'an'}[listing.pricePeriod.value ?? 'night'] ?? 'séjour' }}{% else %}–{% endif %}</dd></div>
+            <div><dt class="text-white-dark">Première mise en ligne</dt><dd>{{ listing.publishedAt ? format.date(listing.publishedAt) : 'Jamais' }}</dd></div>
+            <div><dt class="text-white-dark">Numéro d’enregistrement</dt><dd>{{ registration ? registration.number ~ ' (' ~ registration_statuses[registration.status.value] ~ ')' : 'Aucun' }}</dd></div>
+            <div><dt class="text-white-dark">Déclaration « Hors grandes plateformes »</dt><dd>{{ declaration ? 'Du ' ~ format.date(declaration.declaredAt) : 'Aucune' }}</dd></div>
+        </dl>
+        <h5 class="font-semibold text-lg dark:text-white-light mt-5 mb-3">Photos ({{ photos|length }})</h5>
+        <div class="grid sm:grid-cols-4 grid-cols-2 gap-4">
+            {% for photo in photos %}<a href="{{ asset(photo.mediaAsset.storageKey) }}" target="_blank"><img class="rounded w-full" src="{{ asset(photo.mediaAsset.storageKey) }}" alt="Photo {{ loop.index }}" loading="lazy"></a>{% endfor %}
+        </div>
+    </div>
+
+    {% if reports %}
+    <div class="panel mt-5">
+        <h5 class="font-semibold text-lg dark:text-white-light mb-5">Signalements ({{ reports|length }})</h5>
+        {% for report in reports %}{{ include('admin/_listing_report.html.twig', {show_link: false}) }}{% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="panel mt-5">
+        <h5 class="font-semibold text-lg dark:text-white-light mb-1">Décision</h5>
+        <p class="mb-5 text-white-dark">L’hôte reçoit un e-mail avec le motif. Une suspension et une suppression ne changent pas les réservations.</p>
+        <form class="flex flex-wrap items-end gap-3" method="post">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('moderation') }}">
+            <label class="grow">Motif
+                <input type="text" name="reason" class="form-input mt-1" maxlength="500" placeholder="Obligatoire pour refuser, suspendre ou supprimer">
+            </label>
+            {% if status == 'pending_review' %}
+                <button type="submit" class="btn btn-success" formaction="{{ path('app_admin_listing_decide', {reference: listing.publicReference, action: 'valider'}) }}">Valider</button>
+                <button type="submit" class="btn btn-danger" formaction="{{ path('app_admin_listing_decide', {reference: listing.publicReference, action: 'refuser'}) }}">Refuser</button>
+            {% endif %}
+            {% if suspended_by_moderator %}
+                <button type="submit" class="btn btn-success" formaction="{{ path('app_admin_listing_decide', {reference: listing.publicReference, action: 'reactiver'}) }}">Réactiver</button>
+            {% elseif status in ['published', 'suspended'] %}
+                <button type="submit" class="btn btn-warning" formaction="{{ path('app_admin_listing_decide', {reference: listing.publicReference, action: 'suspendre'}) }}">Suspendre</button>
+            {% endif %}
+            {% if not current_bookings %}<button type="submit" class="btn btn-outline-danger" formaction="{{ path('app_admin_listing_decide', {reference: listing.publicReference, action: 'supprimer'}) }}">Supprimer</button>{% endif %}
+        </form>
+        {% if current_bookings %}<p class="mt-3 text-white-dark">Réservations en cours : {{ current_bookings }}. L’annonce ne peut pas être supprimée.</p>{% endif %}
+    </div>
+
+    {% if text %}
+    <div class="panel mt-5">
+        <h5 class="font-semibold text-lg dark:text-white-light mb-1">Texte ({{ listing.publicationLocale }})</h5>
+        <p class="mb-5 text-white-dark">À corriger seulement dans un cas exceptionnel. L’ancien texte est gardé dans le journal.</p>
+        <form class="space-y-5" action="{{ path('app_admin_listing_text', {reference: listing.publicReference}) }}" method="post">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('moderation') }}">
+            <div><label for="title">Titre</label><input id="title" type="text" name="title" class="form-input" maxlength="80" value="{{ text.title }}" required></div>
+            <div><label for="description">Description</label><textarea id="description" name="description" class="form-textarea" rows="5" maxlength="5000" required>{{ text.description }}</textarea></div>
+            <div><label for="text-reason">Motif de la correction</label><input id="text-reason" type="text" name="reason" class="form-input" maxlength="500" required></div>
+            <button type="submit" class="btn btn-outline-primary">Enregistrer le texte</button>
+        </form>
+    </div>
+    {% endif %}
+
+    <div class="panel mt-5">
+        <h5 class="font-semibold text-lg dark:text-white-light mb-5">Journal</h5>
+        {% for log in history %}
+            <p class="mb-3" data-log>{{ log.createdAt|local_date('yMMMdHm') }} : {{ actions[log.action] ?? log.action }}{% if log.metadata.moderator is defined %}, par {{ log.metadata.moderator }}{% endif %}{% if log.metadata.reason is defined %}. Motif : {{ log.metadata.reason }}{% endif %}</p>
+        {% else %}<p>Aucune action enregistrée.</p>{% endfor %}
+    </div>
+</div>
+{% endblock %}

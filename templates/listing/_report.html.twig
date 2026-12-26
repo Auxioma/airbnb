@@ -1,0 +1,21 @@
+<details class="listing-report" id="signaler"{% if error %} open{% endif %}>
+    <summary><i class="las la-flag" aria-hidden="true"></i> {{ 'Signaler cette annonce'|trans }}</summary>
+    {% if error %}<p class="form-error" role="alert">{{ error|trans }}</p>{% endif %}
+    {% if app.user %}
+        <form class="independent-badge__report" action="{{ path('app_listing_report_listing', {id: listing_id}) }}" method="post">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('report') }}">
+            <label>{{ 'Motif'|trans }}
+                <select name="reason" class="common-input" required>
+                    <option value=""></option>
+                    {% for reason in enum_cases('App\\Enum\\ListingReportReason') %}<option value="{{ reason.value }}">{{ reason.label|trans }}</option>{% endfor %}
+                </select>
+            </label>
+            <label>{{ 'Décrivez le problème'|trans }}
+                <textarea name="details" class="common-input" rows="4" minlength="10" maxlength="2000" required></textarea>
+            </label>
+            <button type="submit" class="button-dark">{{ 'Envoyer le signalement'|trans }}</button>
+        </form>
+    {% else %}
+        <p><a href="{{ path('app_login') }}">{{ 'Connectez-vous pour signaler cette annonce.'|trans }}</a></p>
+    {% endif %}
+</details>

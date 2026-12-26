@@ -30,6 +30,7 @@ use App\Enum\PricePeriod;
 use App\Enum\TranslationStatus;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\String\Slugger\AsciiSlugger;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -49,6 +50,8 @@ final class HostListings
         private readonly TranslatorInterface $translator,
         private readonly Subscriptions $subscriptions,
         private readonly RegistrationNumbers $registrations,
+        #[Autowire('%app.review_new_listings%')]
+        private readonly bool $reviewNewListings,
     ) {
     }
 
@@ -229,11 +232,16 @@ final class HostListings
             $listing->status = ListingStatus::Archived;
             $this->subscriptions->release($listing);
         } else {
-            if (!\in_array($listing->status, [ListingStatus::Draft, ListingStatus::Archived], true) || !$this->hasEnoughPhotos($listing) || !$this->subscriptions->cover($listing)) {
+            if (!\in_array($listing->status, [ListingStatus::Draft, ListingStatus::Archived, ListingStatus::Rejected], true) || !$this->hasEnoughPhotos($listing) || !$this->subscriptions->cover($listing)) {
                 return false;
             }
-            $listing->status = ListingStatus::Published;
-            $listing->publishedAt ??= $this->clock->now();
+            // Une annonce refusée repasse toujours devant le modérateur. Une annonce déjà acceptée revient en ligne sans attendre.
+            if (ListingStatus::Rejected === $listing->status || ($this->reviewNewListings && !$listing->publishedAt)) {
+                $listing->status = ListingStatus::PendingReview;
+            } else {
+                $listing->status = ListingStatus::Published;
+                $listing->publishedAt ??= $this->clock->now();
+            }
         }
         $this->em->flush();
 
@@ -367,7 +375,8 @@ final class HostListings
         $this->addresses->fill($property->address, $data);
     }
 
-    private function saveText(Listing $listing, string $title, string $description): void
+    /** Le flush revient à l'appelant. */
+    public function saveText(Listing $listing, string $title, string $description): void
     {
         $translation = $listing->translations[$listing->publicationLocale] ?? null;
         if ($translation && $translation->title === $title && $translation->description === $description) {

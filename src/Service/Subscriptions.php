@@ -50,6 +50,7 @@ final class Subscriptions
         private readonly EntityManagerInterface $em,
         private readonly StripeClient $stripe,
         private readonly PaymentAccounts $accounts,
+        private readonly Promotions $promotions,
         private readonly ClockInterface $clock,
         private readonly LoggerInterface $logger,
         private readonly MessageBusInterface $bus,
@@ -97,18 +98,19 @@ final class Subscriptions
     }
 
     /** @return string adresse de la page de paiement */
-    public function subscribe(OwnerProfile $owner, SubscriptionPlan $plan, User $user, string $returnUrl, string $label): string
+    public function subscribe(OwnerProfile $owner, SubscriptionPlan $plan, User $user, string $returnUrl, string $label, string $code = ''): string
     {
         // Le propriétaire a peut-être payé sur une page ouverte avant.
         $this->synchronisePending($owner);
 
-        return $this->locked($owner, function () use ($owner, $plan, $user, $returnUrl, $label): string {
+        return $this->locked($owner, function () use ($owner, $plan, $user, $returnUrl, $label, $code): string {
             if (!$plan->isActive) {
                 throw new SubscriptionException(SubscriptionException::PLAN_CLOSED);
             }
             if ($this->findCurrent($owner)) {
                 throw new SubscriptionException(SubscriptionException::ALREADY_SUBSCRIBED);
             }
+            $promotion = '' === trim($code) ? null : $this->promotions->redeem($code, $owner);
             // Une seule page de paiement reste ouverte : le propriétaire ne peut pas payer deux abonnements.
             foreach ($this->findPending($owner) as $pending) {
                 $this->stripe->expireCheckout(null, $pending->providerCheckoutId);
@@ -125,7 +127,10 @@ final class Subscriptions
             $subscription->startedAt = $subscription->currentPeriodStart = $now;
             $subscription->currentPeriodEnd = $now->modify(\sprintf('+%d %s', $plan->intervalCount, $plan->billingInterval->value));
             $subscription->provider = StripeClient::PROVIDER;
-            $checkout = $this->stripe->createSubscriptionCheckout((string) $subscription->id, $label, $plan->priceAmountMinor, $plan->currency->code, $plan->billingInterval->value, $plan->intervalCount, $this->canTry($owner) ? $plan->trialDays : 0, $user->email, $returnUrl, 'subscription-'.$subscription->id);
+            $subscription->promotionCode = $promotion;
+            // Un coupon par souscription : une modification du code ne change pas un abonnement en cours.
+            $coupon = $promotion ? $this->stripe->createCoupon($promotion->code, $promotion->percentOff, $promotion->isRecurring, 'coupon-'.$subscription->id) : null;
+            $checkout = $this->stripe->createSubscriptionCheckout((string) $subscription->id, $label, $plan->priceAmountMinor, $plan->currency->code, $plan->billingInterval->value, $plan->intervalCount, $this->canTry($owner) ? $plan->trialDays : 0, $user->email, $returnUrl, 'subscription-'.$subscription->id, $coupon);
             $subscription->providerCheckoutId = $checkout['id'];
             $this->em->persist($subscription);
 
@@ -191,6 +196,12 @@ final class Subscriptions
                 $this->recordInvoice($subscription, $data);
             }
         });
+    }
+
+    /** Montant du prochain paiement, avec la réduction et la taxe. */
+    public function getNextAmount(Subscription $subscription): int
+    {
+        return $this->isManaged($subscription) ? $this->stripe->getNextAmount($subscription->providerSubscriptionId) : $subscription->unitPriceAmountMinor;
     }
 
     /** @return string|null page de Stripe où la facture se télécharge ou se paie */

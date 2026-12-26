@@ -35,7 +35,7 @@ final class SubscriptionTest extends WebTestCase
         FakeStripe::reset();
         $this->client = self::createClient();
         $this->client->setServerParameter('HTTP_ORIGIN', 'http://localhost');
-        $this->db()->executeStatement('TRUNCATE subscription_plans, provider_webhook_events CASCADE');
+        $this->db()->executeStatement('TRUNCATE subscription_plans, promotion_codes, provider_webhook_events CASCADE');
         $this->db()->executeStatement("UPDATE listings SET status = 'published' WHERE public_reference IN ('DEMO-02-1', 'DEMO-02-2')");
     }
 
@@ -199,6 +199,8 @@ final class SubscriptionTest extends WebTestCase
         $this->assertSame(1, $service->sendReminders());
         $this->assertSame(0, $service->sendReminders());
         $this->assertSame(['Votre abonnement va être renouvelé'], $this->receivedSubjects());
+        // Montant calculé par Stripe, réduction comprise.
+        $this->assertStringContainsString('15,20', html_entity_decode($this->getMailerMessage()->getHtmlBody()));
     }
 
     public function testStripeFailureChangesNothing(): void
@@ -210,6 +212,65 @@ final class SubscriptionTest extends WebTestCase
         $this->assertSame(0, $this->process());
         $this->assertSame(['published', 'published'], $this->statuses());
         $this->assertSame('past_due', $this->db()->fetchOne('SELECT status FROM subscriptions'));
+    }
+
+    public function testPromotionCodeIsUsedOncePerOwner(): void
+    {
+        $plan = $this->createPlan('Essentiel', '19');
+        $this->createPromotion(['code' => 'été', 'percent' => '120'], 422);
+        $this->assertSelectorExists('#code-error');
+        $this->assertSelectorExists('#percent-error');
+        $this->createPromotion(['code' => 'bienvenue', 'max' => '1']);
+        $this->createPromotion(['code' => 'BIENVENUE'], 422);
+
+        $this->loginOwner();
+        $this->subscribe($plan, 'AUTRE');
+        $this->client->followRedirect();
+        $this->assertSelectorTextSame('.form-error', 'Ce code promotionnel n’est pas valable.');
+        $this->assertSame([], FakeStripe::$sessions);
+
+        $this->subscribe($plan, ' Bienvenue ');
+        [[, , $account, $coupon]] = FakeStripe::callsTo('POST /v1/coupons');
+        $this->assertNull($account);
+        $this->assertSame(['name' => 'BIENVENUE', 'percent_off' => '20', 'duration' => 'once', 'max_redemptions' => '1'], $coupon);
+        $this->assertSame([['coupon' => 'coupon_BIENVENUE']], FakeStripe::callsTo('POST /v1/checkout/sessions')[0][3]['discounts']);
+        // La page abandonnée du même hôte ne compte pas comme une utilisation, mais elle bloque un autre hôte.
+        $this->db()->executeStatement("UPDATE subscriptions SET owner_profile_id = (SELECT id FROM owner_profiles WHERE public_name = 'Casa Morvelhal')");
+        $this->subscribe($plan, 'BIENVENUE');
+        $this->assertCount(1, FakeStripe::$sessions);
+        $this->db()->executeStatement("UPDATE subscriptions SET owner_profile_id = (SELECT id FROM owner_profiles WHERE public_name = 'Maison Corvelune')");
+        $this->subscribe($plan, 'BIENVENUE');
+        $this->assertCount(2, FakeStripe::$sessions);
+
+        $id = FakeStripe::subscribe('cs_1');
+        $this->client->request('GET', '/hote/abonnement');
+        $this->assertSelectorTextContains('.payout', 'BIENVENUE : réduction de 20 % sur le premier paiement');
+        FakeStripe::$subscriptions[$id]['status'] = 'canceled';
+        $this->subscriptionEvent('evt_1', $id);
+        $this->loginAdmin();
+        $promotion = $this->db()->fetchOne('SELECT id FROM promotion_codes');
+        // Un code utilisé garde sa réduction.
+        $this->client->request('POST', '/admin/promotions/'.$promotion, ['_csrf_token' => 'csrf-token', 'code' => 'AUTRE', 'percent' => '90', 'max' => '', 'last_day' => '', 'active' => '1']);
+        $this->assertEquals(['BIENVENUE', 20, null], array_values($this->db()->fetchAssociative('SELECT code, percent_off, max_redemptions FROM promotion_codes')));
+        $this->loginOwner();
+        $this->subscribe($plan, 'BIENVENUE');
+        $this->assertCount(2, FakeStripe::$sessions);
+    }
+
+    public function testPromotionCodeEndsAfterItsLastDay(): void
+    {
+        $plan = $this->createPlan('Essentiel', '19');
+        $this->createPromotion(['code' => 'BIENVENUE', 'last_day' => '2027-03-31', 'recurring' => '1']);
+        $this->client->request('GET', '/admin/promotions');
+        $this->assertSelectorTextContains('[data-promotion="BIENVENUE"]', '31 mars 2027');
+        $this->loginOwner();
+        self::mockTime(new \DateTimeImmutable('2027-04-01 00:01 Europe/Paris'));
+        $this->subscribe($plan, 'BIENVENUE');
+        $this->assertSame([], FakeStripe::$sessions);
+        self::mockTime(new \DateTimeImmutable('2027-03-31 23:59 Europe/Paris'));
+        $this->subscribe($plan, 'BIENVENUE');
+        $this->assertCount(1, FakeStripe::$sessions);
+        $this->assertSame('forever', FakeStripe::callsTo('POST /v1/coupons')[0][3]['duration']);
     }
 
     public function testOwnerCannotManageAnotherEstablishment(): void
@@ -247,10 +308,17 @@ final class SubscriptionTest extends WebTestCase
         return $this->db()->fetchOne('SELECT id FROM subscription_plans');
     }
 
-    private function subscribe(string $plan): void
+    private function createPromotion(array $data, int $status = 303): void
+    {
+        $this->loginAdmin();
+        $this->client->request('POST', '/admin/promotions/nouvelle', $data + ['_csrf_token' => 'csrf-token', 'percent' => '20', 'max' => '', 'last_day' => '', 'active' => '1']);
+        $this->assertResponseStatusCodeSame($status);
+    }
+
+    private function subscribe(string $plan, string $code = ''): void
     {
         $owner = $this->db()->fetchOne("SELECT id FROM owner_profiles WHERE public_name = 'Maison Corvelune'");
-        $this->client->request('POST', '/hote/abonnement/'.$owner.'/souscrire/'.$plan, ['_csrf_token' => 'csrf-token']);
+        $this->client->request('POST', '/hote/abonnement/'.$owner.'/souscrire/'.$plan, ['_csrf_token' => 'csrf-token', 'code' => $code]);
         $this->assertResponseStatusCodeSame(303);
     }
 

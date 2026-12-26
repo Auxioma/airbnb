@@ -11,7 +11,13 @@
     {{ include('admin/components/_messages.html.twig') }}
 
     <div class="panel mt-5">
-        <h5 class="font-semibold text-lg dark:text-white-light mb-1">Signalements à décider</h5>
+        <h5 class="font-semibold text-lg dark:text-white-light mb-1">Annonces signalées ({{ listing_reports|length }})</h5>
+        <p class="mb-5 text-white-dark">Suspendre ou supprimer l’annonce confirme tous ses signalements. L’hôte ne connaît pas le nom du voyageur.</p>
+        {% for report in listing_reports %}{{ include('admin/_listing_report.html.twig', {show_link: true}) }}{% else %}<p>Aucune annonce signalée.</p>{% endfor %}
+    </div>
+
+    <div class="panel mt-5">
+        <h5 class="font-semibold text-lg dark:text-white-light mb-1">Déclarations contestées</h5>
         <p class="mb-5 text-white-dark">Motif : présent sur une autre plateforme. Le badge reste affiché jusqu’à la décision. Le propriétaire peut répondre avant.</p>
         {% for report in reports %}
             {% set owner = report.declaration.ownerProfile %}

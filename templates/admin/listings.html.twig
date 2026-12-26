@@ -1,0 +1,45 @@
+{% extends 'admin/components/layout/default.html.twig' %}
+
+{% block content %}
+<div>
+    <div class="flex items-center justify-between flex-wrap gap-4">
+        <h2 class="text-xl">Annonces ({{ total }})</h2>
+        <form class="flex gap-3" action="{{ path('app_admin_listings') }}" method="get" role="search">
+            {% if status %}<input type="hidden" name="etat" value="{{ status }}">{% endif %}
+            <input type="search" name="q" value="{{ search }}" maxlength="100" class="form-input" placeholder="Référence, titre, hôte ou ville" aria-label="Rechercher une annonce">
+            <button type="submit" class="btn btn-primary">Rechercher</button>
+        </form>
+    </div>
+    {{ include('admin/components/_messages.html.twig') }}
+
+    <nav class="mt-5 flex flex-wrap gap-2" aria-label="États">
+        <a class="btn btn-sm {{ status ? 'btn-outline-primary' : 'btn-primary' }}" href="{{ path('app_admin_listings', {q: search}) }}"{% if not status %} aria-current="page"{% endif %}>Toutes ({{ counts|reduce((sum, count) => sum + count, 0) }})</a>
+        {% for value in enum_cases('App\\Enum\\ListingStatus')|map(case => case.value) %}
+            {% if counts[value] is defined or value == status %}
+                <a class="btn btn-sm {{ value == status ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ path('app_admin_listings', {q: search, etat: value}) }}"{% if value == status %} aria-current="page"{% endif %}>{{ include('admin/_listing_status.html.twig', {status: value, label_only: true}) }} ({{ counts[value] ?? 0 }})</a>
+            {% endif %}
+        {% endfor %}
+    </nav>
+
+    <div class="mt-5 panel p-0 border-0 overflow-hidden">
+        <div class="table-responsive">
+            <table class="table-striped table-hover">
+                <thead><tr><th>Annonce</th><th>Hôte</th><th>Lieu</th><th>État</th></tr></thead>
+                <tbody>
+                {% for listing in listings %}
+                    <tr data-listing="{{ listing.reference }}">
+                        <td><a class="text-primary hover:underline" href="{{ path('app_admin_listing', {reference: listing.reference}) }}">{{ listing.title ?? listing.reference }}</a><div class="text-white-dark">{{ listing.reference }}</div></td>
+                        <td>{{ listing.owner }}</td>
+                        <td>{{ listing.city ? listing.city ~ ', ' }}{{ listing.country|country_name }}</td>
+                        <td>{{ include('admin/_listing_status.html.twig', {status: listing.status}) }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="4">Aucune annonce trouvée.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {{ include('admin/components/_pagination.html.twig', {route: 'app_admin_listings', parameters: {q: search, etat: status}}) }}
+</div>
+{% endblock %}

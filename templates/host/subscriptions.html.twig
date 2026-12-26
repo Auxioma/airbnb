@@ -25,6 +25,7 @@
             <div>
                 <span class="status status--{{ status[0] }}">{{ status[1] }}</span>
                 <p><strong>{{ owner.plan.name }}</strong> · {{ _self.price(subscription.unitPriceAmountMinor / 10 ** subscription.currency.minorUnit, subscription.currency.code, owner.plan.interval) }}</p>
+                {% if subscription.promotionCode %}<p>{{ subscription.promotionCode.code }} : {{ (subscription.promotionCode.isRecurring ? 'réduction de {percent} % sur chaque paiement' : 'réduction de {percent} % sur le premier paiement')|trans({percent: subscription.promotionCode.percentOff}) }}</p>{% endif %}
                 <p>{{ 'Annonces en ligne'|trans }} : {{ owner.used }}{% if owner.plan.quota %} / {{ owner.plan.quota }}{% endif %}</p>
                 <p>{{ (subscription.cancelAtPeriodEnd ? 'Prend fin le {date}.' : 'Prochaine échéance le {date}.')|trans({date: format.date(subscription.currentPeriodEnd)}) }}</p>
                 {% if subscription.status.value in ['past_due', 'suspended'] %}<p>{{ 'Payez la facture ci-dessous pour garder ou remettre vos annonces en ligne.'|trans }}</p>{% endif %}
@@ -45,8 +46,12 @@
                     <p>{{ plan.quota ? 'listings'|trans({count: plan.quota}) : 'Annonces sans limite'|trans }}</p>
                     {% if plan.trial_days and owner.can_try %}<p>{{ 'Gratuit jusqu’au {date}'|trans({date: format.date(date('+' ~ plan.trial_days ~ ' days'))}) }}</p>{% endif %}
                 </div>
-                <form action="{{ path('app_host_subscription_subscribe', {owner: owner.profile.id, plan: plan.id}) }}" method="post">
+                <form class="payout__form" action="{{ path('app_host_subscription_subscribe', {owner: owner.profile.id, plan: plan.id}) }}" method="post">
                     <input type="hidden" name="_csrf_token" value="{{ csrf_token('host') }}">
+                    {% if has_promotions %}
+                        <label for="code-{{ owner.profile.id }}-{{ plan.id }}">{{ 'Code promotionnel (facultatif)'|trans }}</label>
+                        <input id="code-{{ owner.profile.id }}-{{ plan.id }}" type="text" name="code" class="common-input" maxlength="40" autocomplete="off">
+                    {% endif %}
                     <button type="submit" class="button-dark" aria-label="{{ 'Choisir cette offre'|trans }}, {{ plan.name }}">{{ 'Choisir cette offre'|trans }}</button>
                 </form>
             </div>

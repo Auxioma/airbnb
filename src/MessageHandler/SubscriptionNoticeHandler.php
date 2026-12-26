@@ -9,6 +9,7 @@ use App\Message\SubscriptionNotice;
 use App\Service\HostBookings;
 use App\Service\ListingCatalog;
 use App\Service\Notifier;
+use App\Service\Subscriptions;
 use App\Twig\LocaleExtension;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -25,6 +26,7 @@ final class SubscriptionNoticeHandler
         private readonly TranslatorInterface $translator,
         private readonly LocaleExtension $format,
         private readonly ListingCatalog $catalog,
+        private readonly Subscriptions $subscriptions,
     ) {
     }
 
@@ -42,10 +44,13 @@ final class SubscriptionNoticeHandler
             Type::Ended => ['Votre abonnement est terminé', 'Choisissez une offre pour remettre vos annonces en ligne.'],
         };
 
+        // Si Stripe ne répond pas, le message est renvoyé plus tard : aucun e-mail n'est encore parti.
+        $nextAmount = Type::Renewal === $message->type && !$subscription->cancelAtPeriodEnd ? $this->subscriptions->getNextAmount($subscription) : $subscription->unitPriceAmountMinor;
+
         foreach ($this->hosts->findManagers($subscription->ownerProfile, [OrganizationRole::Admin]) as $manager) {
-            $this->notifier->send($manager, function () use ($subscription, $title, $text): array {
+            $this->notifier->send($manager, function () use ($subscription, $title, $text, $nextAmount): array {
                 $plan = $subscription->subscriptionPlan;
-                $amount = $this->format->formatMoney($subscription->unitPriceAmountMinor / 10 ** $subscription->currency->minorUnit, $subscription->currency->code);
+                $amount = $this->format->formatMoney($nextAmount / 10 ** $subscription->currency->minorUnit, $subscription->currency->code);
                 $grace = ($subscription->pastDueAt ?? $subscription->currentPeriodEnd)->modify(\sprintf('+%d days', $plan->graceDays));
 
                 return [

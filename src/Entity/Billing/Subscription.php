@@ -67,6 +67,9 @@ class Subscription extends AbstractEntity
     #[ORM\Column(length: 180, nullable: true)]
     public ?string $providerSubscriptionId = null;
 
+    #[ORM\ManyToOne]
+    public ?PromotionCode $promotionCode = null;
+
     /** Page de paiement ouverte à la souscription. */
     #[ORM\Column(length: 180, nullable: true)]
     public ?string $providerCheckoutId = null;

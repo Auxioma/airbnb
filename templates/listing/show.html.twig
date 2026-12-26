@@ -55,6 +55,8 @@
                     {% for item in listing.amenities %}<li><i class="las {{ item.icon }}" aria-hidden="true"></i>{{ item.label }}</li>{% endfor %}
                 </ul>
             </section>
+
+            <section>{{ include('listing/_report.html.twig', {listing_id: listing.id, error: app.flashes('listing_report_error')|first}) }}</section>
         </div>
 
         <aside class="booking" id="reserver">

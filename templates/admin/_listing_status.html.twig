@@ -1,0 +1,11 @@
+{% set statuses = {
+    draft: ['Brouillon', 'bg-dark'],
+    pending_payment: ['Attend le paiement', 'bg-info'],
+    pending_review: ['À valider', 'bg-warning'],
+    published: ['En ligne', 'bg-success'],
+    rejected: ['Refusée', 'bg-danger'],
+    suspended: ['Suspendue', 'bg-danger'],
+    expired: ['Expirée', 'bg-dark'],
+    archived: ['Masquée', 'bg-dark'],
+} %}
+{%- if label_only|default(false) %}{{ statuses[status][0] }}{% else %}<span class="badge {{ statuses[status][1] }}">{{ statuses[status][0] }}</span>{% endif -%}

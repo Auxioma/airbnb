@@ -73,6 +73,7 @@ final class LocalStripe implements HttpClientInterface
             'trial_end' => $trialEnd,
             'recurring' => $session['recurring'],
             'amount' => $session['amount'],
+            'coupon' => $session['coupon'] ?? null,
             'invoices' => [],
         ], $now));
 
@@ -87,14 +88,23 @@ final class LocalStripe implements HttpClientInterface
         $subscription['items'] = ['data' => [['current_period_start' => $start, 'current_period_end' => $end]]];
         if (!$isTrial) {
             $number = \count($subscription['invoices']) + 1;
+            $total = self::nextTotal($subscription);
             $subscription['invoices'][] = [
                 'id' => str_replace('sub_', 'in_', $subscription['id']).'_'.$number, 'number' => \sprintf('LOCAL-%s-%04d', strtoupper(substr($subscription['id'], -8)), $number),
-                'status' => 'paid', 'total' => $subscription['amount'], 'total_excluding_tax' => $subscription['amount'], 'created' => $start, 'due_date' => null,
+                'status' => 'paid', 'total' => $total, 'total_excluding_tax' => $total, 'created' => $start, 'due_date' => null,
                 'customer_name' => null, 'customer_address' => null, 'status_transitions' => ['paid_at' => $start],
             ];
         }
 
         return $subscription;
+    }
+
+    private static function nextTotal(array $subscription): int
+    {
+        $coupon = $subscription['coupon'] ?? null;
+        $applies = $coupon && ('forever' === $coupon['duration'] || !$subscription['invoices']);
+
+        return $subscription['amount'] - ($applies ? (int) round($subscription['amount'] * $coupon['percent_off'] / 100) : 0);
     }
 
     private function respondSubscription(string $id, array $body): MockResponse
@@ -135,6 +145,16 @@ final class LocalStripe implements HttpClientInterface
         if (str_starts_with($path, '/v1/subscriptions/')) {
             return $this->respondSubscription(explode('/', $path)[3], $body);
         }
+        if ('/v1/coupons' === $path) {
+            $coupon = $this->save(['id' => 'coupon_local_'.bin2hex(random_bytes(6)), 'percent_off' => (int) $body['percent_off'], 'duration' => $body['duration']]);
+
+            return self::json($coupon);
+        }
+        if ('/v1/invoices/create_preview' === $path) {
+            $subscription = $this->findSession($body['subscription']);
+
+            return self::json(['total' => self::nextTotal($subscription)]);
+        }
         if ('/v1/invoices' === $path) {
             return self::json(['data' => $this->findSession($options['query']['subscription'])['invoices'] ?? []]);
         }
@@ -156,6 +176,7 @@ final class LocalStripe implements HttpClientInterface
                 'payment_intent' => null,
                 'label' => $item['product_data']['name'],
                 'amount' => (int) $item['unit_amount'],
+                'coupon' => isset($body['discounts']) ? $this->findSession($body['discounts'][0]['coupon']) : null,
                 'currency' => $item['currency'],
                 'success_url' => $body['success_url'],
                 'cancel_url' => $body['cancel_url'],

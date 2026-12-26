@@ -1,0 +1,26 @@
+{% extends 'admin/components/layout/default.html.twig' %}
+{% import 'admin/plan_form.html.twig' as form %}
+
+{% block content %}
+{% set locked = is_used ? ' readonly' : '' %}
+<div>
+    <ul class="flex space-x-2 rtl:space-x-reverse">
+        <li><a href="{{ path('app_admin_promotions') }}" class="text-primary hover:underline">Codes promotionnels</a></li>
+        <li class="before:content-['/'] ltr:before:mr-1 rtl:before:ml-1"><span>{{ promotion ? 'Modifier' : 'Créer' }}</span></li>
+    </ul>
+    <form class="panel mt-5 space-y-5" method="post">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('admin_plan') }}">
+        {% if errors %}<p class="p-3 rounded bg-danger-light text-danger" role="alert">Vérifiez les champs signalés.</p>{% endif %}
+        {% if is_used %}<p>Un hôte a déjà utilisé ce code : le code et la réduction ne changent plus.</p>{% endif %}
+        <div class="grid sm:grid-cols-2 grid-cols-1 gap-4">
+            {{ form.field('code', 'Code', data.code, errors.code|default, 'type="text" maxlength="40" autocomplete="off" required' ~ locked) }}
+            {{ form.field('percent', 'Réduction (%)', data.percent, errors.percent|default, 'type="number" min="1" max="100" required' ~ locked) }}
+            {{ form.field('max', 'Nombre d’utilisations au maximum', data.max, errors.max|default, 'type="number" min="1" max="100000"', 'Vide : sans limite.') }}
+            {{ form.field('last_day', 'Dernier jour de validité', data.last_day, errors.last_day|default, 'type="date"', 'Vide : sans limite.') }}
+        </div>
+        <label class="flex items-center gap-2"><input type="checkbox" name="recurring" value="1" class="form-checkbox"{% if data.recurring %} checked{% endif %}{% if is_used %} disabled{% endif %}> Réduction sur chaque paiement, et pas seulement sur le premier</label>
+        <label class="flex items-center gap-2"><input type="checkbox" name="active" value="1" class="form-checkbox"{% if data.active %} checked{% endif %}> Actif</label>
+        <button type="submit" class="btn btn-primary">Enregistrer</button>
+    </form>
+</div>
+{% endblock %}
