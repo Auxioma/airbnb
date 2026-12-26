@@ -1,0 +1,10 @@
+# Used only when the document root is the project directory (shared hosting).
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+# Without mod_rewrite, the source code and the .env files would be readable.
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>
