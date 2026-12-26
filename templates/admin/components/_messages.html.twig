@@ -1,0 +1,2 @@
+{% for message in app.flashes('success') %}<p class="mt-5 p-3 rounded bg-success-light text-success" role="status">{{ message }}</p>{% endfor %}
+{% for message in app.flashes('error') %}<p class="mt-5 p-3 rounded bg-danger-light text-danger" role="alert">{{ message }}</p>{% endfor %}

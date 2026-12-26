@@ -8,7 +8,7 @@
         <li class="before:content-['/'] ltr:before:mr-1 rtl:before:ml-1"><span>Modération</span></li>
     </ul>
 
-    {% for message in app.flashes('success') %}<p class="mt-5 p-3 rounded bg-success-light text-success" role="status">{{ message }}</p>{% endfor %}
+    {{ include('admin/components/_messages.html.twig') }}
 
     <div class="panel mt-5">
         <h5 class="font-semibold text-lg dark:text-white-light mb-1">Signalements à décider</h5>
@@ -59,6 +59,38 @@
                     </tr>
                 {% else %}
                     <tr><td colspan="4">Toutes les déclarations en cours ont été vérifiées.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="panel mt-5">
+        <h5 class="font-semibold text-lg dark:text-white-light mb-1">Numéros d’enregistrement à vérifier</h5>
+        <p class="mb-5 text-white-dark">Comparez le numéro avec celui de la mairie ou du téléservice du pays. Un numéro refusé n’est plus affiché sur l’annonce.</p>
+        <div class="table-responsive">
+            <table>
+                <thead><tr><th>Établissement</th><th>Annonce</th><th>Ville</th><th>Numéro</th><th>Décision</th></tr></thead>
+                <tbody>
+                {% for row in registrations %}
+                    {% set registration = row.registration %}
+                    <tr data-registration="{{ registration.number }}">
+                        <td>{{ registration.property.ownerProfile.publicName }}</td>
+                        <td>{{ row.listing }}</td>
+                        <td>{{ registration.property.address.city.canonicalName ?? '' }}, {{ registration.property.address.country.iso2|country_name }}</td>
+                        <td>{{ registration.number }}<div class="text-white-dark">Déclaré le {{ format.date(registration.declaredAt) }}</div></td>
+                        <td>
+                            <form class="flex gap-2" method="post">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token('moderation') }}">
+                                <input type="hidden" name="number" value="{{ registration.number }}">
+                                <input type="text" name="reason" class="form-input" maxlength="255" placeholder="Motif du refus" aria-label="Motif du refus de {{ registration.number }}">
+                                <button type="submit" class="btn btn-sm btn-outline-success" formaction="{{ path('app_admin_moderation_registration', {registration: registration.id, decision: 'valider'}) }}">Valider</button>
+                                <button type="submit" class="btn btn-sm btn-outline-danger" formaction="{{ path('app_admin_moderation_registration', {registration: registration.id, decision: 'refuser'}) }}">Refuser</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="5">Aucun numéro à vérifier.</td></tr>
                 {% endfor %}
                 </tbody>
             </table>

@@ -4,6 +4,7 @@ namespace App\MessageHandler;
 
 use App\Entity\Account\User;
 use App\Entity\Booking\Booking;
+use App\Entity\Booking\BookingStatusHistory;
 use App\Enum\BookingMode;
 use App\Enum\BookingStatus as Status;
 use App\Message\BookingStatusChanged;
@@ -67,12 +68,19 @@ final class BookingStatusChangedHandler
             Status::Confirmed => ['Nouvelle réservation confirmée', '{guest} a payé {amount} sur votre compte Stripe.'],
             // L'hôte ne connaît pas une réservation immédiate tant qu'elle n'est pas payée.
             Status::CancelledByGuest => $isRequest ? ['Réservation annulée', '{guest} a annulé avant de payer.'] : null,
+            // L'hôte sait déjà ce qu'il a annulé lui-même.
+            Status::CancelledByOwner => $this->isCancelledByModerator($booking) ? ['Réservation annulée', 'Notre équipe a annulé cette réservation. Si le voyageur avait payé, il est remboursé depuis votre compte Stripe.'] : null,
             Status::Expired => $isRequest ? ['Réservation expirée', $booking->acceptedAt ? '{guest} n’a pas payé à temps. Vos dates sont de nouveau libres.' : 'Vous n’avez pas répondu à temps.'] : null,
             default => null,
         };
         if ($content) {
             $this->send($booking, $manager, $content, 'Réservations', 'app_host_reservations', []);
         }
+    }
+
+    private function isCancelledByModerator(Booking $booking): bool
+    {
+        return null === $this->em->getRepository(BookingStatusHistory::class)->findOneBy(['booking' => $booking, 'toStatus' => Status::CancelledByOwner])?->changedBy;
     }
 
     /** @param array{string, ?string} $content titre et texte à traduire */

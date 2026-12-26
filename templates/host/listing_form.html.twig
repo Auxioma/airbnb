@@ -57,6 +57,12 @@
         {{ _self.field('city', 'Ville'|trans, data.city, errors.city|default, 'type="text" maxlength="60"') }}
         {{ _self.choice('country', 'Pays'|trans, data.country, errors.country|default, countries) }}
         <p class="field-hint is-full">{{ 'Seuls la ville et le pays sont affichés sur l’annonce.'|trans }}</p>
+        {{ _self.field('registration', 'Numéro d’enregistrement (facultatif)'|trans, data.registration, errors.registration|default, 'type="text" maxlength="40" autocomplete="off"', false) }}
+        <p class="field-hint is-full">
+            {% if registration and registration.status.value == 'rejected' %}{{ 'Numéro refusé : {reason}'|trans({reason: registration.rejectionReason}) }}
+            {% elseif registration and registration.status.value == 'verified' %}{{ 'Numéro vérifié.'|trans }}
+            {% else %}{{ 'Certaines communes et certains pays demandent ce numéro. Il est affiché sur l’annonce.'|trans }}{% endif %}
+        </p>
     </fieldset>
 
     <fieldset class="is-four">

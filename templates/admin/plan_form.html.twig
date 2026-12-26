@@ -1,0 +1,44 @@
+{% extends 'admin/components/layout/default.html.twig' %}
+
+{% macro field(name, label, value, error, attributes, hint = '') %}
+    <div>
+        <label for="{{ name }}">{{ label }}</label>
+        <input id="{{ name }}" name="{{ name }}" value="{{ value }}" class="form-input" {{ attributes|raw }}{% if error %} aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}>
+        {% if error %}<p class="mt-1 text-danger" id="{{ name }}-error">{{ error }}</p>{% elseif hint %}<p class="mt-1 text-white-dark">{{ hint }}</p>{% endif %}
+    </div>
+{% endmacro %}
+
+{% block content %}
+<div>
+    <ul class="flex space-x-2 rtl:space-x-reverse">
+        <li><a href="{{ path('app_admin_plans') }}" class="text-primary hover:underline">Offres d’abonnement</a></li>
+        <li class="before:content-['/'] ltr:before:mr-1 rtl:before:ml-1"><span>{{ plan ? 'Modifier' : 'Créer' }}</span></li>
+    </ul>
+    <form class="panel mt-5 space-y-5" method="post">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('admin_plan') }}">
+        {% if errors %}<p class="p-3 rounded bg-danger-light text-danger" role="alert">Vérifiez les champs signalés.</p>{% endif %}
+        {{ _self.field('name', 'Nom', data.name, errors.name|default, 'type="text" maxlength="120" required') }}
+        <div>
+            <label for="description">Description</label>
+            <textarea id="description" name="description" class="form-textarea" rows="3" maxlength="1000">{{ data.description }}</textarea>
+        </div>
+        <div class="grid sm:grid-cols-2 grid-cols-1 gap-4">
+            {{ _self.field('price', 'Prix (€)', data.price, errors.price|default, 'type="text" inputmode="decimal" required', 'Montant total débité. Un nouveau prix ne change pas les abonnements en cours.') }}
+            <div>
+                <label for="interval">Périodicité</label>
+                <select id="interval" name="interval" class="form-select"{% if is_used %} disabled{% endif %}>
+                    <option value="month"{% if data.interval == 'month' %} selected{% endif %}>Par mois</option>
+                    <option value="year"{% if data.interval == 'year' %} selected{% endif %}>Par an</option>
+                </select>
+                {% if errors.interval is defined %}<p class="mt-1 text-danger">{{ errors.interval }}</p>{% elseif is_used %}<p class="mt-1 text-white-dark">Des abonnements utilisent cette offre : la périodicité ne change plus.</p>{% endif %}
+            </div>
+            {{ _self.field('listing_quota', 'Annonces en ligne au maximum', data.listing_quota, errors.listing_quota|default, 'type="number" min="1" max="10000"', 'Vide : sans limite.') }}
+            {{ _self.field('photo_quota', 'Photos par annonce au maximum', data.photo_quota, errors.photo_quota|default, 'type="number" min="6" max="20"', 'Vide : 20 photos.') }}
+            {{ _self.field('trial_days', 'Essai gratuit (jours)', data.trial_days, errors.trial_days|default, 'type="number" min="0" max="365" required', 'Une seule fois par hôte.') }}
+            {{ _self.field('grace_days', 'Délai après un paiement refusé (jours)', data.grace_days, errors.grace_days|default, 'type="number" min="0" max="60" required', 'Les annonces sont suspendues à la fin de ce délai.') }}
+        </div>
+        <label class="flex items-center gap-2"><input type="checkbox" name="active" value="1" class="form-checkbox"{% if data.active %} checked{% endif %}> En vente</label>
+        <button type="submit" class="btn btn-primary">Enregistrer</button>
+    </form>
+</div>
+{% endblock %}

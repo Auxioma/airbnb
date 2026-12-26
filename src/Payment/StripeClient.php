@@ -9,9 +9,11 @@ use Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
- * Stripe Connect en paiement direct : l'en-tête Stripe-Account crée le paiement
+ * Séjours : Stripe Connect en paiement direct : l'en-tête Stripe-Account crée le paiement
  * sur le compte du propriétaire. L'argent n'entre jamais sur le compte de la
  * plateforme. Aucune commission (application_fee_amount) n'est demandée.
+ *
+ * Abonnements des propriétaires : sans cet en-tête, le paiement va sur le compte de la plateforme.
  *
  * @see https://docs.stripe.com/connect/direct-charges
  */
@@ -27,6 +29,7 @@ final class StripeClient
         private readonly ClockInterface $clock,
         #[Autowire(env: 'STRIPE_SECRET_KEY')] #[\SensitiveParameter] private readonly string $secretKey,
         #[Autowire(env: 'STRIPE_WEBHOOK_SECRET')] #[\SensitiveParameter] private readonly string $webhookSecret,
+        #[Autowire(env: 'STRIPE_PLATFORM_WEBHOOK_SECRET')] #[\SensitiveParameter] private readonly string $platformWebhookSecret = '',
     ) {
     }
 
@@ -90,13 +93,56 @@ final class StripeClient
         ]], $account, $idempotencyKey);
     }
 
-    /** @return array{status: string, payment_status: string, url: ?string, payment_intent: ?array{id: string, status: string}} */
-    public function getCheckout(string $account, string $id): array
+    /** @return array{id: string, url: string} */
+    public function createSubscriptionCheckout(string $reference, string $label, int $amountMinor, string $currency, string $interval, int $intervalCount, int $trialDays, string $email, string $returnUrl, string $idempotencyKey): array
+    {
+        return $this->request('POST', '/v1/checkout/sessions', ['body' => [
+            'mode' => 'subscription',
+            'line_items' => [['quantity' => 1, 'price_data' => [
+                'currency' => strtolower($currency),
+                'unit_amount' => $amountMinor,
+                'recurring' => ['interval' => $interval, 'interval_count' => $intervalCount],
+                'product_data' => ['name' => $label],
+            ]]],
+            'client_reference_id' => $reference,
+            'customer_email' => $email,
+            // La facture doit porter l'adresse du client.
+            'billing_address_collection' => 'required',
+            'success_url' => $returnUrl,
+            'cancel_url' => $returnUrl,
+        ] + ($trialDays ? ['subscription_data' => ['trial_period_days' => $trialDays]] : [])], idempotencyKey: $idempotencyKey);
+    }
+
+    /** @return array<string, mixed> */
+    public function getSubscription(string $id): array
+    {
+        return $this->request('GET', '/v1/subscriptions/'.rawurlencode($id), []);
+    }
+
+    public function setCancelAtPeriodEnd(string $id, bool $cancel): void
+    {
+        $this->request('POST', '/v1/subscriptions/'.rawurlencode($id), ['body' => ['cancel_at_period_end' => $cancel ? 'true' : 'false']]);
+    }
+
+    /** @return list<array<string, mixed>> les dernières factures d'un abonnement */
+    public function getInvoices(string $subscription): array
+    {
+        return $this->request('GET', '/v1/invoices', ['query' => ['subscription' => $subscription, 'limit' => 100]])['data'];
+    }
+
+    /** Page de Stripe où le client télécharge la facture, ou la paie. */
+    public function getInvoiceUrl(string $id): ?string
+    {
+        return $this->request('GET', '/v1/invoices/'.rawurlencode($id), [])['hosted_invoice_url'] ?? null;
+    }
+
+    /** @return array{status: string, payment_status: string, url: ?string, payment_intent: ?array{id: string, status: string}, subscription: ?string} */
+    public function getCheckout(?string $account, string $id): array
     {
         return $this->request('GET', '/v1/checkout/sessions/'.rawurlencode($id), ['query' => ['expand' => ['payment_intent']]], $account);
     }
 
-    public function expireCheckout(string $account, string $id): void
+    public function expireCheckout(?string $account, string $id): void
     {
         $this->request('POST', '/v1/checkout/sessions/'.rawurlencode($id).'/expire', [], $account);
     }
@@ -124,11 +170,12 @@ final class StripeClient
                 $signatures[] = $value;
             }
         }
-        if ('' === $this->webhookSecret || !ctype_digit((string) $timestamp) || abs($this->clock->now()->getTimestamp() - (int) $timestamp) > self::SIGNATURE_TOLERANCE) {
+        if (!ctype_digit((string) $timestamp) || abs($this->clock->now()->getTimestamp() - (int) $timestamp) > self::SIGNATURE_TOLERANCE) {
             return null;
         }
-        $expected = hash_hmac('sha256', $timestamp.'.'.$payload, $this->webhookSecret);
-        if (!array_any($signatures, static fn (string $s): bool => hash_equals($expected, $s))) {
+        // Stripe envoie les événements des comptes connectés et ceux de la plateforme avec deux secrets différents.
+        $expected = array_map(static fn (string $secret): string => hash_hmac('sha256', $timestamp.'.'.$payload, $secret), array_filter([$this->webhookSecret, $this->platformWebhookSecret]));
+        if (!array_any($signatures, static fn (string $s): bool => array_any($expected, static fn (string $e): bool => hash_equals($e, $s)))) {
             return null;
         }
         $event = json_decode($payload, true);

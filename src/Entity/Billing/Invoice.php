@@ -28,6 +28,12 @@ class Invoice extends AbstractEntity
     #[ORM\JoinColumn(nullable: false)]
     public Currency $currency;
 
+    #[ORM\ManyToOne]
+    public ?Subscription $subscription = null;
+
+    #[ORM\Column(length: 180, unique: true, nullable: true)]
+    public ?string $providerInvoiceId = null;
+
     #[ORM\Column(type: 'bigint')]
     public int $subtotalMinor;
 

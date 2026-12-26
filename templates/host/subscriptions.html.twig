@@ -1,0 +1,69 @@
+{% extends 'host/base.html.twig' %}
+{% import 'booking/_format.html.twig' as format %}
+
+{% block page_title %}{{ 'Abonnement'|trans }}{% endblock %}
+
+{% macro price(amount, currency, interval) %}{{ (interval == 'year' ? '{price} par an' : '{price} par mois')|trans({price: amount|money(currency)}) }}{% endmacro %}
+
+{% block host_body %}
+{% set statuses = {
+    trialing: ['upcoming', 'Essai gratuit'|trans],
+    active: ['current', 'Actif'|trans],
+    past_due: ['unpaid', 'Paiement en retard'|trans],
+    suspended: ['declined', 'Suspendu'|trans],
+} %}
+{% set invoice_statuses = {issued: 'À payer'|trans, paid: 'Payée'|trans, void: 'Annulée'|trans} %}
+<h1>{{ 'Abonnement'|trans }}</h1>
+<p class="calendar-help">{{ 'L’abonnement permet de garder vos annonces en ligne. Aucune commission n’est prise sur vos réservations.'|trans }}</p>
+{% for owner in owners %}
+<section class="host-section">
+    <h2>{{ owner.profile.publicName }}</h2>
+    {% set subscription = owner.subscription %}
+    {% if subscription %}
+        {% set status = statuses[subscription.status.value] %}
+        <div class="payout">
+            <div>
+                <span class="status status--{{ status[0] }}">{{ status[1] }}</span>
+                <p><strong>{{ owner.plan.name }}</strong> · {{ _self.price(subscription.unitPriceAmountMinor / 10 ** subscription.currency.minorUnit, subscription.currency.code, owner.plan.interval) }}</p>
+                <p>{{ 'Annonces en ligne'|trans }} : {{ owner.used }}{% if owner.plan.quota %} / {{ owner.plan.quota }}{% endif %}</p>
+                <p>{{ (subscription.cancelAtPeriodEnd ? 'Prend fin le {date}.' : 'Prochaine échéance le {date}.')|trans({date: format.date(subscription.currentPeriodEnd)}) }}</p>
+                {% if subscription.status.value in ['past_due', 'suspended'] %}<p>{{ 'Payez la facture ci-dessous pour garder ou remettre vos annonces en ligne.'|trans }}</p>{% endif %}
+            </div>
+            {% if owner.managed %}
+                <form action="{{ path('app_host_subscription_cancel', {owner: owner.profile.id, action: subscription.cancelAtPeriodEnd ? 'reprendre' : 'resilier'}) }}" method="post">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('host') }}">
+                    <button type="submit" class="{{ subscription.cancelAtPeriodEnd ? 'button-dark' : 'button-outline' }}">{{ subscription.cancelAtPeriodEnd ? 'Reprendre l’abonnement'|trans : 'Résilier à la fin de la période'|trans }}</button>
+                </form>
+            {% endif %}
+        </div>
+    {% else %}
+        {% for plan in plans %}
+            <div class="payout">
+                <div>
+                    <strong>{{ plan.name }}</strong> · {{ _self.price(plan.price, plan.currency, plan.interval) }}
+                    {% if plan.description %}<p>{{ plan.description }}</p>{% endif %}
+                    <p>{{ plan.quota ? 'listings'|trans({count: plan.quota}) : 'Annonces sans limite'|trans }}</p>
+                    {% if plan.trial_days and owner.can_try %}<p>{{ 'Gratuit jusqu’au {date}'|trans({date: format.date(date('+' ~ plan.trial_days ~ ' days'))}) }}</p>{% endif %}
+                </div>
+                <form action="{{ path('app_host_subscription_subscribe', {owner: owner.profile.id, plan: plan.id}) }}" method="post">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('host') }}">
+                    <button type="submit" class="button-dark" aria-label="{{ 'Choisir cette offre'|trans }}, {{ plan.name }}">{{ 'Choisir cette offre'|trans }}</button>
+                </form>
+            </div>
+        {% else %}<p class="host-empty">{{ 'La publication est gratuite pour l’instant.'|trans }}</p>{% endfor %}
+    {% endif %}
+    {% if owner.invoices %}
+        <h3>{{ 'Factures'|trans }}</h3>
+        {% for invoice in owner.invoices %}
+            <div class="payout">
+                <p><strong>{{ invoice.publicNumber }}</strong> · {{ format.date(invoice.issuedAt) }} · {{ (invoice.totalMinor / 10 ** invoice.currency.minorUnit)|money(invoice.currency.code) }} · {{ invoice_statuses[invoice.status.value] }}</p>
+                {% if invoice.providerInvoiceId %}
+                    {% set label = invoice.status.value == 'issued' ? 'Payer'|trans : 'Télécharger'|trans %}
+                    <a href="{{ path('app_host_subscription_invoice', {invoice: invoice.id}) }}" class="button-small" aria-label="{{ label }}, {{ invoice.publicNumber }}">{{ label }}</a>
+                {% endif %}
+            </div>
+        {% endfor %}
+    {% endif %}
+</section>
+{% else %}<p class="host-empty">{{ 'Vous n’avez pas encore d’établissement.'|trans }}</p>{% endfor %}
+{% endblock %}

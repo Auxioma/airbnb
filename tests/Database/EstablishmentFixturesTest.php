@@ -26,6 +26,8 @@ final class EstablishmentFixturesTest extends KernelTestCase
         'bookings.booking_mode=contact',
         // Identifiant officiel de GeoNames : il ne s'invente pas.
         'cities.external_geoname_id',
+        // Identifiants de Stripe : les abonnements de démonstration n'y existent pas.
+        'invoices.provider_invoice_id',
         // Les 24 langues du site n'ont ni région, ni écriture particulière, ni sens de droite à gauche.
         'locales.region_code',
         'locales.script_code',
@@ -43,6 +45,8 @@ final class EstablishmentFixturesTest extends KernelTestCase
         // Unités de terrain.
         'properties.living_area_unit=acre',
         'properties.living_area_unit=hectare',
+        // Identifiant de Stripe.
+        'subscriptions.provider_checkout_id',
         'user_contact_methods.value_encrypted',
         // Aucun compte de démonstration n'est administrateur : son mot de passe serait public.
         'user_roles.granted_by_id',
@@ -87,6 +91,14 @@ final class EstablishmentFixturesTest extends KernelTestCase
         $db->executeStatement("DELETE FROM listing_media m USING listings l WHERE l.id = m.listing_id AND l.public_reference = 'DEMO-01-1' AND m.sort_order > 2");
         $command->execute(['--append' => true], ['interactive' => false]);
         $this->assertEquals([true, 1], array_values($db->fetchAssociative("SELECT COUNT(*) >= 6 AS enough, COUNT(*) FILTER (WHERE m.is_cover) AS covers FROM listing_media m JOIN listings l ON l.id = m.listing_id WHERE l.public_reference = 'DEMO-01-1'")));
+
+        // Une base remplie avant l'ajout de ces données est complétée.
+        $db->executeStatement('DELETE FROM registration_numbers');
+        $db->executeStatement('UPDATE subscriptions SET subscribed_by_id = NULL, past_due_at = NULL, reminded_at = NULL');
+        $db->executeStatement('UPDATE invoices SET subscription_id = NULL');
+        $em->clear();
+        $command->execute(['--append' => true], ['interactive' => false]);
+        $this->assertEquals(['declared' => 4, 'rejected' => 2, 'verified' => 4], $db->fetchAllKeyValue('SELECT status, COUNT(*) FROM registration_numbers GROUP BY status ORDER BY status'));
 
         $empty = [];
         foreach ($em->getMetadataFactory()->getAllMetadata() as $metadata) {

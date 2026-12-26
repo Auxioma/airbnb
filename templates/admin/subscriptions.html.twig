@@ -1,0 +1,46 @@
+{% extends 'admin/components/layout/default.html.twig' %}
+{% import 'booking/_format.html.twig' as format %}
+
+{% set statuses = {
+    pending: ['Paiement en attente', 'bg-warning'],
+    trialing: ['Essai', 'bg-info'],
+    active: ['Actif', 'bg-success'],
+    past_due: ['Paiement en retard', 'bg-warning'],
+    suspended: ['Suspendu', 'bg-danger'],
+    cancelled: ['Résilié', 'bg-dark'],
+    expired: ['Expiré', 'bg-dark'],
+} %}
+
+{% block content %}
+<div>
+    <h2 class="text-xl">Abonnements ({{ total }})</h2>
+    <nav class="mt-5 flex flex-wrap gap-2" aria-label="États">
+        <a class="btn btn-sm {{ status ? 'btn-outline-primary' : 'btn-primary' }}" href="{{ path('app_admin_subscriptions') }}">Tous ({{ counts|reduce((sum, count) => sum + count, 0) }})</a>
+        {% for value, label in statuses %}
+            {% if counts[value] is defined %}<a class="btn btn-sm {{ value == status ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ path('app_admin_subscriptions', {etat: value}) }}">{{ label[0] }} ({{ counts[value] }})</a>{% endif %}
+        {% endfor %}
+    </nav>
+    <div class="mt-5 panel p-0 border-0 overflow-hidden">
+        <div class="table-responsive">
+            <table class="table-striped table-hover">
+                <thead><tr><th>Hôte</th><th>Offre</th><th>Prix</th><th>Annonces</th><th>Période en cours</th><th>État</th></tr></thead>
+                <tbody>
+                {% for row in subscriptions %}
+                    {% set subscription = row.subscription %}
+                    {% set plan = subscription.subscriptionPlan %}
+                    <tr data-subscription="{{ subscription.ownerProfile.publicName }}">
+                        <td>{{ subscription.ownerProfile.publicName }}</td>
+                        <td>{{ plan.translations['fr'].name ?? plan.code }}</td>
+                        <td>{{ (subscription.unitPriceAmountMinor / 10 ** subscription.currency.minorUnit)|money(subscription.currency.code) }} {{ plan.billingInterval.value == 'year' ? 'par an' : 'par mois' }}</td>
+                        <td>{{ row.listings }}{% if plan.listingQuota %} sur {{ plan.listingQuota }}{% endif %}</td>
+                        <td>{{ format.date(subscription.currentPeriodStart) }} – {{ format.date(subscription.currentPeriodEnd) }}{% if subscription.cancelAtPeriodEnd %}<div class="text-white-dark">Résiliation à la fin</div>{% endif %}</td>
+                        <td><span class="badge {{ statuses[subscription.status.value][1] }}">{{ statuses[subscription.status.value][0] }}</span></td>
+                    </tr>
+                {% else %}<tr><td colspan="6">Aucun abonnement.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {{ include('admin/components/_pagination.html.twig', {route: 'app_admin_subscriptions', parameters: {etat: status}}) }}
+</div>
+{% endblock %}

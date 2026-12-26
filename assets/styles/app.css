@@ -530,6 +530,12 @@ button.day:hover { border-color: var(--ink); }
 .chart-table summary { padding-block: 8px; font-weight: 600; cursor: pointer; }
 .payout { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 16px; border-bottom: 1px solid var(--line); }
 .host-header .site-logo { flex-shrink: 0; flex-basis: auto; }
+/* Les neuf rubriques passent sous le logo quand elles ne tiennent plus à côté. */
+@media (max-width: 1480px) {
+    .host-header__inner { flex-wrap: wrap; gap: 0 16px; padding-top: 10px; }
+    .host-nav { order: 3; width: 100%; height: 48px; }
+}
+.host-section > h3 { margin-top: 32px; }
 .establishment-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 32px; }
 .establishment-head p { color: var(--muted); }
 .establishment-head .host-listing__actions { margin: 0; padding: 0; }
@@ -548,9 +554,7 @@ button.day:hover { border-color: var(--ink); }
 .declaration-report blockquote { padding-left: 12px; border-left: 3px solid var(--line); color: var(--muted); white-space: pre-line; }
 
 @media (max-width: 991px) {
-    .host-header__inner { flex-wrap: wrap; gap: 0 16px; padding-top: 10px; }
     .host-header .site-header__host { display: block; }
-    .host-nav { order: 3; width: 100%; height: 48px; }
 }
 @media (max-width: 767px) {
     .host-space { padding-block: 28px 56px; }

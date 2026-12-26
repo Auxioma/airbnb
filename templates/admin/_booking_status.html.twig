@@ -1,0 +1,14 @@
+{% set statuses = {
+    draft: ['Brouillon', 'bg-dark'],
+    pending: ['Demande envoyée', 'bg-warning'],
+    awaiting_owner: ['Attend l’hôte', 'bg-warning'],
+    accepted: ['Attend le paiement', 'bg-info'],
+    confirmed: ['Confirmée', 'bg-success'],
+    rejected: ['Refusée', 'bg-danger'],
+    expired: ['Expirée', 'bg-dark'],
+    cancelled_by_guest: ['Annulée par le voyageur', 'bg-danger'],
+    cancelled_by_owner: ['Annulée par l’hôte', 'bg-danger'],
+    completed: ['Terminée', 'bg-primary'],
+    disputed: ['Litige', 'bg-danger'],
+} %}
+{%- if label_only|default(false) %}{{ statuses[status][0] }}{% else %}<span class="badge {{ statuses[status][1] }}">{{ statuses[status][0] }}</span>{% endif -%}

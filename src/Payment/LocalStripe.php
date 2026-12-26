@@ -50,9 +50,68 @@ final class LocalStripe implements HttpClientInterface
     public function pay(string $id): void
     {
         $session = $this->findSession($id);
-        if ('open' === ($session['status'] ?? null)) {
+        if ('open' !== ($session['status'] ?? null)) {
+            return;
+        }
+        if ($session['recurring'] ?? null) {
+            $this->save(['status' => 'complete', 'payment_status' => 'paid', 'subscription' => $this->createSubscription($session)] + $session);
+        } else {
             $this->save(['status' => 'complete', 'payment_status' => 'paid', 'payment_intent' => ['id' => 'pi_'.$id, 'status' => 'succeeded']] + $session);
         }
+    }
+
+    private function createSubscription(array $session): string
+    {
+        $id = str_replace('cs_', 'sub_', $session['id']);
+        $now = time();
+        $trialEnd = $session['trial_days'] ? $now + $session['trial_days'] * 86400 : null;
+        $this->save(self::addPeriod([
+            'id' => $id,
+            'status' => $trialEnd ? 'trialing' : 'active',
+            'cancel_at_period_end' => false,
+            'canceled_at' => null,
+            'trial_end' => $trialEnd,
+            'recurring' => $session['recurring'],
+            'amount' => $session['amount'],
+            'invoices' => [],
+        ], $now));
+
+        return $id;
+    }
+
+    /** Commence une période. Après l'essai, elle est payée tout de suite. */
+    private static function addPeriod(array $subscription, int $start): array
+    {
+        $isTrial = 'trialing' === $subscription['status'];
+        $end = $isTrial ? $subscription['trial_end'] : strtotime(\sprintf('+%d %s', $subscription['recurring']['interval_count'], $subscription['recurring']['interval']), $start);
+        $subscription['items'] = ['data' => [['current_period_start' => $start, 'current_period_end' => $end]]];
+        if (!$isTrial) {
+            $number = \count($subscription['invoices']) + 1;
+            $subscription['invoices'][] = [
+                'id' => str_replace('sub_', 'in_', $subscription['id']).'_'.$number, 'number' => \sprintf('LOCAL-%s-%04d', strtoupper(substr($subscription['id'], -8)), $number),
+                'status' => 'paid', 'total' => $subscription['amount'], 'total_excluding_tax' => $subscription['amount'], 'created' => $start, 'due_date' => null,
+                'customer_name' => null, 'customer_address' => null, 'status_transitions' => ['paid_at' => $start],
+            ];
+        }
+
+        return $subscription;
+    }
+
+    private function respondSubscription(string $id, array $body): MockResponse
+    {
+        if (!$subscription = $this->findSession($id)) {
+            return self::json(['error' => ['message' => 'No such subscription']], 404);
+        }
+        if (isset($body['cancel_at_period_end'])) {
+            $subscription['cancel_at_period_end'] = 'true' === $body['cancel_at_period_end'];
+        }
+        while ('canceled' !== $subscription['status'] && ($end = $subscription['items']['data'][0]['current_period_end']) <= time()) {
+            $subscription = $subscription['cancel_at_period_end']
+                ? ['status' => 'canceled', 'canceled_at' => $end] + $subscription
+                : self::addPeriod(['status' => 'active'] + $subscription, $end);
+        }
+
+        return self::json($this->save($subscription));
     }
 
     private function respond(string $method, string $url, array $options): MockResponse
@@ -73,6 +132,15 @@ final class LocalStripe implements HttpClientInterface
         if (str_starts_with($path, '/v2/core/accounts/')) {
             return self::json(['configuration' => ['merchant' => ['capabilities' => ['card_payments' => ['status' => 'active']]]]]);
         }
+        if (str_starts_with($path, '/v1/subscriptions/')) {
+            return $this->respondSubscription(explode('/', $path)[3], $body);
+        }
+        if ('/v1/invoices' === $path) {
+            return self::json(['data' => $this->findSession($options['query']['subscription'])['invoices'] ?? []]);
+        }
+        if (str_starts_with($path, '/v1/invoices/')) {
+            return self::json(['hosted_invoice_url' => $this->urls->generate('app_dev_payment', ['id' => str_replace('in_', 'cs_', preg_replace('/_\d+$/', '', explode('/', $path)[3]))])]);
+        }
         if ('/v1/refunds' === $path) {
             return self::json(['id' => 're_'.$body['payment_intent'], 'status' => 'succeeded']);
         }
@@ -91,6 +159,9 @@ final class LocalStripe implements HttpClientInterface
                 'currency' => $item['currency'],
                 'success_url' => $body['success_url'],
                 'cancel_url' => $body['cancel_url'],
+                'subscription' => null,
+                'recurring' => $item['recurring'] ?? null,
+                'trial_days' => (int) ($body['subscription_data']['trial_period_days'] ?? 0),
             ]));
         }
 
@@ -115,7 +186,7 @@ final class LocalStripe implements HttpClientInterface
     private function save(array $session): array
     {
         $item = $this->cache->getItem($this->key($session['id']));
-        $this->cache->save($item->set($session)->expiresAfter(7 * 86400));
+        $this->cache->save($item->set($session)->expiresAfter(isset($session['invoices']) ? null : 7 * 86400));
 
         return $session;
     }

@@ -197,6 +197,49 @@ final class HostListingTest extends WebTestCase
         $this->assertSame('review_required', $this->db()->fetchOne("SELECT t.translation_status FROM listing_translations t JOIN listings l ON l.id = t.listing_id WHERE l.public_reference = 'DEMO-02-1' AND t.locale = 'en'"));
     }
 
+    public function testRegistrationNumberIsCheckedByAModerator(): void
+    {
+        $this->createListing(['registration' => 'abc!'], [$this->photo()]);
+        $this->assertSelectorExists('#registration-error');
+        $reference = $this->createListing(['registration' => ' 74010  000123-x4 '], $this->photos(6));
+        $page = fn (): string => $this->client->request('GET', '/logement/'.$reference)->text();
+        $this->assertStringContainsString('Numéro d’enregistrement : 74010 000123-X4', $page());
+        // La copie est un autre logement : elle n'a pas de numéro.
+        $this->client->request('POST', '/hote/annonces/'.$reference.'/dupliquer', ['_csrf_token' => 'csrf-token']);
+        $this->client->followRedirect();
+        $this->assertInputValueSame('registration', '');
+
+        $id = $this->db()->fetchOne("SELECT id FROM registration_numbers WHERE number = '74010 000123-X4'");
+        $decide = function (string $decision, string $number, string $reason = '') use ($id): void {
+            $this->client->loginUser(self::getContainer()->get('security.user.provider.concrete.admins')->loadUserByIdentifier('admin'), 'admin');
+            $this->client->request('POST', '/admin/moderation/enregistrement/'.$id.'/'.$decision, ['_csrf_token' => 'csrf-token', 'number' => $number, 'reason' => $reason]);
+            $this->assertResponseRedirects('/admin/moderation');
+        };
+        $status = fn (): string => $this->db()->fetchOne('SELECT status FROM registration_numbers WHERE id = ?', [$id]);
+        $this->client->loginUser(self::getContainer()->get('security.user.provider.concrete.admins')->loadUserByIdentifier('admin'), 'admin');
+        $this->client->request('GET', '/admin/moderation');
+        $this->assertSelectorTextContains('[data-registration="74010 000123-X4"]', $reference);
+        // Le modérateur a lu un ancien numéro, puis oublie le motif.
+        $decide('valider', '74010 AUTRE');
+        $decide('refuser', '74010 000123-X4');
+        $this->assertSame('declared', $status());
+        $decide('refuser', '74010 000123-X4', 'Numéro inconnu');
+        $this->assertSame('rejected', $status());
+        self::consumeQueuedMessages();
+        $this->assertEmailSubjectContains($this->getMailerMessage(), 'Numéro d’enregistrement refusé');
+        $this->assertStringNotContainsString('74010 000123-X4', $page());
+
+        $this->client->request('GET', '/hote/annonces/'.$reference);
+        $this->assertStringContainsString('Numéro refusé : Numéro inconnu', $this->client->getCrawler()->text());
+        $this->post('/hote/annonces/'.$reference, ['registration' => '74010 000999']);
+        $this->assertSame('declared', $status());
+        $decide('valider', '74010 000999');
+        $this->assertSame('verified', $status());
+        // Enregistrer l'annonce sans changer le numéro garde la vérification.
+        $this->post('/hote/annonces/'.$reference, ['registration' => '74010 000999']);
+        $this->assertSame('verified', $status());
+    }
+
     /** @param list<UploadedFile> $files */
     private function createListing(array $data = [], array $files = []): string
     {

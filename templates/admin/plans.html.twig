@@ -1,0 +1,37 @@
+{% extends 'admin/components/layout/default.html.twig' %}
+
+{% block content %}
+<div>
+    <div class="flex items-center justify-between flex-wrap gap-4">
+        <h2 class="text-xl">Offres d’abonnement</h2>
+        <a class="btn btn-primary" href="{{ path('app_admin_plan_new') }}">Créer une offre</a>
+    </div>
+    {{ include('admin/components/_messages.html.twig') }}
+    <p class="mt-5">Tant qu’aucune offre n’est en vente, les hôtes publient gratuitement. Dès qu’une offre est en vente, une nouvelle publication demande un abonnement. Les annonces déjà en ligne le restent.</p>
+    {% if not stripe_ready %}<p class="mt-5 p-3 rounded bg-danger-light text-danger" role="alert">STRIPE_SECRET_KEY est vide : les hôtes ne peuvent pas payer un abonnement.</p>{% endif %}
+    <div class="mt-5 panel p-0 border-0 overflow-hidden">
+        <div class="table-responsive">
+            <table class="table-striped table-hover">
+                <thead><tr><th>Offre</th><th>Prix</th><th>Annonces</th><th>Photos</th><th>Essai</th><th>Grâce</th><th>Abonnements</th><th>État</th><th></th></tr></thead>
+                <tbody>
+                {% for row in plans %}
+                    {% set plan = row.plan %}
+                    {% set name = plan.translations['fr'].name ?? plan.code %}
+                    <tr data-plan="{{ name }}">
+                        <td>{{ name }}</td>
+                        <td>{{ (plan.priceAmountMinor / 10 ** plan.currency.minorUnit)|money(plan.currency.code) }} {{ plan.billingInterval.value == 'year' ? 'par an' : 'par mois' }}</td>
+                        <td>{{ plan.listingQuota ?? 'Sans limite' }}</td>
+                        <td>{{ plan.photoQuota ?? constant('App\\Service\\ListingPhotos::MAX_COUNT') }}</td>
+                        <td>{{ plan.trialDays }} j</td>
+                        <td>{{ plan.graceDays }} j</td>
+                        <td>{{ row.subscriptions }}</td>
+                        <td><span class="badge {{ plan.isActive ? 'bg-success' : 'bg-dark' }}">{{ plan.isActive ? 'En vente' : 'Inactive' }}</span></td>
+                        <td><a class="btn btn-sm btn-outline-primary" href="{{ path('app_admin_plan_edit', {plan: plan.id}) }}" aria-label="Modifier l’offre {{ name }}">Modifier</a></td>
+                    </tr>
+                {% else %}<tr><td colspan="9">Aucune offre.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

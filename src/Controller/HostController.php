@@ -8,6 +8,7 @@ use App\Entity\Catalog\Listing;
 use App\Entity\Catalog\ListingMedia;
 use App\Entity\Compliance\ModerationReport;
 use App\Enum\BookingMode;
+use App\Enum\ListingStatus;
 use App\Enum\OrganizationRole;
 use App\Payment\PaymentException;
 use App\Service\BookingException;
@@ -19,6 +20,7 @@ use App\Service\HostListings;
 use App\Service\ListingPhotos;
 use App\Service\OwnerDeclarations;
 use App\Service\PaymentAccounts;
+use App\Service\RegistrationNumbers;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -42,7 +44,9 @@ final class HostController extends AbstractController
 {
     private const PAYMENT_ERROR = 'Le service de paiement ne répond pas. Réessayez dans quelques minutes.';
 
-    private const NEW_LISTING = ['title' => '', 'description' => '', 'type' => '', 'street' => '', 'postal' => '', 'city' => '', 'country' => 'FR', 'guests' => 2, 'bedrooms' => 1, 'beds' => 1, 'baths' => 1, 'amenities' => [], 'price' => '', 'week_price' => null, 'cleaning' => null, 'mode' => 'request', 'minimum' => 1, 'maximum' => 30, 'checkin_time' => '16:00', 'checkout_time' => '10:00'];
+    private const IMPOSSIBLE = 'Cette action n’est plus possible.';
+
+    private const NEW_LISTING = ['title' => '', 'description' => '', 'type' => '', 'street' => '', 'postal' => '', 'city' => '', 'country' => 'FR', 'guests' => 2, 'bedrooms' => 1, 'beds' => 1, 'baths' => 1, 'amenities' => [], 'price' => '', 'week_price' => null, 'cleaning' => null, 'mode' => 'request', 'minimum' => 1, 'maximum' => 30, 'checkin_time' => '16:00', 'checkout_time' => '10:00', 'registration' => ''];
 
     public function __construct(
         private readonly HostListings $listings,
@@ -51,6 +55,7 @@ final class HostController extends AbstractController
         private readonly BookingManager $manager,
         private readonly PaymentAccounts $accounts,
         private readonly OwnerDeclarations $declarations,
+        private readonly RegistrationNumbers $registrations,
         private readonly DeclarationModeration $moderation,
         private readonly LoggerInterface $logger,
         private readonly Security $security,
@@ -171,6 +176,7 @@ final class HostController extends AbstractController
             'owners' => $listing ? [] : $owners,
             'selected' => $request->request->getString('owner') ?: (string) $selected?->id,
             'photos' => $listing ? $this->listings->getPhotos($listing) : [],
+            'registration' => $listing ? $this->registrations->find($listing->property) : null,
             ...$choices,
         ], new Response(status: $errors ? 422 : 200));
     }
@@ -196,7 +202,7 @@ final class HostController extends AbstractController
     {
         $listing = $this->findListing($user, $id);
         if (!$this->listings->setPublished($listing, 'publier' === $action)) {
-            $this->addFlash('error', $this->listings->hasEnoughPhotos($listing) ? 'Cette action n’est plus possible.' : self::missingPhotos());
+            $this->addFlash('error', 'publier' === $action ? $this->explainRefusal($listing) : self::IMPOSSIBLE);
         }
 
         return $this->redirectToRoute('app_host_listings', status: 303);
@@ -321,6 +327,15 @@ final class HostController extends AbstractController
         return $this->bookings->getListings($user)[$reference]['entity'] ?? throw $this->createNotFoundException('Annonce introuvable.');
     }
 
+    private function explainRefusal(Listing $listing): string|TranslatableMessage
+    {
+        return match (true) {
+            !\in_array($listing->status, [ListingStatus::Draft, ListingStatus::Archived], true) => self::IMPOSSIBLE,
+            !$this->listings->hasEnoughPhotos($listing) => self::missingPhotos(),
+            default => 'Pour publier cette annonce, choisissez un abonnement ou libérez une place.',
+        };
+    }
+
     private static function missingPhotos(): TranslatableMessage
     {
         return new TranslatableMessage('Une annonce doit avoir au moins {count} photos.', ['count' => ListingPhotos::MIN_COUNT]);
@@ -342,9 +357,9 @@ final class HostController extends AbstractController
             $this->addFlash('error', new TranslatableMessage('Photo refusée : {name}.', ['name' => $name]));
         }
         if ($isNew && !$this->listings->setPublished($listing, true)) {
-            $this->addFlash('error', self::missingPhotos());
+            $this->addFlash('error', $this->explainRefusal($listing));
 
-            return $this->redirectToRoute('app_host_listing_edit', ['id' => $listing->publicReference], 303);
+            return $this->listings->hasEnoughPhotos($listing) ? $this->redirectToRoute('app_host_subscriptions', status: 303) : $this->redirectToRoute('app_host_listing_edit', ['id' => $listing->publicReference], 303);
         }
         $keptPhotos = array_intersect($removed, array_map(static fn (ListingMedia $m): string => (string) $m->id, $this->listings->getPhotos($listing)));
         if ($keptPhotos) {
@@ -380,6 +395,11 @@ final class HostController extends AbstractController
         $data['amenities'] = array_values(array_intersect(array_keys($choices['amenities']), $post->all('amenities')));
         foreach (['checkin_time', 'checkout_time'] as $field) {
             $data[$field] = preg_match('/^([01]\d|2[0-3]):[0-5]\d$/D', $post->getString($field)) ? $post->getString($field) : '';
+        }
+
+        $data['registration'] = RegistrationNumbers::normalize($post->getString('registration'));
+        if ('' !== $data['registration'] && !preg_match(RegistrationNumbers::PATTERN, $data['registration'])) {
+            $errors['registration'] = 'Indiquez un numéro de 5 à 40 caractères : lettres, chiffres, espaces et tirets.';
         }
 
         $number = static function (string $field, int $min, int $max, bool $required = true) use ($post, &$data, &$errors): void {

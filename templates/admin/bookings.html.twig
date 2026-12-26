@@ -1,0 +1,47 @@
+{% extends 'admin/components/layout/default.html.twig' %}
+{% import 'booking/_format.html.twig' as format %}
+
+{% block content %}
+<div>
+    <div class="flex items-center justify-between flex-wrap gap-4">
+        <h2 class="text-xl">Réservations ({{ total }})</h2>
+        <form class="flex gap-3" action="{{ path('app_admin_bookings') }}" method="get" role="search">
+            {% if status %}<input type="hidden" name="etat" value="{{ status }}">{% endif %}
+            <input type="search" name="q" value="{{ search }}" maxlength="100" class="form-input" placeholder="Numéro, annonce, hôte ou voyageur" aria-label="Rechercher une réservation">
+            <button type="submit" class="btn btn-primary">Rechercher</button>
+        </form>
+    </div>
+
+    <nav class="mt-5 flex flex-wrap gap-2" aria-label="États">
+        <a class="btn btn-sm {{ status ? 'btn-outline-primary' : 'btn-primary' }}" href="{{ path('app_admin_bookings', {q: search}) }}"{% if not status %} aria-current="page"{% endif %}>Toutes ({{ counts|reduce((sum, count) => sum + count, 0) }})</a>
+        {% for value in enum_cases('App\\Enum\\BookingStatus')|map(case => case.value) %}
+            {% if counts[value] is defined or value == status %}
+                <a class="btn btn-sm {{ value == status ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ path('app_admin_bookings', {q: search, etat: value}) }}"{% if value == status %} aria-current="page"{% endif %}>{{ include('admin/_booking_status.html.twig', {status: value, label_only: true}) }} ({{ counts[value] ?? 0 }})</a>
+            {% endif %}
+        {% endfor %}
+    </nav>
+
+    <div class="mt-5 panel p-0 border-0 overflow-hidden">
+        <div class="table-responsive">
+            <table class="table-striped table-hover">
+                <thead><tr><th>Réservation</th><th>Annonce</th><th>Voyageur</th><th>Séjour</th><th>Total</th><th>État</th></tr></thead>
+                <tbody>
+                {% for booking in bookings %}
+                    <tr data-booking="{{ booking.reference }}">
+                        <td><a class="text-primary hover:underline" href="{{ path('app_admin_booking', {reference: booking.reference}) }}">{{ booking.reference }}</a><div class="text-white-dark">{{ format.date(booking.requested_at) }}</div></td>
+                        <td>{{ booking.title ?? booking.listing }}<div class="text-white-dark">{{ booking.owner }} · {{ booking.listing }}</div></td>
+                        <td>{{ booking.guest }}<div class="text-white-dark">{{ booking.email }}</div></td>
+                        <td>{{ format.short(booking.checkin) }} – {{ format.date(booking.checkout) }}</td>
+                        <td>{{ booking.total|money(booking.currency) }}</td>
+                        <td>{{ include('admin/_booking_status.html.twig', {status: booking.status}) }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="6">Aucune réservation trouvée.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {{ include('admin/components/_pagination.html.twig', {route: 'app_admin_bookings', parameters: {q: search, etat: status}}) }}
+</div>
+{% endblock %}

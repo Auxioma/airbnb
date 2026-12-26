@@ -46,6 +46,7 @@
             <section>
                 <h2>{{ 'À propos de ce logement'|trans }}</h2>
                 <p>{{ listing.description }}</p>
+                {% if registration %}<p>{{ 'Numéro d’enregistrement'|trans }} : {{ registration }}</p>{% endif %}
             </section>
 
             <section>

@@ -15,3 +15,5 @@ framework:
             - moderation
             - account_status
             - account_edit
+            - admin_booking
+            - admin_plan

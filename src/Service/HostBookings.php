@@ -56,12 +56,16 @@ final class HostBookings
             ->setParameter('owners', $owners)->setParameter('status', ListingStatus::Published)->getSingleColumnResult());
     }
 
-    /** @return list<User> personnes qui gèrent les annonces d'un propriétaire */
-    public function findManagers(OwnerProfile $owner): array
+    /**
+     * @param list<OrganizationRole> $roles
+     *
+     * @return list<User> personnes qui gèrent les annonces d'un propriétaire
+     */
+    public function findManagers(OwnerProfile $owner, array $roles = self::MANAGERS): array
     {
         return $this->em->createQuery('SELECT u FROM '.User::class.' u WHERE u.status = :active AND u.deletedAt IS NULL AND (u = :user OR u IN (SELECT IDENTITY(m.user) FROM '.OrganizationMember::class.' m WHERE m.organization = :organization AND m.revokedAt IS NULL AND m.role IN (:roles)))')
             ->setParameter('active', UserStatus::Active)->setParameter('user', $owner->user)
-            ->setParameter('organization', $owner->organization)->setParameter('roles', self::MANAGERS)->getResult();
+            ->setParameter('organization', $owner->organization)->setParameter('roles', $roles)->getResult();
     }
 
     /** @return array<string, array{id: string, entity: Listing, title: string, city: string, country: string, guests: int, status: string, price: float|int, currency: string, photo: ?string}> indexées par référence */

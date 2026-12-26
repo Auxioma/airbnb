@@ -43,6 +43,10 @@ class SubscriptionPlan extends AbstractEntity
     #[ORM\Column(type: 'smallint', options: ['default' => 0])]
     public int $trialDays = 0;
 
+    /** Jours entre un paiement refusé et le retrait des annonces. */
+    #[ORM\Column(type: 'smallint', options: ['default' => 7])]
+    public int $graceDays = 7;
+
     #[ORM\Column(options: ['default' => true])]
     public bool $isActive = true;
 

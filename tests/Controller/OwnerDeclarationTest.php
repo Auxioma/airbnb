@@ -69,6 +69,9 @@ final class OwnerDeclarationTest extends WebTestCase
 
     public function testOwnerDeclaresAndWithdraws(): void
     {
+        // Il est déjà demain en Asie : la date affichée ne dépend pas du fuseau du serveur.
+        $now = new \DateTimeImmutable('today 21:30 UTC');
+        self::mockTime($now);
         $this->login('hote08@hote.hote');
         $this->client->request('GET', '/hote/etablissement');
         $this->assertResponseIsSuccessful();
@@ -83,7 +86,7 @@ final class OwnerDeclarationTest extends WebTestCase
         $this->client->request('POST', '/hote/etablissement/'.$this->ownerId('casa-morvelhal').'/declarer', ['_csrf_token' => 'csrf-token', 'accept' => '1']);
         $this->assertResponseRedirects('/hote/etablissement');
         $this->client->request('GET', '/logement/DEMO-08-1');
-        $this->assertSelectorTextContains('.independent-badge', (new \IntlDateFormatter('fr', \IntlDateFormatter::LONG, \IntlDateFormatter::NONE))->format(new \DateTimeImmutable()));
+        $this->assertSelectorTextContains('.independent-badge', (new \IntlDateFormatter('fr', \IntlDateFormatter::LONG, \IntlDateFormatter::NONE, 'Europe/Paris'))->format($now));
         $this->assertEquals(1, $this->db()->fetchOne("SELECT COUNT(*) FROM owner_declarations d JOIN owner_profiles o ON o.id = d.owner_profile_id WHERE o.slug = 'casa-morvelhal' AND d.status = 'declared' AND d.text_version IS NOT NULL AND d.declared_by_id IS NOT NULL"));
 
         $this->client->request('POST', '/hote/etablissement/'.$this->ownerId('casa-morvelhal').'/retirer', ['_csrf_token' => 'csrf-token']);

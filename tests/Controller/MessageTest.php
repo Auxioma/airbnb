@@ -19,6 +19,7 @@ final class MessageTest extends WebTestCase
     private const OTHER_GUEST = 'visiteur03@visiteur.visiteur';
     /** Établissement de DEMO-02-1. */
     private const OWNER = 'hote02@hote.hote';
+    private const OTHER_OWNER = 'hote08@hote.hote';
 
     private KernelBrowser $client;
 
@@ -118,9 +119,12 @@ final class MessageTest extends WebTestCase
         $this->write(self::OWNER, '/hote/messages/reservation/'.$reference);
         $this->assertSame(1, $this->countUnread(self::GUEST, '/messages'));
 
-        $this->logIn(self::OTHER_GUEST);
-        $this->client->request('GET', '/hote/messages/reservation/'.$reference);
-        $this->assertResponseStatusCodeSame(404);
+        // L'espace hôte est fermé aux voyageurs, et la réservation est cachée aux autres hôtes.
+        foreach ([self::OTHER_GUEST => 403, self::OTHER_OWNER => 404] as $email => $status) {
+            $this->logIn($email);
+            $this->client->request('GET', '/hote/messages/reservation/'.$reference);
+            $this->assertResponseStatusCodeSame($status);
+        }
     }
 
     public function testTooManyMessagesAreRefused(): void

@@ -3,6 +3,7 @@
 namespace App\Service;
 
 use App\Entity\Account\User;
+use App\Entity\Audit\AuditLog;
 use App\Entity\Billing\OwnerPaymentAccount;
 use App\Entity\Billing\PaymentTransaction;
 use App\Entity\Billing\Refund;
@@ -37,6 +38,9 @@ use Symfony\Component\Messenger\MessageBusInterface;
  */
 final class BookingManager
 {
+    /** Action dans audit_logs. */
+    public const CANCELLED_BY_MODERATOR = 'booking.cancelled';
+
     private const RESPONSE_DELAY = '+24 hours';
     /** Stripe demande au moins 30 minutes. La marge permet de renvoyer la requête après une coupure. */
     private const MINIMUM_PAYMENT_DELAY = '+35 minutes';
@@ -158,16 +162,36 @@ final class BookingManager
     /** Si le voyageur a payé, il est remboursé en totalité depuis le compte du propriétaire. */
     public function cancelByOwner(Booking $booking, User $by): void
     {
+        $this->cancelAndRefund($booking, $by, 'Annulation par le propriétaire');
+    }
+
+    /** Mêmes effets que cancelByOwner(). Le modérateur n'est pas un utilisateur de la base : son nom va dans le journal. */
+    public function cancelByModerator(Booking $booking, string $moderator, string $reason): void
+    {
+        $this->cancelAndRefund($booking, null, $reason, function () use ($booking, $moderator, $reason): void {
+            $log = new AuditLog();
+            $log->action = self::CANCELLED_BY_MODERATOR;
+            $log->entityType = 'booking';
+            $log->entityId = $booking->id;
+            $log->outcome = 'success';
+            $log->metadata = ['moderator' => $moderator, 'reason' => $reason];
+            $this->em->persist($log);
+        });
+    }
+
+    private function cancelAndRefund(Booking $booking, ?User $by, string $reason, ?\Closure $after = null): void
+    {
         $this->synchronise($booking);
-        $this->lockedBooking($booking, function () use ($booking, $by): void {
+        $this->lockedBooking($booking, function () use ($booking, $by, $reason, $after): void {
             $this->assertStatus($booking, Status::Accepted, Status::Confirmed);
             if (Status::Confirmed === $booking->status) {
-                $this->refund($this->findPayment($booking, PaymentStatus::Succeeded), 'Annulation par le propriétaire');
+                $this->refund($this->findPayment($booking, PaymentStatus::Succeeded) ?? throw new PaymentException('Aucun paiement à rembourser.', true), $reason);
             } else {
                 $this->closePayment($booking);
             }
-            $this->move($booking, Status::CancelledByOwner, $by);
+            $this->move($booking, Status::CancelledByOwner, $by, $by ? null : $reason);
             $booking->cancelledAt = $this->clock->now();
+            $after?->__invoke();
         });
     }
 
@@ -380,7 +404,7 @@ final class BookingManager
         return min($this->clock->now()->modify(self::RESPONSE_DELAY), $arrival);
     }
 
-    private function move(Booking $booking, Status $to, ?User $by): void
+    private function move(Booking $booking, Status $to, ?User $by, ?string $reason = null): void
     {
         if (!\in_array($to, self::TRANSITIONS[$booking->status->value] ?? [], true)) {
             throw new \LogicException(\sprintf('Transition interdite : %s vers %s.', $booking->status->value, $to->value));
@@ -390,6 +414,7 @@ final class BookingManager
         $history->fromStatus = $booking->status;
         $history->toStatus = $to;
         $history->changedBy = $by;
+        $history->reason = $reason;
         $this->em->persist($history);
         $booking->status = $to;
         $this->bus->dispatch(new BookingStatusChanged((string) $booking->id, $to));

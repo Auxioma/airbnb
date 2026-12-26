@@ -13,6 +13,7 @@ use App\Service\HostBookings;
 use App\Service\HostEstablishments;
 use App\Service\ListingCatalog;
 use App\Service\PaymentAccounts;
+use App\Service\RegistrationNumbers;
 use App\Service\StayQuote;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -94,7 +95,7 @@ final class FrontController extends AbstractController
     }
 
     #[Route('/logement/{id<[A-Z0-9-]+>}', name: 'app_listing_show', methods: ['GET'])]
-    public function show(string $id): Response
+    public function show(string $id, RegistrationNumbers $registrations): Response
     {
         $listing = $this->findListing($id);
 
@@ -102,6 +103,7 @@ final class FrontController extends AbstractController
             'listing' => $listing,
             'bookable' => $this->accounts->isBookable($listing['entity']),
             'unavailable' => $this->quote->findUnavailable([$listing['entity']])[$id] ?? [],
+            'registration' => $registrations->findPublic($listing['entity']->property),
         ]);
     }
 

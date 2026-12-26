@@ -52,6 +52,30 @@ final class LocalStripeTest extends TestCase
         $this->assertSame('succeeded', $stripe->refund('acct_local_1', $intent, 'refund-3')['status']);
     }
 
+    public function testSubscriptionIsPaidAndCancelled(): void
+    {
+        $local = new LocalStripe(new MockHttpClient(), new ArrayAdapter(), $this->urls(), '');
+        $stripe = new StripeClient($local, new MockClock(), 'sk_local', '');
+        $subscribe = static function (int $trialDays) use ($local, $stripe): string {
+            $checkout = $stripe->createSubscriptionCheckout('S-1', 'Essentiel', 1900, 'EUR', 'month', 1, $trialDays, 'host@example.com', 'https://localhost/hote/abonnement', 'subscription-1');
+            $local->pay($checkout['id']);
+
+            return $stripe->getCheckout(null, $checkout['id'])['subscription'];
+        };
+
+        $id = $subscribe(0);
+        $this->assertSame('active', $stripe->getSubscription($id)['status']);
+        [$invoice] = $stripe->getInvoices($id);
+        $this->assertSame(['paid', 1900], [$invoice['status'], $invoice['total']]);
+        $this->assertStringStartsWith('/dev/paiement/cs_local_', $stripe->getInvoiceUrl($invoice['id']));
+        $stripe->setCancelAtPeriodEnd($id, true);
+        $this->assertTrue($stripe->getSubscription($id)['cancel_at_period_end']);
+
+        $trial = $subscribe(14);
+        $this->assertSame('trialing', $stripe->getSubscription($trial)['status']);
+        $this->assertSame([], $stripe->getInvoices($trial));
+    }
+
     /** Une vraie clé envoie les requêtes à Stripe. */
     public function testRealKeyUsesTheRealClient(): void
     {

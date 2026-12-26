@@ -1,0 +1,78 @@
+{% extends 'admin/components/layout/default.html.twig' %}
+{% import 'booking/_format.html.twig' as format %}
+
+{% macro time(value) %}{{ value|local_date('yMMMdHm') }}{% endmacro %}
+
+{% set payment_statuses = {pending: 'En attente', authorized: 'Autorisé', succeeded: 'Payé', failed: 'Échoué', cancelled: 'Annulé'} %}
+{% set refund_statuses = {pending: 'En cours', succeeded: 'Remboursé', failed: 'Échoué'} %}
+{% set unit = 10 ** booking.currency.minorUnit %}
+{% set guest = booking.guestUser %}
+
+{% block content %}
+<div>
+    <ul class="flex space-x-2 rtl:space-x-reverse">
+        <li><a href="{{ path('app_admin_bookings') }}" class="text-primary hover:underline">Réservations</a></li>
+        <li class="before:content-['/'] ltr:before:mr-1 rtl:before:ml-1"><span>{{ booking.publicReference }}</span></li>
+    </ul>
+    {{ include('admin/components/_messages.html.twig') }}
+
+    <div class="panel mt-5">
+        <div class="flex items-center gap-3 mb-5"><h2 class="text-xl">{{ booking.publicReference }}</h2>{{ include('admin/_booking_status.html.twig', {status: booking.status.value}) }}</div>
+        <dl class="grid sm:grid-cols-2 grid-cols-1 gap-4">
+            <div><dt class="text-white-dark">Annonce</dt><dd>{{ booking.listing.translate('fr').title ?? '' }} ({{ booking.listing.publicReference }})</dd></div>
+            <div><dt class="text-white-dark">Hôte</dt><dd>{{ booking.ownerProfile.publicName }}</dd></div>
+            <div><dt class="text-white-dark">Voyageur</dt><dd>{{ guest.profile.firstName ?? '' }} {{ guest.profile.lastName ?? '' }} · <a class="text-primary" href="mailto:{{ guest.email }}">{{ guest.email }}</a></dd></div>
+            <div><dt class="text-white-dark">Séjour</dt><dd>{{ format.date(booking.checkinDate) }} – {{ format.date(booking.checkoutDate) }}, {{ booking.guestCount }} voyageur{{ booking.guestCount > 1 ? 's' }}</dd></div>
+            <div><dt class="text-white-dark">Mode</dt><dd>{{ booking.bookingMode.value == 'instant' ? 'Immédiate' : 'Sur demande' }}</dd></div>
+            {% if booking.status.value == 'awaiting_owner' and booking.ownerResponseDueAt %}<div><dt class="text-white-dark">Réponse de l’hôte avant le</dt><dd>{{ _self.time(booking.ownerResponseDueAt) }}</dd></div>{% endif %}
+            {% if booking.status.value == 'accepted' and booking.paymentDueAt %}<div><dt class="text-white-dark">Paiement avant le</dt><dd>{{ _self.time(booking.paymentDueAt) }}</dd></div>{% endif %}
+        </dl>
+    </div>
+
+    <div class="panel mt-5">
+        <h5 class="font-semibold text-lg dark:text-white-light mb-5">Historique</h5>
+        <div class="table-responsive"><table>
+            <thead><tr><th>Date</th><th>État</th><th>Auteur</th><th>Motif</th></tr></thead>
+            <tbody>
+            {% for change in history %}
+                <tr data-history>
+                    <td>{{ _self.time(change.createdAt) }}</td>
+                    <td>{{ include('admin/_booking_status.html.twig', {status: change.toStatus.value}) }}</td>
+                    <td>{{ change.changedBy.email ?? 'Système ou administration' }}</td>
+                    <td>{{ change.reason }}</td>
+                </tr>
+            {% else %}<tr><td colspan="4">Aucun changement enregistré.</td></tr>{% endfor %}
+            </tbody>
+        </table></div>
+        {% for log in logs %}
+            <p class="mt-3">{{ _self.time(log.createdAt) }} : annulée dans l’administration par {{ log.metadata.moderator }}.</p>
+        {% endfor %}
+    </div>
+
+    <div class="panel mt-5">
+        <h5 class="font-semibold text-lg dark:text-white-light mb-5">Montants et paiements</h5>
+        <div class="table-responsive"><table>
+            <tbody>
+            {% for line in lines %}<tr><td>{{ {night: 'Nuits', week: 'Semaines'}[line.label] ?? line.label }}{% if line.lineType.value == 'nightly' %} : {{ line.quantity|local_number }} x {{ (line.unitAmountMinor / unit)|money(booking.currency.code) }}{% endif %}</td><td>{{ (line.totalAmountMinor / unit)|money(booking.currency.code) }}</td></tr>{% endfor %}
+            <tr><td><strong>Total</strong></td><td><strong>{{ (booking.totalMinor / unit)|money(booking.currency.code) }}</strong></td></tr>
+            </tbody>
+        </table></div>
+        {% for payment in payments %}<p class="mt-3">Paiement {{ payment.publicReference }} du {{ _self.time(payment.createdAt) }} : {{ (payment.amountMinor / unit)|money(booking.currency.code) }}, {{ payment_statuses[payment.status.value]|lower }}.</p>{% else %}<p class="mt-3">Aucun paiement.</p>{% endfor %}
+        {% for refund in refunds %}<p class="mt-3">Remboursement : {{ (refund.amountMinor / unit)|money(booking.currency.code) }}, {{ refund_statuses[refund.status.value]|lower }}.{% if refund.reason %} Motif : {{ refund.reason }}{% endif %}</p>{% endfor %}
+    </div>
+
+    {% if booking.status.value in ['accepted', 'confirmed'] %}
+    <div class="panel mt-5">
+        <h5 class="font-semibold text-lg dark:text-white-light mb-1">Annuler la réservation</h5>
+        <p class="mb-5 text-white-dark">{{ booking.status.value == 'confirmed' ? 'Le voyageur est remboursé en totalité depuis le compte Stripe de l’hôte.' : 'La page de paiement est fermée.' }} Les dates sont libérées. Cette action est définitive et enregistrée dans le journal.</p>
+        <form class="flex flex-wrap items-end gap-3" action="{{ path('app_admin_booking_cancel', {reference: booking.publicReference}) }}" method="post">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('admin_booking') }}">
+            <label class="grow">Motif
+                <input type="text" name="reason" class="form-input mt-1" maxlength="255" required>
+            </label>
+            <button type="submit" class="btn btn-danger">Annuler la réservation</button>
+        </form>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

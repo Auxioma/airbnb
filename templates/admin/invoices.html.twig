@@ -1,0 +1,36 @@
+{% extends 'admin/components/layout/default.html.twig' %}
+{% import 'booking/_format.html.twig' as format %}
+
+{% block content %}
+<div>
+    <div class="flex items-center justify-between flex-wrap gap-4">
+        <h2 class="text-xl">Factures de {{ month|local_date('yMMMM') }} ({{ invoices|length }})</h2>
+        <form class="flex gap-3" action="{{ path('app_admin_invoices') }}" method="get">
+            <input type="month" name="mois" value="{{ month|date('Y-m') }}" class="form-input" aria-label="Mois">
+            <button type="submit" class="btn btn-primary">Afficher</button>
+            <a class="btn btn-outline-primary" href="{{ path('app_admin_invoices_export', {mois: month|date('Y-m')}) }}">Exporter en CSV</a>
+        </form>
+    </div>
+    <div class="mt-5 panel p-0 border-0 overflow-hidden">
+        <div class="table-responsive">
+            <table class="table-striped table-hover">
+                <thead><tr><th>Numéro</th><th>Client</th><th>Émise le</th><th>HT</th><th>Taxe</th><th>TTC</th><th>État</th></tr></thead>
+                <tbody>
+                {% for invoice in invoices %}
+                    {% set unit = 10 ** invoice.currency.minorUnit %}
+                    <tr data-invoice="{{ invoice.publicNumber }}">
+                        <td>{{ invoice.publicNumber }}</td>
+                        <td>{{ invoice.billingAddressSnapshot.name ?? '' }}</td>
+                        <td>{{ format.date(invoice.issuedAt) }}</td>
+                        <td>{{ (invoice.subtotalMinor / unit)|money(invoice.currency.code) }}</td>
+                        <td>{{ (invoice.taxTotalMinor / unit)|money(invoice.currency.code) }}</td>
+                        <td>{{ (invoice.totalMinor / unit)|money(invoice.currency.code) }}</td>
+                        <td><span class="badge {{ {paid: 'bg-success', issued: 'bg-warning'}[invoice.status.value] ?? 'bg-dark' }}">{{ statuses[invoice.status.value] }}</span></td>
+                    </tr>
+                {% else %}<tr><td colspan="7">Aucune facture ce mois-là.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

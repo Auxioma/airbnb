@@ -47,6 +47,8 @@ final class HostListings
         private readonly Addresses $addresses,
         private readonly ClockInterface $clock,
         private readonly TranslatorInterface $translator,
+        private readonly Subscriptions $subscriptions,
+        private readonly RegistrationNumbers $registrations,
     ) {
     }
 
@@ -101,6 +103,7 @@ final class HostListings
             'maximum' => $listing->maximumStayNights ?? 365,
             'checkin_time' => $calendar?->defaultCheckinTime?->format('H:i') ?? '',
             'checkout_time' => $calendar?->defaultCheckoutTime?->format('H:i') ?? '',
+            'registration' => $this->registrations->find($property)->number ?? '',
         ];
     }
 
@@ -142,6 +145,7 @@ final class HostListings
         $this->saveWeekPrice($listing, $data['week_price']);
         $this->saveCleaningFee($listing, $data['cleaning']);
         $this->saveTimes($listing, $data['checkin_time'], $data['checkout_time']);
+        $this->registrations->save($property, $data['registration'], $user);
         $this->em->flush();
 
         return $listing;
@@ -161,8 +165,9 @@ final class HostListings
         $kept = array_values(array_filter($photos, static fn (ListingMedia $m): bool => !\in_array((string) $m->id, $removed, true)));
         $order = $photos ? max(array_map(static fn (ListingMedia $m): int => $m->sortOrder, $photos)) : -1;
         $refused = $added = [];
+        $limit = $this->subscriptions->getPhotoLimit($listing->ownerProfile);
         foreach ($files as $file) {
-            if (\count($kept) >= ListingPhotos::MAX_COUNT || !$asset = $this->photos->store($file, $user)) {
+            if (\count($kept) >= $limit || !$asset = $this->photos->store($file, $user)) {
                 $refused[] = $file->getClientOriginalName();
                 continue;
             }
@@ -214,7 +219,7 @@ final class HostListings
         return $refused;
     }
 
-    /** @return bool faux si l'annonce n'a pas assez de photos ou si son état ne dépend pas de l'hôte */
+    /** @return bool faux si l'annonce n'a ni assez de photos, ni place dans un abonnement, ou si son état ne dépend pas de l'hôte */
     public function setPublished(Listing $listing, bool $published): bool
     {
         if (!$published) {
@@ -222,8 +227,9 @@ final class HostListings
                 return false;
             }
             $listing->status = ListingStatus::Archived;
+            $this->subscriptions->release($listing);
         } else {
-            if (!\in_array($listing->status, [ListingStatus::Draft, ListingStatus::Archived], true) || !$this->hasEnoughPhotos($listing)) {
+            if (!\in_array($listing->status, [ListingStatus::Draft, ListingStatus::Archived], true) || !$this->hasEnoughPhotos($listing) || !$this->subscriptions->cover($listing)) {
                 return false;
             }
             $listing->status = ListingStatus::Published;

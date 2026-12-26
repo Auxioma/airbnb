@@ -4,6 +4,7 @@ namespace App\Entity\Billing;
 
 use App\Entity\AbstractEntity;
 use App\Entity\Account\OwnerProfile;
+use App\Entity\Account\User;
 use App\Entity\Reference\Currency;
 use App\Entity\TimestampableTrait;
 use App\Enum\SubscriptionStatus;
@@ -26,6 +27,11 @@ class Subscription extends AbstractEntity
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false)]
     public SubscriptionPlan $subscriptionPlan;
+
+    /** Personne qui a souscrit : elle est le payeur des factures. */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    public ?User $subscribedBy = null;
 
     #[ORM\Column(length: 30, options: ['default' => SubscriptionStatus::Pending])]
     public SubscriptionStatus $status = SubscriptionStatus::Pending;
@@ -60,4 +66,16 @@ class Subscription extends AbstractEntity
 
     #[ORM\Column(length: 180, nullable: true)]
     public ?string $providerSubscriptionId = null;
+
+    /** Page de paiement ouverte à la souscription. */
+    #[ORM\Column(length: 180, nullable: true)]
+    public ?string $providerCheckoutId = null;
+
+    /** Début de la période de grâce. */
+    #[ORM\Column(type: 'datetimetz_immutable', nullable: true)]
+    public ?\DateTimeImmutable $pastDueAt = null;
+
+    /** Date du rappel envoyé avant l'échéance de la période en cours. */
+    #[ORM\Column(type: 'datetimetz_immutable', nullable: true)]
+    public ?\DateTimeImmutable $remindedAt = null;
 }
