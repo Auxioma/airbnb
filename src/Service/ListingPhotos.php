@@ -116,6 +116,22 @@ final class ListingPhotos
         return $copy;
     }
 
+    /**
+     * @template T of object{id: Uuid}
+     *
+     * @param list<T>      $media
+     * @param list<string> $ids   ordre voulu. Une photo absente garde sa place à la fin.
+     *
+     * @return list<T>
+     */
+    public static function sort(array $media, array $ids): array
+    {
+        $positions = array_flip(array_values(array_filter($ids, is_string(...))));
+        usort($media, static fn (object $a, object $b): int => ($positions[(string) $a->id] ?? \PHP_INT_MAX) <=> ($positions[(string) $b->id] ?? \PHP_INT_MAX));
+
+        return $media;
+    }
+
     public function isUploaded(MediaAsset $asset): bool
     {
         return self::PROVIDER === $asset->storageProvider;

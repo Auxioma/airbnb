@@ -159,14 +159,14 @@ final class HostListings
      *
      * @param list<UploadedFile> $files
      * @param list<string>       $removed identifiants de ListingMedia
+     * @param list<string>       $order   identifiants dans l'ordre voulu
      *
      * @return list<string> noms des fichiers refusés
      */
-    public function savePhotos(User $user, Listing $listing, array $files, array $removed, string $cover): array
+    public function savePhotos(User $user, Listing $listing, array $files, array $removed, string $cover, array $order = []): array
     {
-        $photos = $this->getPhotos($listing);
+        $photos = ListingPhotos::sort($this->getPhotos($listing), $order);
         $kept = array_values(array_filter($photos, static fn (ListingMedia $m): bool => !\in_array((string) $m->id, $removed, true)));
-        $order = $photos ? max(array_map(static fn (ListingMedia $m): int => $m->sortOrder, $photos)) : -1;
         $refused = $added = [];
         $limit = $this->subscriptions->getPhotoLimit($listing->ownerProfile);
         foreach ($files as $file) {
@@ -177,7 +177,6 @@ final class HostListings
             $media = new ListingMedia();
             $media->listing = $listing;
             $media->mediaAsset = $added[] = $asset;
-            $media->sortOrder = ++$order;
             $kept[] = $media;
             $this->em->persist($asset);
             $this->em->persist($media);
@@ -189,6 +188,9 @@ final class HostListings
             if (!\in_array($media, $kept, true)) {
                 $kept[] = $media;
             }
+        }
+        foreach ($kept as $i => $media) {
+            $media->sortOrder = $i;
         }
         $orphans = [];
         foreach ($photos as $media) {

@@ -212,10 +212,10 @@ final class HostEstablishments
      *
      * @return list<string> noms des fichiers refusés
      */
-    public function savePhotos(User $user, Establishment $establishment, array $files, array $removed, string $cover): array
+    public function savePhotos(User $user, Establishment $establishment, array $files, array $removed, string $cover, array $order = []): array
     {
         $kept = $orphans = $refused = $added = [];
-        foreach ($establishment->photos as $media) {
+        foreach (ListingPhotos::sort($establishment->photos->getValues(), $order) as $media) {
             if (!\in_array((string) $media->id, $removed, true)) {
                 $kept[] = $media;
                 continue;

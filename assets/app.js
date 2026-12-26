@@ -264,6 +264,69 @@ if (search) {
 const messages = one('[data-messages]');
 if (messages) messages.scrollTop = messages.scrollHeight;
 
+/* ---------- Ordre des photos ---------- */
+// Le glisser natif ne marche pas sur un écran tactile ni au clavier : chaque photo a aussi deux boutons.
+function makeSortable(list, labels, moved) {
+    let dragged = null;
+    const items = () => [...list.children];
+    const place = (item, index) => {
+        const others = items().filter((other) => other !== item);
+        list.insertBefore(item, others[index] ?? null);
+        refresh();
+        moved(items());
+    };
+    const refresh = () => items().forEach((item, index, { length }) => {
+        const name = one('img', item).alt;
+        let moves = one('.photo-moves', item);
+        if (!moves) {
+            item.draggable = true;
+            one('img', item).draggable = false;
+            moves = document.createElement('div');
+            moves.className = 'photo-moves';
+            [['←', labels.before, -1], ['→', labels.after, 1]].forEach(([text, label, step]) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = text;
+                button.setAttribute('aria-label', label.replace('{name}', name));
+                button.addEventListener('click', () => {
+                    place(item, items().indexOf(item) + step);
+                    (button.disabled ? one('button:not(:disabled)', moves) : button)?.focus();
+                });
+                moves.append(button);
+            });
+            item.append(moves);
+        }
+        moves.firstChild.disabled = index === 0;
+        moves.lastChild.disabled = index === length - 1;
+    });
+    list.addEventListener('dragstart', (event) => {
+        dragged = items().find((item) => item.contains(event.target)) ?? null;
+        dragged?.classList.add('is-dragged');
+        event.dataTransfer.effectAllowed = 'move';
+    });
+    list.addEventListener('dragover', (event) => {
+        const target = items().find((item) => item.contains(event.target));
+        if (!dragged) return;
+        event.preventDefault();
+        if (target && target !== dragged) {
+            const index = items().indexOf(target);
+            list.insertBefore(dragged, items().indexOf(dragged) < index ? target.nextSibling : target);
+        }
+    });
+    list.addEventListener('drop', (event) => { if (dragged) event.preventDefault(); });
+    list.addEventListener('dragend', () => {
+        dragged?.classList.remove('is-dragged');
+        dragged = null;
+        refresh();
+        moved(items());
+    });
+    refresh();
+    return refresh;
+}
+
+// Photos enregistrées : la première devient la photo principale.
+all('[data-sortable]').forEach((list) => makeSortable(list, list.dataset, ([first]) => { one('[name="cover"]', first).checked = true; }));
+
 /* ---------- Dépôt de photos ---------- */
 all('[data-dropzone]').forEach((zone) => {
     const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -275,18 +338,23 @@ all('[data-dropzone]').forEach((zone) => {
     let files = [];
 
     // Le formulaire envoie toujours le contenu du champ : la liste y est recopiée.
-    const update = () => {
+    const send = () => {
         const transfer = new DataTransfer();
         files.forEach(({ file }) => transfer.items.add(file));
         input.files = transfer.files;
+    };
+    const update = () => {
+        send();
         list.replaceChildren(...files.map((item) => {
             const row = document.createElement('li');
+            row.item = item;
             const image = document.createElement('img');
             const button = document.createElement('button');
             image.src = item.url;
             image.alt = item.file.name;
             button.type = 'button';
             button.textContent = '×';
+            button.dataset.remove = '';
             button.setAttribute('aria-label', zone.dataset.remove.replace('{name}', item.file.name));
             button.addEventListener('click', () => {
                 const index = files.indexOf(item);
@@ -294,12 +362,17 @@ all('[data-dropzone]').forEach((zone) => {
                 URL.revokeObjectURL(item.url);
                 error.hidden = true;
                 update();
-                (all('button', list)[Math.min(index, files.length - 1)] ?? input).focus();
+                (all('[data-remove]', list)[Math.min(index, files.length - 1)] ?? input).focus();
             });
             row.append(image, button);
             return row;
         }));
+        sort();
     };
+    const sort = makeSortable(list, zone.dataset, (rows) => {
+        files = rows.map((row) => row.item);
+        send();
+    });
 
     const add = (added) => {
         const messages = [];

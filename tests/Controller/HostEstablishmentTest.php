@@ -154,6 +154,9 @@ final class HostEstablishmentTest extends WebTestCase
     {
         $id = $this->createEstablishment('Maison des Photos', [$this->photo(), $this->photo(), $this->photo()]);
         $media = fn (): array => $this->db()->fetchFirstColumn('SELECT m.id FROM establishment_media m JOIN establishments e ON e.id = m.establishment_id WHERE e.owner_profile_id = ? ORDER BY m.sort_order', [$id]);
+        $order = [$media()[2], $media()[0], $media()[1]];
+        $this->post('/hote/etablissement/'.$id.'/modifier', ['cover' => $order[0], 'order' => $order]);
+        $this->assertSame($order, $media());
         [$first, $second, $third] = $media();
         $this->post('/hote/etablissement/'.$id.'/modifier', ['cover' => $third, 'removed' => [$first]]);
         $this->assertResponseRedirects('/hote/etablissement');

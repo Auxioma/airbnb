@@ -27,11 +27,10 @@
     <li>Le voyageur reçoit l’adresse exacte, l’e-mail et le téléphone de l’établissement après la confirmation de sa réservation.</li>
     <li>Tout le monde voit le prénom de l’auteur d’un avis.</li>
     <li>Stripe traite les paiements des séjours et des abonnements.</li>
-    <li>Google fournit la police de caractères du site et reçoit l’adresse IP du visiteur.</li>
     <li>L’hébergeur du site : {{ field.show(publisher.host, 'nom de l’hébergeur') }}.</li>
     <li>Le service d’envoi des e-mails : {{ field.show(publisher.mail_provider, 'nom du service') }}.</li>
 </ul>
-<p>Transferts hors de l’Union européenne : {{ field.todo('pays et garanties, en particulier pour Stripe et Google') }}.</p>
+<p>Transferts hors de l’Union européenne : {{ field.todo('pays et garanties, en particulier pour Stripe') }}.</p>
 
 <h2>Cookies et stockage dans le navigateur</h2>
 <p>Le site utilise un seul cookie, le cookie de session, nécessaire pour rester connecté. Il enregistre aussi dans le navigateur des choix comme les favoris. Il n’utilise ni publicité, ni mesure d’audience.</p>

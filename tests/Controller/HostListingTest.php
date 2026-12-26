@@ -179,6 +179,21 @@ final class HostListingTest extends WebTestCase
         $this->assertCount(6, $media());
     }
 
+    public function testPhotosAreReordered(): void
+    {
+        $reference = $this->createListing(files: $this->photos(7));
+        $ids = fn (): array => $this->db()->fetchFirstColumn('SELECT m.id FROM listing_media m JOIN listings l ON l.id = m.listing_id WHERE l.public_reference = ? ORDER BY m.sort_order', [$reference]);
+        $order = array_reverse($ids());
+        $this->client->request('GET', '/hote/annonces/'.$reference);
+        $this->assertSelectorCount(7, '[data-sortable] [name="order[]"]');
+
+        // Un identifiant inconnu est ignoré, et une nouvelle photo se place à la fin.
+        $this->post('/hote/annonces/'.$reference, ['order' => ['inconnu', ...$order], 'cover' => $order[0]], $this->photos(1));
+        $this->assertSame($order, \array_slice($ids(), 0, 7));
+        $this->assertCount(8, $ids());
+        $this->assertSame($order[0], $this->db()->fetchOne('SELECT m.id FROM listing_media m JOIN listings l ON l.id = m.listing_id WHERE l.public_reference = ? AND m.is_cover', [$reference]));
+    }
+
     public function testOwnerEditsOnlyTheirListings(): void
     {
         $this->client->loginUser(self::getContainer()->get(EntityManagerInterface::class)->getRepository(User::class)->findOneBy(['email' => 'hote01@hote.hote']), 'main');

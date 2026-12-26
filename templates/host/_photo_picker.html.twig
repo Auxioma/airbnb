@@ -1,0 +1,15 @@
+{# Photos déjà enregistrées, la principale d'abord. L'ordre des champs order[] donne l'ordre des photos. #}
+<p>{{ 'Photo principale'|trans }}</p>
+<div class="photo-picker" data-sortable data-before="{{ 'Placer avant : {name}'|trans({name: '{name}'}) }}" data-after="{{ 'Placer après : {name}'|trans({name: '{name}'}) }}">
+    {% for photo in photos %}
+        <div>
+            <input type="hidden" name="order[]" value="{{ photo.id }}">
+            <label>
+                <input type="radio" name="cover" value="{{ photo.id }}"{% if loop.first %} checked{% endif %}>
+                <img src="{{ asset(photo.mediaAsset.storageKey) }}" alt="{{ 'Photo principale'|trans }}, {{ loop.index }}" width="960" height="912" loading="lazy">
+            </label>
+            <label class="checkbox"><input type="checkbox" name="removed[]" value="{{ photo.id }}" aria-label="{{ 'Supprimer la photo {number}'|trans({number: loop.index}) }}"> {{ 'Supprimer'|trans }}</label>
+        </div>
+    {% endfor %}
+</div>
+<p class="field-hint">{{ 'Faites glisser les photos pour changer leur ordre. La première est la photo principale.'|trans }}</p>

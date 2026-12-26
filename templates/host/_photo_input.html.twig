@@ -3,6 +3,7 @@
 <div class="dropzone" data-dropzone data-max="{{ max }}"
     data-refused="{{ '{name} : ce fichier n’est pas une photo JPEG, PNG ou WebP de 15 Mo au maximum.'|trans({name: '{name}'}) }}"
     data-full="{{ '{count} photos au maximum.'|trans({count: max}) }}"
+    data-before="{{ 'Placer avant : {name}'|trans({name: '{name}'}) }}" data-after="{{ 'Placer après : {name}'|trans({name: '{name}'}) }}"
     data-remove="{{ 'Retirer {name}'|trans({name: '{name}'}) }}">
     <label for="photos">{{ 'Ajouter des photos'|trans }}{{ optional|default }}</label>
     <div class="dropzone__area" data-dropzone-area>

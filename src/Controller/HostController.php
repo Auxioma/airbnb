@@ -298,7 +298,7 @@ final class HostController extends AbstractController
         }
         $files = array_values(array_filter($request->files->all('photos'), static fn (mixed $f): bool => $f instanceof UploadedFile));
         $removed = $request->request->all('removed');
-        $refused = $this->listings->savePhotos($user, $listing, $files, $removed, $request->request->getString('cover'));
+        $refused = $this->listings->savePhotos($user, $listing, $files, $removed, $request->request->getString('cover'), $request->request->all('order'));
         // L'annonce est déjà enregistrée : l'hôte ne perd pas son texte à cause d'une photo.
         foreach ($refused as $name) {
             $this->addFlash('error', new TranslatableMessage('Photo refusée : {name}.', ['name' => $name]));

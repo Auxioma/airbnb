@@ -77,7 +77,7 @@ final class HostEstablishmentController extends AbstractController
             $this->security->login($user, 'form_login', 'main');
         }
         $files = array_values(array_filter($request->files->all('photos'), static fn (mixed $f): bool => $f instanceof UploadedFile));
-        $refused = $this->establishments->savePhotos($user, $establishment, $files, $request->request->all('removed'), $request->request->getString('cover'));
+        $refused = $this->establishments->savePhotos($user, $establishment, $files, $request->request->all('removed'), $request->request->getString('cover'), $request->request->all('order'));
         $this->addFlash('success', $owner ? 'L’établissement est à jour.' : 'L’établissement est créé. Ajoutez maintenant vos logements.');
         // L'établissement est déjà enregistré : l'hôte ne perd pas son texte à cause d'une photo.
         foreach ($refused as $name) {

@@ -105,20 +105,7 @@
 
     <fieldset>
         <legend>{{ 'Photos'|trans }}</legend>
-        {% if photos %}
-            <p>{{ 'Photo principale'|trans }}</p>
-            <div class="photo-picker">
-                {% for photo in photos %}
-                    <div>
-                        <label>
-                            <input type="radio" name="cover" value="{{ photo.id }}"{% if photo.isCover %} checked{% endif %}>
-                            <img src="{{ asset(photo.mediaAsset.storageKey) }}" alt="{{ 'Photo principale'|trans }}, {{ loop.index }}" width="960" height="912" loading="lazy">
-                        </label>
-                        <label class="checkbox"><input type="checkbox" name="removed[]" value="{{ photo.id }}" aria-label="{{ 'Supprimer la photo {number}'|trans({number: loop.index}) }}"> {{ 'Supprimer'|trans }}</label>
-                    </div>
-                {% endfor %}
-            </div>
-        {% endif %}
+        {% if photos %}{{ include('host/_photo_picker.html.twig') }}{% endif %}
         {{ include('host/_photo_input.html.twig', {required: not id, hint: 'Une annonce doit avoir au moins {count} photos.'|trans({count: constant('App\\Service\\ListingPhotos::MIN_COUNT')})}) }}
     </fieldset>
 
