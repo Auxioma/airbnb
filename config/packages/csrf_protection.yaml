@@ -17,3 +17,4 @@ framework:
             - account_edit
             - admin_booking
             - admin_plan
+            - region

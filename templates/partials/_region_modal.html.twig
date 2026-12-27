@@ -1,0 +1,40 @@
+{# Choisir un pays règle la langue et la devise. Le second onglet change seulement la devise. #}
+{% set country = display_country() %}
+{% set currency = display_currency() %}
+<div class="modal fade region-modal" id="region" tabindex="-1" aria-label="{{ 'Langue et région'|trans }}" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <form class="modal-content" action="{{ path('app_region') }}" method="post">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('region') }}">
+            <div class="modal-header">
+                <div class="region-tabs" role="tablist">
+                    <button type="button" class="active" id="region-tab" role="tab" data-bs-toggle="tab" data-bs-target="#region-countries" aria-controls="region-countries" aria-selected="true">{{ 'Langue et région'|trans }}</button>
+                    <button type="button" id="currency-tab" role="tab" data-bs-toggle="tab" data-bs-target="#region-currencies" aria-controls="region-currencies" aria-selected="false">{{ 'Devise'|trans }}</button>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'Fermer'|trans }}"></button>
+            </div>
+            <div class="modal-body tab-content">
+                <div class="tab-pane active" id="region-countries" role="tabpanel" aria-labelledby="region-tab">
+                    {% for continent, choices in regions() %}
+                        <h2>{{ continent }}</h2>
+                        <div class="region-grid">
+                            {% for choice in choices %}
+                                <button type="submit" class="region-choice" name="region" value="{{ choice.country }}-{{ choice.locale }}"{% if choice.country == country and choice.locale == app.locale %} aria-current="true"{% endif %}>
+                                    <span>{{ choice.name }}</span><small lang="{{ choice.locale }}">{{ choice.language }}</small>
+                                </button>
+                            {% endfor %}
+                        </div>
+                    {% endfor %}
+                </div>
+                <div class="tab-pane" id="region-currencies" role="tabpanel" aria-labelledby="currency-tab">
+                    <div class="region-grid">
+                        {% for code, name in currencies() %}
+                            <button type="submit" class="region-choice" name="currency" value="{{ code }}"{% if code == currency %} aria-current="true"{% endif %}>
+                                <span>{{ name }}</span><small>{{ code }}</small>
+                            </button>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>

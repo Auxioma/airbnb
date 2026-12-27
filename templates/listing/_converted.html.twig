@@ -1,0 +1,4 @@
+{# Le paiement se fait dans la devise de l'annonce. #}
+{% if amount|converted(currency) %}
+    <p class="price-note"><span>{{ 'Les prix convertis sont indicatifs. Vous payez en {currency}.'|trans({currency}) }}</span><span>{{ amount|converted(currency) }}</span></p>
+{% endif %}

@@ -44,7 +44,7 @@
 <div class="page-width home-sections" data-home-sections>
     {% for section in sections %}
         {% set cards %}{% for listing in section.listings %}{{ include('listing/_card.html.twig', {single: true}) }}{% endfor %}{% endset %}
-        {{ include('home/_row.html.twig', {title: section.title|trans({price: 100|money}), cards: cards}) }}
+        {{ include('home/_row.html.twig', {title: section.title|trans({price: 100|display_money}), cards: cards}) }}
     {% endfor %}
 
     {% set cards %}{% for item in experiences %}{{ include('pages/_activity_card.html.twig') }}{% endfor %}{% endset %}

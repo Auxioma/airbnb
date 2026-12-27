@@ -49,6 +49,7 @@
             <h3>{{ 'Détail du prix'|trans }}</h3>
             {{ include('listing/_price_lines.html.twig', {currency: listing.currency}) }}
             <p class="summary__total"><strong>{{ 'Total'|trans }} ({{ listing.currency }})</strong><strong>{{ quote.total|money(listing.currency) }}</strong></p>
+            {{ include('listing/_converted.html.twig', {amount: quote.total, currency: listing.currency}) }}
         </div>
     </aside>
 </div>

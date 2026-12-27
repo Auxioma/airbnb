@@ -1,0 +1,5 @@
+# Symfony fournit ces messages pour zh_CN et zh_TW, pas pour zh. Traduction automatique, à faire relire.
+'Invalid credentials.': '电子邮箱或密码不正确。'
+'Invalid CSRF token.': 'CSRF 令牌无效。'
+'Too many failed login attempts, please try again in %minutes% minute.': '登录失败次数过多，请在 %minutes% 分钟后重试。'
+'Too many failed login attempts, please try again in %minutes% minutes.': '登录失败次数过多，请在 %minutes% 分钟后重试。'

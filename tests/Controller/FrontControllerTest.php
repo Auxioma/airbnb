@@ -69,6 +69,9 @@ final class FrontControllerTest extends WebTestCase
         $this->client->request('GET', '/de/logement/DEMO-02-1');
         $this->assertSelectorTextSame('h1', 'Chambre Noyer, entrée indépendante');
         $this->assertSelectorTextContains('.amenities', 'Kostenloser Parkplatz');
+        $this->client->request('GET', '/zh/logement/DEMO-02-1');
+        $this->assertSelectorExists('html[lang="zh"]');
+        $this->assertSelectorTextContains('.amenities', '免费停车位');
     }
 
     public function testEstablishmentPageListsItsPublishedUnits(): void

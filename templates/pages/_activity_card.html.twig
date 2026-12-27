@@ -8,6 +8,6 @@
             <span class="rating"><i class="las la-star" aria-hidden="true"></i> {{ item.rating|local_number(2) }}</span>
         </span>
         <span class="listing-card__text">{{ item.city }} · {{ item.duration|trans }}</span>
-        <span class="listing-card__price">{{ ('personne' == item.unit ? 'Dès {price} par personne' : 'Dès {price} par séance')|trans({price: '<strong>' ~ item.price|money ~ '</strong>'})|raw }}</span>
+        <span class="listing-card__price">{{ ('personne' == item.unit ? 'Dès {price} par personne' : 'Dès {price} par séance')|trans({price: '<strong>' ~ item.price|display_money ~ '</strong>'})|raw }}</span>
     </div>
 </article>

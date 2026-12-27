@@ -36,6 +36,7 @@ front:
         sk: /sk
         sl: /sl
         sv: /sv
+        zh: /zh
 
 # Appels des prestataires de paiement : sans langue.
 webhook:

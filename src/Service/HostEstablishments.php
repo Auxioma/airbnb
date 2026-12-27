@@ -29,7 +29,7 @@ final class HostEstablishments
     private const TYPES = ['hotel', 'guest_house', 'cottage', 'residence', 'villa', 'house'];
 
     /** Langues proposées en plus de celles du site. */
-    private const OTHER_LANGUAGES = ['ar', 'ja', 'ru', 'tr', 'uk', 'zh'];
+    private const OTHER_LANGUAGES = ['ar', 'ja', 'ru', 'tr', 'uk'];
 
     private const RULES = ['children' => 'childrenAllowed', 'pets' => 'petsAllowed', 'smoking' => 'smokingAllowed', 'events' => 'eventsAllowed'];
 

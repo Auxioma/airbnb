@@ -16,10 +16,7 @@
                 <a href="{{ path('app_login') }}"><i class="las la-user-circle" aria-hidden="true"></i>{{ 'Connexion'|trans }}</a>
                 <a href="{{ path('app_register') }}"><i class="las la-user-plus" aria-hidden="true"></i>{{ 'Inscription'|trans }}</a>
             {% endif %}
-            <details class="mobile-languages">
-                <summary><i class="las la-globe" aria-hidden="true"></i>{{ languages()[app.locale] }}</summary>
-                {{ include('partials/_languages.html.twig') }}
-            </details>
+            <button type="button" data-bs-toggle="modal" data-bs-target="#region"><i class="las la-globe" aria-hidden="true"></i>{{ languages()[app.locale] }} · {{ display_currency() }}</button>
         </nav>
     </div>
 </div>

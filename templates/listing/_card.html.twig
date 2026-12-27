@@ -31,6 +31,6 @@
         </span>
         <span class="listing-card__text">{{ listing.title }}</span>
         <span class="listing-card__text">{{ 'guests'|trans({count: listing.guests}) }} · {{ 'beds'|trans({count: listing.beds}) }}</span>
-        <span class="listing-card__price">{{ '{price} par nuit'|trans({price: '<strong>' ~ listing.price|money(listing.currency) ~ '</strong>'})|raw }}</span>
+        <span class="listing-card__price">{{ '{price} par nuit'|trans({price: '<strong>' ~ listing.price|display_money(listing.currency) ~ '</strong>'})|raw }}</span>
     </a>
 </article>

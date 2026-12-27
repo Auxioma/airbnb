@@ -129,6 +129,8 @@ if (checkin && checkout && guestsSelect) {
         prevText: texts.previous,
         nextText: texts.next,
         ...texts.calendar,
+        showMonthAfterYear: 'zh' === lang,
+        yearSuffix: 'zh' === lang ? '年' : '',
     };
     const syncCheckout = () => {
         const start = $(checkin).datepicker('getDate');
