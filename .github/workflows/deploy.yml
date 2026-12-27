@@ -1,0 +1,77 @@
+name: CD
+
+on:
+  push:
+    branches:
+      - master
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    env:
+      SSHPASS: ${{ secrets.APP_PASS }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Install sshpass
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y sshpass
+
+      - name: Deploy to preprod
+        run: |
+          sshpass -e ssh -o StrictHostKeyChecking=no -p 5022 ${{ secrets.APP_USER }}@${{ secrets.APP_HOST }} << 'EOF'
+            set -e
+
+            cd ~/preprod
+
+            echo "Nettoyage du cache Symfony..."
+
+            rm -rf var/cache/dev var/cache/prod var/cache/test || {
+              echo "Erreur lors du nettoyage du cache"
+              exit 1
+            }
+
+            mkdir -p var/cache
+
+            rm -rf public/assets
+            rm -rf public/build
+            rm -rf var/tmp
+
+            git pull --ff-only origin master
+
+            echo "Installation Composer..."
+
+            php composer.phar install --no-interaction --prefer-dist --optimize-autoloader
+
+            php composer.phar dump-env dev
+
+            php bin/console doctrine:schema:drop --full-database --force
+            php bin/console d:s:u --force
+            php -d memory_limit=1024M bin/console doctrine:fixtures:load --no-interaction
+
+            echo "Nettoyage cache Symfony..."
+
+            php bin/console cache:clear --no-interaction
+            php bin/console cache:warmup --no-interaction
+
+            php bin/console assets:install public --no-interaction
+            php bin/console importmap:install
+
+            php composer.phar dump-env prod
+
+            php bin/console cache:clear --no-interaction --env=prod
+            php bin/console cache:warmup --no-interaction --env=prod
+
+            php bin/console asset-map:compile --env=prod
+
+            php bin/console c:c --env=prod
+
+            php bin/console cache:pool:clear cache.app --env=prod
+
+            echo "Déploiement terminé avec succès."
+
+          EOF
