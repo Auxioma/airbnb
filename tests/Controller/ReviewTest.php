@@ -55,13 +55,13 @@ final class ReviewTest extends WebTestCase
         $this->assertSame(0, $this->countReviews());
 
         $this->write(4, self::TEXT);
-        $this->assertResponseRedirects('/voyages/'.$this->booking);
+        $this->assertResponseRedirects('/fr-fr/voyages/'.$this->booking);
         $this->client->followRedirect();
         $this->assertSelectorTextContains('.trip-review', 'Votre avis sera publié après vérification.');
         $this->assertSelectorNotExists('.trip-review form');
         $this->write(1, 'Un second avis sur le même séjour.');
         $this->assertSame(1, $this->countReviews());
-        $this->client->request('GET', '/logement/DEMO-02-1');
+        $this->client->request('GET', '/fr-fr/logement/DEMO-02-1');
         $this->assertSelectorNotExists('#avis');
 
         $this->loginAdmin();
@@ -76,27 +76,27 @@ final class ReviewTest extends WebTestCase
         $this->decide('publier');
         $this->assertCount(0, $this->emails);
 
-        $this->client->request('GET', '/logement/DEMO-02-1');
+        $this->client->request('GET', '/fr-fr/logement/DEMO-02-1');
         $this->assertSelectorTextContains('#avis article', self::TEXT);
         $this->assertSelectorTextContains('#avis h2', '4');
 
         $this->login('hote03@hote.hote');
-        $this->client->request('GET', '/hote/avis');
+        $this->client->request('GET', '/fr-fr/hote/avis');
         $this->assertSelectorNotExists('[data-review]');
         $this->respond('Réponse écrite par un autre hôte.');
         $this->assertResponseStatusCodeSame(404);
         $this->login(self::HOST);
-        $this->client->request('GET', '/hote/avis');
+        $this->client->request('GET', '/fr-fr/hote/avis');
         $this->assertSelectorTextContains('[data-review]', self::TEXT);
         $this->respond('Merci pour votre visite.');
         $this->respond('Une seconde réponse, refusée.');
-        $this->client->request('GET', '/en/logement/DEMO-02-1');
+        $this->client->request('GET', '/gb-en/logement/DEMO-02-1');
         $this->assertSelectorTextContains('.review-response', 'Reply from the host');
         $this->assertSelectorTextContains('.review-response', 'Merci pour votre visite.');
 
         $this->loginAdmin();
         $this->decide('retirer-reponse');
-        $this->client->request('GET', '/logement/DEMO-02-1');
+        $this->client->request('GET', '/fr-fr/logement/DEMO-02-1');
         $this->assertSelectorNotExists('.review-response');
         $this->assertSelectorExists('#avis article');
     }
@@ -110,7 +110,7 @@ final class ReviewTest extends WebTestCase
         $this->login(self::GUEST);
         foreach (["status = 'confirmed', completed_at = NULL", "status = 'completed', completed_at = NOW(), checkin_date = CURRENT_DATE - 65, checkout_date = CURRENT_DATE - 62"] as $change) {
             $this->db()->executeStatement("UPDATE bookings SET $change WHERE public_reference = ?", [$this->booking]);
-            $this->client->request('GET', '/voyages/'.$this->booking);
+            $this->client->request('GET', '/fr-fr/voyages/'.$this->booking);
             $this->assertResponseIsSuccessful();
             $this->assertSelectorNotExists('.trip-review');
             $this->write(5, self::TEXT);
@@ -133,9 +133,9 @@ final class ReviewTest extends WebTestCase
         $this->assertCount(1, $this->emails);
         $this->assertEmailHtmlBodyContains($this->emails[0], 'Le texte cite une personne.');
         $this->login(self::GUEST);
-        $this->client->request('GET', '/voyages/'.$this->booking);
+        $this->client->request('GET', '/fr-fr/voyages/'.$this->booking);
         $this->assertSelectorTextContains('.trip-review', 'Le texte cite une personne.');
-        $this->client->request('GET', '/logement/DEMO-02-1');
+        $this->client->request('GET', '/fr-fr/logement/DEMO-02-1');
         $this->assertSelectorNotExists('#avis');
     }
 
@@ -171,13 +171,13 @@ final class ReviewTest extends WebTestCase
         $this->decide('refuser', 'Propos injurieux');
         $this->assertCount(2, $this->emails);
         $this->assertSame(['dismissed', 'upheld'], $this->db()->fetchFirstColumn('SELECT status FROM review_reports ORDER BY status'));
-        $this->client->request('GET', '/logement/DEMO-02-1');
+        $this->client->request('GET', '/fr-fr/logement/DEMO-02-1');
         $this->assertSelectorNotExists('#avis');
     }
 
     private function write(int $rating, string $body): void
     {
-        $this->client->request('POST', '/voyages/'.$this->booking.'/avis', ['_csrf_token' => 'csrf-token', 'rating' => $rating, 'body' => $body]);
+        $this->client->request('POST', '/fr-fr/voyages/'.$this->booking.'/avis', ['_csrf_token' => 'csrf-token', 'rating' => $rating, 'body' => $body]);
     }
 
     private function decide(string $action, string $reason = ''): void
@@ -193,12 +193,12 @@ final class ReviewTest extends WebTestCase
 
     private function respond(string $response): void
     {
-        $this->client->request('POST', '/hote/avis/'.$this->reviewId().'/repondre', ['_csrf_token' => 'csrf-token', 'response' => $response]);
+        $this->client->request('POST', '/fr-fr/hote/avis/'.$this->reviewId().'/repondre', ['_csrf_token' => 'csrf-token', 'response' => $response]);
     }
 
     private function report(string $reason): void
     {
-        $this->client->request('POST', '/avis/'.$this->reviewId().'/signaler', ['_csrf_token' => 'csrf-token', 'reason' => $reason, 'details' => 'Cette personne n’a pas dormi ici.']);
+        $this->client->request('POST', '/fr-fr/avis/'.$this->reviewId().'/signaler', ['_csrf_token' => 'csrf-token', 'reason' => $reason, 'details' => 'Cette personne n’a pas dormi ici.']);
     }
 
     private function reviewId(): string

@@ -26,7 +26,11 @@
 {% endmacro %}
 
 {% block host_body %}
-<form method="post" enctype="multipart/form-data" class="listing-form">
+{% set currency = currencies[data.country]|default('EUR') %}
+{% set limit = limits[currency]|default(limits|first) %}
+{% set currency_label %}<span data-currency>{{ currency }}</span>{% endset %}
+{# app.js change la devise et les limites quand l'hôte choisit un autre pays. #}
+<form method="post" enctype="multipart/form-data" class="listing-form" data-currencies="{{ currencies|json_encode }}" data-limits="{{ limits|json_encode }}">
     <input type="hidden" name="_csrf_token" value="{{ csrf_token('host') }}">
     <h1>{{ id ? 'Modifier l’annonce'|trans : 'Créer une annonce'|trans }}</h1>
     {% if errors %}<p class="form-error" role="alert">{{ 'Vérifiez les champs signalés.'|trans }}</p>{% endif %}
@@ -82,9 +86,13 @@
 
     <fieldset class="is-two">
         <legend>{{ 'Prix'|trans }}</legend>
-        {{ _self.field('price', 'Prix par nuit (€)'|trans, data.price, errors.price|default, 'type="number" min="10" max="10000"') }}
-        {{ _self.field('week_price', 'Prix par semaine (€, facultatif)'|trans, data.week_price, errors.week_price|default, 'type="number" min="10"', false) }}
-        {{ _self.field('cleaning', 'Frais de ménage (€, facultatif)'|trans, data.cleaning, errors.cleaning|default, 'type="number" min="0" max="2000"', false) }}
+        {% set price_label %}{{ 'Prix par nuit ({currency})'|trans({currency: currency_label})|raw }}{% endset %}
+        {% set week_label %}{{ 'Prix par semaine ({currency}, facultatif)'|trans({currency: currency_label})|raw }}{% endset %}
+        {% set cleaning_label %}{{ 'Frais de ménage ({currency}, facultatif)'|trans({currency: currency_label})|raw }}{% endset %}
+        {{ _self.field('price', price_label, data.price, errors.price|default, 'type="number" min="' ~ limit.min ~ '" max="' ~ limit.max ~ '"') }}
+        {{ _self.field('week_price', week_label, data.week_price, errors.week_price|default, 'type="number" min="' ~ limit.min ~ '"', false) }}
+        {{ _self.field('cleaning', cleaning_label, data.cleaning, errors.cleaning|default, 'type="number" min="0" max="' ~ limit.cleaning ~ '"', false) }}
+        <p class="field-hint is-full">{{ 'La devise est celle du pays du logement. Vous êtes payé dans cette devise.'|trans }}</p>
         <p class="field-hint is-full">{{ 'Le prix par semaine remplace sept nuits. Il ne s’applique pas aux semaines qui touchent une période à prix spécial.'|trans }}</p>
     </fieldset>
 

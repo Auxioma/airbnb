@@ -60,18 +60,18 @@ final class HostListingTest extends WebTestCase
     public function testNewHostPublishesAListing(): void
     {
         $reference = $this->createListing(files: [$this->photo(2400, 1200), ...$this->photos(7)]);
-        $this->assertResponseRedirects('/hote/annonces');
+        $this->assertResponseRedirects('/fr-fr/hote/annonces');
         $this->client->followRedirect();
         $this->assertSelectorTextContains('.host-listing', 'En ligne');
         $this->assertSelectorTextContains('.host-listing', 'Chalet des Essais');
 
-        $this->client->request('GET', '/logement/'.$reference);
+        $this->client->request('GET', '/fr-fr/logement/'.$reference);
         $this->assertSelectorTextSame('h1', 'Chalet des Essais');
         $this->assertSelectorTextContains('.host', 'Inès');
         $this->assertSelectorTextNotContains('body', '12 rue Inventée');
         $this->assertSelectorCount(8, '.gallery img');
         $this->assertSelectorTextSame('.gallery__item:nth-child(6) .gallery__more', '+2');
-        $this->client->request('GET', '/');
+        $this->client->request('GET', '/fr-fr/');
         $this->assertSelectorExists('[data-favorite="'.$reference.'"]');
 
         $photo = $this->db()->fetchAssociative('SELECT a.* FROM media_assets a JOIN listing_media m ON m.media_asset_id = a.id WHERE m.is_cover AND a.storage_provider = ?', ['local']);
@@ -81,24 +81,62 @@ final class HostListingTest extends WebTestCase
 
         // 7 nuits au prix par semaine, 2 nuits au prix par nuit, et le ménage.
         $from = new \DateTimeImmutable('+40 days');
-        $this->client->request('GET', '/logement/'.$reference.'/devis', ['arrivee' => $from->format('d/m/Y'), 'depart' => $from->modify('+9 days')->format('d/m/Y'), 'voyageurs' => 2]);
+        $this->client->request('GET', '/fr-fr/logement/'.$reference.'/devis', ['arrivee' => $from->format('d/m/Y'), 'depart' => $from->modify('+9 days')->format('d/m/Y'), 'voyageurs' => 2]);
         $text = preg_replace('/\s+/u', ' ', $this->client->getCrawler()->text());
         foreach (['1 semaine x 600 €', '2 nuits x 100 €', 'Ménage40 €', 'Total840 €'] as $part) {
             $this->assertStringContainsString($part, $text);
         }
     }
 
+    public function testPriceIsInTheCurrencyOfTheCountry(): void
+    {
+        $this->addRate('CHF', '0.95');
+        $crawler = $this->client->request('GET', '/fr-fr/hote/annonces/nouvelle');
+        $this->assertSelectorTextSame('label[for="price"]', 'Prix par nuit (EUR)');
+        $currencies = json_decode($crawler->filter('[data-currencies]')->attr('data-currencies'), true);
+        $this->assertSame(['EUR', 'CHF'], [$currencies['FR'], $currencies['CH']]);
+
+        $reference = $this->createListing(['country' => 'CH', 'city' => 'Genève', 'postal' => '1200'], $this->photos(6));
+        $prices = fn (): array => $this->db()->fetchFirstColumn('SELECT c.code FROM listings l JOIN currencies c ON c.id = l.currency_id WHERE l.public_reference = :r UNION ALL SELECT c.code FROM listing_price_rules p JOIN listings l ON l.id = p.listing_id JOIN currencies c ON c.id = p.currency_id WHERE l.public_reference = :r UNION ALL SELECT c.code FROM listing_fees f JOIN listings l ON l.id = f.listing_id JOIN currencies c ON c.id = f.currency_id WHERE l.public_reference = :r', ['r' => $reference]);
+        $this->assertSame(['CHF', 'CHF', 'CHF'], $prices());
+        $this->client->request('GET', '/fr-fr/hote/annonces/'.$reference);
+        $this->assertSelectorTextSame('label[for="price"]', 'Prix par nuit (CHF)');
+
+        $this->post('/fr-fr/hote/annonces/'.$reference);
+        $this->assertSame(['EUR', 'EUR', 'EUR'], $prices());
+    }
+
+    public function testSavedPriceKeepsItsCurrencyInTheSameCountry(): void
+    {
+        $reference = $this->createListing(['country' => 'CH'], $this->photos(6));
+        // Annonce créée quand tous les prix étaient en euros.
+        $this->db()->executeStatement("UPDATE listings SET currency_id = (SELECT id FROM currencies WHERE code = 'EUR') WHERE public_reference = ?", [$reference]);
+        $this->post('/fr-fr/hote/annonces/'.$reference, ['country' => 'CH']);
+        $this->assertSame('EUR', $this->db()->fetchOne('SELECT c.code FROM listings l JOIN currencies c ON c.id = l.currency_id WHERE l.public_reference = ?', [$reference]));
+    }
+
+    public function testPriceLimitsFollowTheExchangeRate(): void
+    {
+        $this->addRate('JPY', '170');
+        $this->createListing(['country' => 'JP', 'price' => '100', 'week_price' => '', 'cleaning' => ''], [$this->photo()]);
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertStringContainsString('entre 2000 et 2000000', str_replace(["\u{202F}", "\u{A0}"], '', $this->client->getCrawler()->filter('#price-error')->text()));
+
+        $reference = $this->createListing(['country' => 'JP', 'price' => '15000', 'week_price' => '90000', 'cleaning' => '5000'], $this->photos(6));
+        $this->assertEquals(15000, $this->db()->fetchOne('SELECT price_amount_minor FROM listings WHERE public_reference = ?', [$reference]));
+    }
+
     public function testHiddenListingIsNotPublic(): void
     {
         $reference = $this->createListing(files: $this->photos(6));
-        $this->client->request('GET', '/hote/annonces');
+        $this->client->request('GET', '/fr-fr/hote/annonces');
         $this->client->submitForm('Masquer');
-        $this->client->request('GET', '/logement/'.$reference);
+        $this->client->request('GET', '/fr-fr/logement/'.$reference);
         $this->assertResponseStatusCodeSame(404);
 
-        $this->client->request('GET', '/hote/annonces');
+        $this->client->request('GET', '/fr-fr/hote/annonces');
         $this->client->submitForm('Publier');
-        $this->client->request('GET', '/logement/'.$reference);
+        $this->client->request('GET', '/fr-fr/logement/'.$reference);
         $this->assertResponseIsSuccessful();
     }
 
@@ -122,29 +160,29 @@ final class HostListingTest extends WebTestCase
         $reference = $this->createListing(files: [new UploadedFile($path, 'photo.jpg', 'image/jpeg', test: true)]);
 
         // L'annonce reste en brouillon, avec son texte.
-        $this->assertResponseRedirects('/hote/annonces/'.$reference);
+        $this->assertResponseRedirects('/fr-fr/hote/annonces/'.$reference);
         $this->client->followRedirect();
         $this->assertAnySelectorTextSame('.form-error', 'Photo refusée : photo.jpg.');
         $this->assertAnySelectorTextSame('.form-error', 'Une annonce doit avoir au moins 6 photos.');
         $this->assertSame('draft', $this->db()->fetchOne('SELECT status FROM listings WHERE public_reference = ?', [$reference]));
-        $this->client->request('GET', '/logement/'.$reference);
+        $this->client->request('GET', '/fr-fr/logement/'.$reference);
         $this->assertResponseStatusCodeSame(404);
     }
 
     public function testListingNeedsSixPhotosToBePublished(): void
     {
         $reference = $this->createListing(files: $this->photos(5));
-        $this->assertResponseRedirects('/hote/annonces/'.$reference);
+        $this->assertResponseRedirects('/fr-fr/hote/annonces/'.$reference);
         $status = fn (): string => $this->db()->fetchOne('SELECT status FROM listings WHERE public_reference = ?', [$reference]);
         $this->assertSame('draft', $status());
 
-        $this->client->request('POST', '/hote/annonces/'.$reference.'/publier', ['_csrf_token' => 'csrf-token']);
+        $this->client->request('POST', '/fr-fr/hote/annonces/'.$reference.'/publier', ['_csrf_token' => 'csrf-token']);
         $this->client->followRedirect();
         $this->assertAnySelectorTextSame('.form-error', 'Une annonce doit avoir au moins 6 photos.');
         $this->assertSame('draft', $status());
 
-        $this->post('/hote/annonces/'.$reference, [], $this->photos(1));
-        $this->client->request('POST', '/hote/annonces/'.$reference.'/publier', ['_csrf_token' => 'csrf-token']);
+        $this->post('/fr-fr/hote/annonces/'.$reference, [], $this->photos(1));
+        $this->client->request('POST', '/fr-fr/hote/annonces/'.$reference.'/publier', ['_csrf_token' => 'csrf-token']);
         $this->assertSame('published', $status());
     }
 
@@ -163,8 +201,8 @@ final class HostListingTest extends WebTestCase
         $before = $media();
         [$first, $second] = $before;
 
-        $this->post('/hote/annonces/'.$reference, ['cover' => $second['id'], 'removed' => [$first['id']], 'week_price' => '', 'cleaning' => '']);
-        $this->assertResponseRedirects('/hote/annonces');
+        $this->post('/fr-fr/hote/annonces/'.$reference, ['cover' => $second['id'], 'removed' => [$first['id']], 'week_price' => '', 'cleaning' => '']);
+        $this->assertResponseRedirects('/fr-fr/hote/annonces');
         $this->assertSame([array_replace($second, ['is_cover' => true]), ...\array_slice($before, 2)], $media());
         $public = self::getContainer()->getParameter('kernel.project_dir').'/public/';
         $this->assertFileDoesNotExist($public.$first['storage_key']);
@@ -172,8 +210,8 @@ final class HostListingTest extends WebTestCase
         $this->assertEquals(0, $this->db()->fetchOne('SELECT COUNT(*) FROM listing_price_rules r JOIN listings l ON l.id = r.listing_id WHERE l.public_reference = ?', [$reference]));
 
         // Il reste toujours 6 photos.
-        $this->post('/hote/annonces/'.$reference, ['removed' => [$second['id']]]);
-        $this->assertResponseRedirects('/hote/annonces/'.$reference);
+        $this->post('/fr-fr/hote/annonces/'.$reference, ['removed' => [$second['id']]]);
+        $this->assertResponseRedirects('/fr-fr/hote/annonces/'.$reference);
         $this->client->followRedirect();
         $this->assertAnySelectorTextSame('.form-error', 'Une annonce doit avoir au moins 6 photos.');
         $this->assertCount(6, $media());
@@ -184,11 +222,11 @@ final class HostListingTest extends WebTestCase
         $reference = $this->createListing(files: $this->photos(7));
         $ids = fn (): array => $this->db()->fetchFirstColumn('SELECT m.id FROM listing_media m JOIN listings l ON l.id = m.listing_id WHERE l.public_reference = ? ORDER BY m.sort_order', [$reference]);
         $order = array_reverse($ids());
-        $this->client->request('GET', '/hote/annonces/'.$reference);
+        $this->client->request('GET', '/fr-fr/hote/annonces/'.$reference);
         $this->assertSelectorCount(7, '[data-sortable] [name="order[]"]');
 
         // Un identifiant inconnu est ignoré, et une nouvelle photo se place à la fin.
-        $this->post('/hote/annonces/'.$reference, ['order' => ['inconnu', ...$order], 'cover' => $order[0]], $this->photos(1));
+        $this->post('/fr-fr/hote/annonces/'.$reference, ['order' => ['inconnu', ...$order], 'cover' => $order[0]], $this->photos(1));
         $this->assertSame($order, \array_slice($ids(), 0, 7));
         $this->assertCount(8, $ids());
         $this->assertSame($order[0], $this->db()->fetchOne('SELECT m.id FROM listing_media m JOIN listings l ON l.id = m.listing_id WHERE l.public_reference = ? AND m.is_cover', [$reference]));
@@ -197,15 +235,15 @@ final class HostListingTest extends WebTestCase
     public function testOwnerEditsOnlyTheirListings(): void
     {
         $this->client->loginUser(self::getContainer()->get(EntityManagerInterface::class)->getRepository(User::class)->findOneBy(['email' => 'hote01@hote.hote']), 'main');
-        $this->client->request('GET', '/hote/annonces/DEMO-02-1');
+        $this->client->request('GET', '/fr-fr/hote/annonces/DEMO-02-1');
         $this->assertResponseStatusCodeSame(404);
-        $this->client->request('POST', '/hote/annonces/DEMO-02-1/masquer', ['_csrf_token' => 'csrf-token']);
+        $this->client->request('POST', '/fr-fr/hote/annonces/DEMO-02-1/masquer', ['_csrf_token' => 'csrf-token']);
         $this->assertResponseStatusCodeSame(404);
 
         $this->client->loginUser(self::getContainer()->get(EntityManagerInterface::class)->getRepository(User::class)->findOneBy(['email' => self::OWNER]), 'main');
-        $this->client->request('GET', '/hote/annonces/DEMO-02-1');
+        $this->client->request('GET', '/fr-fr/hote/annonces/DEMO-02-1');
         $this->client->submitForm('Enregistrer', ['city' => 'Domme', 'title' => 'Chambre Noyer']);
-        $this->assertResponseRedirects('/hote/annonces');
+        $this->assertResponseRedirects('/fr-fr/hote/annonces');
         // L'autre logement du même établissement garde son adresse.
         $cities = $this->db()->fetchAllKeyValue("SELECT l.public_reference, c.canonical_name FROM listings l JOIN properties p ON p.id = l.property_id JOIN addresses a ON a.id = p.address_id JOIN cities c ON c.id = a.city_id WHERE l.public_reference LIKE 'DEMO-02-%' ORDER BY 1");
         $this->assertSame(['DEMO-02-1' => 'Domme', 'DEMO-02-2' => 'Sarlat-la-Canéda'], $cities);
@@ -221,13 +259,13 @@ final class HostListingTest extends WebTestCase
             $this->assertSelectorTextSame('.form-success', 'Votre annonce est envoyée. Un modérateur va la vérifier.');
             $status = fn (): string => $this->db()->fetchOne('SELECT status FROM listings WHERE public_reference = ?', [$reference]);
             $this->assertSame('pending_review', $status());
-            $this->client->request('GET', '/logement/'.$reference);
+            $this->client->request('GET', '/fr-fr/logement/'.$reference);
             $this->assertResponseStatusCodeSame(404);
 
             // Une annonce déjà acceptée revient en ligne sans nouvelle vérification.
             $this->db()->executeStatement("UPDATE listings SET status = 'published', published_at = NOW() WHERE public_reference = ?", [$reference]);
             foreach (['masquer', 'publier'] as $action) {
-                $this->client->request('POST', '/hote/annonces/'.$reference.'/'.$action, ['_csrf_token' => 'csrf-token']);
+                $this->client->request('POST', '/fr-fr/hote/annonces/'.$reference.'/'.$action, ['_csrf_token' => 'csrf-token']);
             }
             $this->assertSame('published', $status());
         } finally {
@@ -240,10 +278,10 @@ final class HostListingTest extends WebTestCase
         $this->createListing(['registration' => 'abc!'], [$this->photo()]);
         $this->assertSelectorExists('#registration-error');
         $reference = $this->createListing(['registration' => ' 74010  000123-x4 '], $this->photos(6));
-        $page = fn (): string => $this->client->request('GET', '/logement/'.$reference)->text();
+        $page = fn (): string => $this->client->request('GET', '/fr-fr/logement/'.$reference)->text();
         $this->assertStringContainsString('Numéro d’enregistrement : 74010 000123-X4', $page());
         // La copie est un autre logement : elle n'a pas de numéro.
-        $this->client->request('POST', '/hote/annonces/'.$reference.'/dupliquer', ['_csrf_token' => 'csrf-token']);
+        $this->client->request('POST', '/fr-fr/hote/annonces/'.$reference.'/dupliquer', ['_csrf_token' => 'csrf-token']);
         $this->client->followRedirect();
         $this->assertInputValueSame('registration', '');
 
@@ -267,21 +305,21 @@ final class HostListingTest extends WebTestCase
         $this->assertEmailSubjectContains($this->getMailerMessage(), 'Numéro d’enregistrement refusé');
         $this->assertStringNotContainsString('74010 000123-X4', $page());
 
-        $this->client->request('GET', '/hote/annonces/'.$reference);
+        $this->client->request('GET', '/fr-fr/hote/annonces/'.$reference);
         $this->assertStringContainsString('Numéro refusé : Numéro inconnu', $this->client->getCrawler()->text());
-        $this->post('/hote/annonces/'.$reference, ['registration' => '74010 000999']);
+        $this->post('/fr-fr/hote/annonces/'.$reference, ['registration' => '74010 000999']);
         $this->assertSame('declared', $status());
         $decide('valider', '74010 000999');
         $this->assertSame('verified', $status());
         // Enregistrer l'annonce sans changer le numéro garde la vérification.
-        $this->post('/hote/annonces/'.$reference, ['registration' => '74010 000999']);
+        $this->post('/fr-fr/hote/annonces/'.$reference, ['registration' => '74010 000999']);
         $this->assertSame('verified', $status());
     }
 
     /** @param list<UploadedFile> $files */
     private function createListing(array $data = [], array $files = []): string
     {
-        $this->post('/hote/annonces/nouvelle', $data, $files);
+        $this->post('/fr-fr/hote/annonces/nouvelle', $data, $files);
 
         return (string) $this->db()->fetchOne("SELECT public_reference FROM listings WHERE public_reference LIKE 'L-%' ORDER BY created_at DESC, id DESC LIMIT 1");
     }
@@ -311,6 +349,12 @@ final class HostListingTest extends WebTestCase
         imagepng(imagecreatetruecolor($width, $height), $path);
 
         return new UploadedFile($path, 'photo.png', 'image/png', test: true);
+    }
+
+    private function addRate(string $currency, string $rate): void
+    {
+        $this->db()->executeStatement("INSERT INTO exchange_rate_sources (id, code, name, is_active) VALUES (gen_random_uuid(), 'test', 'Test', TRUE) ON CONFLICT (code) DO NOTHING");
+        $this->db()->executeStatement("INSERT INTO exchange_rates (id, base_currency_id, quote_currency_id, rate, source_id, rate_date, fetched_at, created_at) SELECT gen_random_uuid(), b.id, q.id, ?, s.id, CURRENT_DATE, NOW(), NOW() FROM currencies b, currencies q, exchange_rate_sources s WHERE b.code = 'EUR' AND q.code = ? AND s.code = 'test' ON CONFLICT DO NOTHING", [$rate, $currency]);
     }
 
     private function db(): Connection

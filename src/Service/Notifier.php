@@ -43,7 +43,7 @@ final class Notifier
                     'text' => $content['text'] ?? '',
                     'rows' => $content['rows'],
                     'button' => $content['button'],
-                    'url' => $this->urls->generate($content['route'], ($content['parameters'] ?? []) + ['_locale' => $locale], UrlGeneratorInterface::ABSOLUTE_URL),
+                    'url' => $this->urls->generate($content['route'], ($content['parameters'] ?? []) + ['_country' => strtolower(Regions::getHomeCountry($locale)), '_locale' => $locale], UrlGeneratorInterface::ABSOLUTE_URL),
                 ]);
         });
         $this->mailer->send($email);

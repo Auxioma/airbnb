@@ -31,8 +31,7 @@ final class PaymentAccounts
             && !$listing->deletedAt
             && (!$listing->expiresAt || $listing->expiresAt > $this->clock->now())
             && \in_array($listing->bookingMode, [BookingMode::Instant, BookingMode::Request], true)
-            // Stripe compte autrement les centimes de quelques devises sans décimales.
-            && 2 === $listing->currency?->minorUnit
+            && StripeClient::supports($listing->currency->code ?? '')
             && true === $this->find($listing->ownerProfile)?->canReceivePayments;
     }
 

@@ -62,7 +62,7 @@ final class SubscriptionTest extends WebTestCase
         $this->toggle('DEMO-02-1', 'masquer');
         $this->toggle('DEMO-02-1', 'publier');
         $this->assertSame(['published', 'published'], $this->statuses());
-        $this->client->request('GET', '/hote/abonnement');
+        $this->client->request('GET', '/fr-fr/hote/abonnement');
         $this->assertSelectorTextContains('.host-empty', 'La publication est gratuite pour l’instant.');
     }
 
@@ -80,7 +80,7 @@ final class SubscriptionTest extends WebTestCase
 
         $this->subscribe($plan);
         FakeStripe::subscribe('cs_0');
-        $this->client->request('GET', '/hote/abonnement');
+        $this->client->request('GET', '/fr-fr/hote/abonnement');
         $this->assertSelectorTextContains('.payout', 'Annonces en ligne : 1 / 1');
         $this->toggle('DEMO-02-1', 'publier');
         $this->assertSame(['archived', 'published'], $this->statuses());
@@ -94,7 +94,7 @@ final class SubscriptionTest extends WebTestCase
     {
         $plan = $this->createPlan('Essentiel', '19', ['trial_days' => '14']);
         $this->loginOwner();
-        $this->client->request('GET', '/hote/abonnement');
+        $this->client->request('GET', '/fr-fr/hote/abonnement');
         $this->client->submitForm('Choisir cette offre');
         $this->assertResponseRedirects('https://checkout.stripe.com/c/cs_0');
         [[, , $account, $body]] = FakeStripe::callsTo('POST /v1/checkout/sessions');
@@ -109,7 +109,7 @@ final class SubscriptionTest extends WebTestCase
         $this->assertEquals(1, $this->db()->fetchOne('SELECT COUNT(*) FROM subscriptions'));
 
         FakeStripe::subscribe('cs_1');
-        $this->client->request('GET', '/hote/abonnement');
+        $this->client->request('GET', '/fr-fr/hote/abonnement');
         $this->assertSelectorTextContains('.payout', 'Actif');
         $this->subscribe($plan);
         $this->client->followRedirect();
@@ -126,7 +126,7 @@ final class SubscriptionTest extends WebTestCase
         $this->assertEquals([['subtotal_minor' => 1900, 'tax_total_minor' => 380, 'total_minor' => 2280, 'status' => 'paid']], $this->db()->fetchAllAssociative('SELECT subtotal_minor, tax_total_minor, total_minor, status FROM invoices'));
         $this->assertEquals(1, $this->db()->fetchOne("SELECT COUNT(*) FROM payment_transactions WHERE purpose = 'subscription' AND status = 'succeeded' AND amount_minor = 2280"));
 
-        $this->client->request('GET', '/hote/abonnement');
+        $this->client->request('GET', '/fr-fr/hote/abonnement');
         $this->client->clickLink('Télécharger');
         $this->assertResponseRedirects('https://invoice.stripe.com/in_'.$id.'_1');
         $url = $this->client->getRequest()->getPathInfo();
@@ -171,7 +171,7 @@ final class SubscriptionTest extends WebTestCase
     public function testCancellationKeepsTheListingsUntilTheEndOfThePeriod(): void
     {
         $id = $this->startSubscription();
-        $this->client->request('GET', '/hote/abonnement');
+        $this->client->request('GET', '/fr-fr/hote/abonnement');
         $this->client->submitForm('Résilier à la fin de la période');
         $this->client->followRedirect();
         $this->assertSelectorTextContains('.payout', 'Prend fin le');
@@ -185,7 +185,7 @@ final class SubscriptionTest extends WebTestCase
         $this->assertSame(['archived', 'archived'], $this->statuses());
         $this->assertEquals(0, $this->db()->fetchOne('SELECT COUNT(*) FROM subscription_items WHERE ended_at IS NULL'));
         $this->assertEquals(1, $this->db()->fetchOne('SELECT COUNT(*) FROM invoices'));
-        $this->client->request('GET', '/hote/abonnement');
+        $this->client->request('GET', '/fr-fr/hote/abonnement');
         $this->assertSelectorExists('.payout button:contains("Choisir cette offre")');
     }
 
@@ -243,7 +243,7 @@ final class SubscriptionTest extends WebTestCase
         $this->assertCount(2, FakeStripe::$sessions);
 
         $id = FakeStripe::subscribe('cs_1');
-        $this->client->request('GET', '/hote/abonnement');
+        $this->client->request('GET', '/fr-fr/hote/abonnement');
         $this->assertSelectorTextContains('.payout', 'BIENVENUE : réduction de 20 % sur le premier paiement');
         FakeStripe::$subscriptions[$id]['status'] = 'canceled';
         $this->subscriptionEvent('evt_1', $id);
@@ -278,7 +278,7 @@ final class SubscriptionTest extends WebTestCase
         $this->startSubscription();
         $owner = $this->db()->fetchOne("SELECT id FROM owner_profiles WHERE public_name = 'Maison Corvelune'");
         $this->loginOwner('hote01@hote.hote');
-        $this->client->request('POST', '/hote/abonnement/'.$owner.'/resilier', ['_csrf_token' => 'csrf-token']);
+        $this->client->request('POST', '/fr-fr/hote/abonnement/'.$owner.'/resilier', ['_csrf_token' => 'csrf-token']);
         $this->assertResponseStatusCodeSame(404);
         $this->assertSame([], array_filter(FakeStripe::$calls, static fn (array $call): bool => isset($call[3]['cancel_at_period_end'])));
     }
@@ -318,13 +318,13 @@ final class SubscriptionTest extends WebTestCase
     private function subscribe(string $plan, string $code = ''): void
     {
         $owner = $this->db()->fetchOne("SELECT id FROM owner_profiles WHERE public_name = 'Maison Corvelune'");
-        $this->client->request('POST', '/hote/abonnement/'.$owner.'/souscrire/'.$plan, ['_csrf_token' => 'csrf-token', 'code' => $code]);
+        $this->client->request('POST', '/fr-fr/hote/abonnement/'.$owner.'/souscrire/'.$plan, ['_csrf_token' => 'csrf-token', 'code' => $code]);
         $this->assertResponseStatusCodeSame(303);
     }
 
     private function toggle(string $listing, string $action): void
     {
-        $this->client->request('POST', '/hote/annonces/'.$listing.'/'.$action, ['_csrf_token' => 'csrf-token']);
+        $this->client->request('POST', '/fr-fr/hote/annonces/'.$listing.'/'.$action, ['_csrf_token' => 'csrf-token']);
         $this->assertResponseStatusCodeSame(303);
     }
 

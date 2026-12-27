@@ -2,44 +2,41 @@
 
 namespace App\Service;
 
-use App\Entity\Account\User;
-use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Intl\Countries;
 use Symfony\Component\Intl\Currencies;
 
-/** Pays du visiteur et devise des prix affichés. Le paiement reste dans la devise de l'annonce. */
+/** Pays du visiteur et devise des prix affichés. L'hôte est payé dans la devise de l'annonce, et Stripe peut faire payer le voyageur dans sa devise. */
 final class DisplayCurrency
 {
-    public const COUNTRY_KEY = 'country';
-    public const CURRENCY_KEY = 'currency';
+    /** Région choisie, comme "be-fr" : elle sert aux adresses sans région. */
+    private const REGION_KEY = 'region';
+    /** Devises choisies par pays, à la place de celle du pays. */
+    private const CURRENCIES_KEY = 'currencies';
 
     public function __construct(
         private readonly RequestStack $requests,
-        private readonly Security $security,
         private readonly ExchangeRates $rates,
     ) {
     }
 
-    /** Le choix du visiteur passe avant son compte, puis avant le pays réglé dans son navigateur. */
+    /** La devise du pays, sauf si le visiteur en a choisi une autre pour ce pays. */
     public function getCode(): string
     {
-        $user = $this->security->getUser();
         $country = $this->getCountry();
-        $code = $this->getChoice(self::CURRENCY_KEY)
-            ?? ($user instanceof User ? $user->preferredCurrency?->code : null)
-            ?? ($country ? self::findByCountry($country) : null);
+        $code = $country ? $this->getChoice(self::CURRENCIES_KEY)[$country] ?? self::findByCountry($country) : null;
 
         return $code && $this->isAvailable($code) ? $code : 'EUR';
     }
 
-    /** Le navigateur donne le pays avec la langue : "zh_CN" donne CN, "zh" ne donne rien. L'adresse IP n'est pas utilisée. */
+    /** Le pays de l'adresse. Une page d'erreur n'en a pas : le navigateur le donne avec la langue ("zh_CN" donne CN, "zh" rien). */
     public function getCountry(): ?string
     {
-        if ($country = $this->getChoice(self::COUNTRY_KEY)) {
-            return $country;
+        $request = $this->requests->getMainRequest();
+        if ($country = $request?->attributes->get('_country')) {
+            return strtoupper($country);
         }
-        foreach ($this->requests->getMainRequest()?->getLanguages() ?? [] as $language) {
+        foreach ($request?->getLanguages() ?? [] as $language) {
             $country = \Locale::getRegion($language);
             if ($country && Countries::exists($country)) {
                 return $country;
@@ -47,6 +44,27 @@ final class DisplayCurrency
         }
 
         return null;
+    }
+
+    public function getChosenRegion(): ?string
+    {
+        return $this->getChoice(self::REGION_KEY);
+    }
+
+    /** Choisir un pays remet sa devise. */
+    public function chooseRegion(string $country, string $locale): void
+    {
+        $session = $this->requests->getSession();
+        $session->set(self::REGION_KEY, Regions::toPath($country, $locale));
+        $session->set(self::CURRENCIES_KEY, array_diff_key($session->get(self::CURRENCIES_KEY, []), [$country => true]));
+    }
+
+    public function chooseCurrency(string $code): void
+    {
+        if ($this->isAvailable($code) && $country = $this->getCountry()) {
+            $session = $this->requests->getSession();
+            $session->set(self::CURRENCIES_KEY, [$country => $code] + $session->get(self::CURRENCIES_KEY, []));
+        }
     }
 
     public function isAvailable(string $code): bool
@@ -60,7 +78,7 @@ final class DisplayCurrency
         return Currencies::forCountry($country)[0] ?? ('ML' === $country ? 'XOF' : null);
     }
 
-    private function getChoice(string $key): ?string
+    private function getChoice(string $key): string|array|null
     {
         $request = $this->requests->getMainRequest();
 

@@ -9,6 +9,7 @@ use App\Enum\ListingReportReason;
 use App\Enum\OrganizationRole;
 use App\Service\BookingException;
 use App\Service\BookingManager;
+use App\Service\ExchangeRates;
 use App\Service\HostBookings;
 use App\Service\HostEstablishments;
 use App\Service\ListingCatalog;
@@ -64,6 +65,7 @@ final class FrontController extends AbstractController
         private readonly BookingManager $bookings,
         private readonly HostEstablishments $establishments,
         private readonly HostBookings $hostBookings,
+        private readonly ExchangeRates $rates,
     ) {
     }
 
@@ -77,7 +79,7 @@ final class FrontController extends AbstractController
         uksort($destinations, (new \Collator('fr'))->compare(...));
 
         $sections = [
-            ['title' => 'À {price} ou moins par nuit', 'listings' => array_filter($listings, static fn (array $l): bool => 'EUR' === $l['currency'] && $l['price'] <= 100)],
+            ['title' => 'À {price} ou moins par nuit', 'listings' => array_filter($listings, fn (array $l): bool => ($this->rates->convert($l['price'], $l['currency'], 'EUR') ?? \INF) <= 100)],
         ];
         foreach ($categories as $code => $category) {
             $sections[] = ['title' => $category['label'], 'listings' => array_filter($listings, static fn (array $l): bool => isset($l['categories'][$code]))];

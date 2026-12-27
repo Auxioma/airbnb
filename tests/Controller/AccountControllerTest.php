@@ -31,12 +31,12 @@ final class AccountControllerTest extends WebTestCase
     {
         $this->register(' Ana@Example.com ');
 
-        $this->assertResponseRedirects('/');
+        $this->assertResponseRedirects('/fr-fr/');
         $user = $this->findUser('ana@example.com');
         $this->assertSame(['Ana@Example.com', 'Ana', 'Diaz', UserStatus::Active], [$user->email, $user->profile->firstName, $user->profile->lastName, $user->status]);
         $this->assertTrue(password_verify(self::PASSWORD, $user->passwordHash));
         $this->assertNotNull($user->lastLoginAt);
-        $this->client->request('GET', '/profil');
+        $this->client->request('GET', '/fr-fr/profil');
         $this->assertInputValueSame('email', 'Ana@Example.com');
     }
 
@@ -62,15 +62,15 @@ final class AccountControllerTest extends WebTestCase
     public function testLoginOpensTheRequestedPageInTheSameLanguage(): void
     {
         $this->createAccount();
-        $this->client->request('GET', '/de/voyages');
-        $this->assertResponseRedirects('/de/connexion');
-        $this->login('/de/connexion', 'mauvais');
-        $this->assertResponseRedirects('/de/connexion');
+        $this->client->request('GET', '/de-de/voyages');
+        $this->assertResponseRedirects('/de-de/connexion');
+        $this->login('/de-de/connexion', 'mauvais');
+        $this->assertResponseRedirects('/de-de/connexion');
         $this->client->followRedirect();
         $this->assertSelectorTextSame('.form-error', 'Fehlerhafte Zugangsdaten.');
 
-        $this->login('/de/connexion', self::PASSWORD, 'ANA@example.com');
-        $this->assertResponseRedirects('http://localhost/de/voyages');
+        $this->login('/de-de/connexion', self::PASSWORD, 'ANA@example.com');
+        $this->assertResponseRedirects('http://localhost/de-de/voyages');
         $this->client->followRedirect();
         $this->assertResponseIsSuccessful();
     }
@@ -79,10 +79,10 @@ final class AccountControllerTest extends WebTestCase
     public function testExternalTargetIsIgnored(string $target): void
     {
         $this->createAccount();
-        $this->client->request('GET', '/connexion?vers='.rawurlencode($target));
-        $this->login('/connexion', self::PASSWORD);
+        $this->client->request('GET', '/fr-fr/connexion?vers='.rawurlencode($target));
+        $this->login('/fr-fr/connexion', self::PASSWORD);
 
-        $this->assertResponseRedirects('/');
+        $this->assertResponseRedirects('/fr-fr/');
     }
 
     public static function provideExternalTargets(): iterable
@@ -94,15 +94,15 @@ final class AccountControllerTest extends WebTestCase
 
     public function testInternalTargetIsKeptAfterRegistration(): void
     {
-        $this->register('ana@example.com', url: '/inscription?vers=/devenir-hote');
+        $this->register('ana@example.com', url: '/fr-fr/inscription?vers=/fr-fr/devenir-hote');
 
-        $this->assertResponseRedirects('/devenir-hote');
+        $this->assertResponseRedirects('/fr-fr/devenir-hote');
     }
 
     /** À retirer quand app.legal_approved passe à true. */
     public function testDraftTermsAreNotAccepted(): void
     {
-        $this->client->request('GET', '/inscription');
+        $this->client->request('GET', '/fr-fr/inscription');
         $this->assertSelectorNotExists('[name="terms"]');
     }
 
@@ -111,14 +111,14 @@ final class AccountControllerTest extends WebTestCase
         // Le remplacement du service dure tant que le noyau ne redémarre pas.
         $this->client->disableReboot();
         self::getContainer()->set(LegalTerms::class, new LegalTerms(new MockClock('2027-02-01 10:00 UTC'), true, '2027-01'));
-        $this->client->request('GET', '/inscription');
+        $this->client->request('GET', '/fr-fr/inscription');
         $this->assertSelectorExists('[name="terms"]:not([checked])');
         $data = ['_csrf_token' => 'csrf-token', 'firstname' => 'Ana', 'lastname' => 'Diaz', 'email' => 'ana@example.com', 'password' => self::PASSWORD];
-        $this->client->request('POST', '/inscription', $data);
+        $this->client->request('POST', '/fr-fr/inscription', $data);
         $this->assertResponseStatusCodeSame(422);
         $this->assertSelectorTextSame('.form-error', 'Acceptez les conditions d’utilisation pour créer un compte.');
-        $this->client->request('POST', '/inscription', $data + ['terms' => '1']);
-        $this->assertResponseRedirects('/');
+        $this->client->request('POST', '/fr-fr/inscription', $data + ['terms' => '1']);
+        $this->assertResponseRedirects('/fr-fr/');
         $acceptance = self::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchAssociative('SELECT a.version, a.accepted_at FROM terms_acceptances a JOIN users u ON u.id = a.user_id WHERE u.email = ?', ['ana@example.com']);
         $this->assertSame('2027-01', $acceptance['version']);
         $this->assertEquals(new \DateTimeImmutable('2027-02-01 10:00 UTC'), new \DateTimeImmutable($acceptance['accepted_at']));
@@ -128,35 +128,35 @@ final class AccountControllerTest extends WebTestCase
     {
         $this->createAccount();
         for ($i = 0; $i < 6; ++$i) {
-            $this->login('/connexion', 'mauvais');
+            $this->login('/fr-fr/connexion', 'mauvais');
         }
-        $this->login('/connexion', self::PASSWORD);
+        $this->login('/fr-fr/connexion', self::PASSWORD);
 
-        $this->assertResponseRedirects('/connexion');
+        $this->assertResponseRedirects('/fr-fr/connexion');
     }
 
     public function testSuspensionEndsTheSession(): void
     {
         $user = $this->createAccount();
         $this->client->loginUser($user, 'main');
-        $this->client->request('GET', '/voyages');
+        $this->client->request('GET', '/fr-fr/voyages');
         $this->assertResponseIsSuccessful();
 
         $this->findUser('ana@example.com')->status = UserStatus::Suspended;
         self::getContainer()->get(EntityManagerInterface::class)->flush();
-        $this->client->request('GET', '/voyages');
-        $this->assertResponseRedirects('/connexion');
-        $this->login('/connexion', self::PASSWORD);
-        $this->assertResponseRedirects('/connexion');
+        $this->client->request('GET', '/fr-fr/voyages');
+        $this->assertResponseRedirects('/fr-fr/connexion');
+        $this->login('/fr-fr/connexion', self::PASSWORD);
+        $this->assertResponseRedirects('/fr-fr/connexion');
     }
 
     public function testProfileIsSaved(): void
     {
         $this->createAccount();
-        $this->login('/connexion', self::PASSWORD);
-        $this->client->request('GET', '/profil');
+        $this->login('/fr-fr/connexion', self::PASSWORD);
+        $this->client->request('GET', '/fr-fr/profil');
         $this->client->submitForm('Enregistrer', ['firstname' => 'Anna', 'lastname' => '', 'email' => 'anna@example.com']);
-        $this->assertResponseRedirects('/profil');
+        $this->assertResponseRedirects('/fr-fr/profil');
         $this->client->followRedirect();
 
         $this->assertSelectorTextSame('.profile__card h2', 'Anna');
@@ -167,8 +167,8 @@ final class AccountControllerTest extends WebTestCase
     public function testFormFromAnotherSiteIsRejected(): void
     {
         $this->createAccount();
-        $this->login('/connexion', self::PASSWORD);
-        $this->client->request('POST', '/profil', ['firstname' => 'X', 'email' => 'x@example.com', '_csrf_token' => 'csrf-token'], server: ['HTTP_ORIGIN' => 'https://evil.test', 'HTTP_REFERER' => 'https://evil.test/']);
+        $this->login('/fr-fr/connexion', self::PASSWORD);
+        $this->client->request('POST', '/fr-fr/profil', ['firstname' => 'X', 'email' => 'x@example.com', '_csrf_token' => 'csrf-token'], server: ['HTTP_ORIGIN' => 'https://evil.test', 'HTTP_REFERER' => 'https://evil.test/']);
 
         $this->assertResponseStatusCodeSame(403);
         $this->assertNotNull($this->findUser('ana@example.com'));
@@ -178,25 +178,25 @@ final class AccountControllerTest extends WebTestCase
     public function testLogout(): void
     {
         $this->createAccount();
-        $this->login('/connexion', self::PASSWORD);
-        $this->client->request('GET', '/profil');
+        $this->login('/fr-fr/connexion', self::PASSWORD);
+        $this->client->request('GET', '/fr-fr/profil');
         $this->client->submit($this->client->getCrawler()->filter('.profile__links form')->form());
-        $this->assertResponseRedirects('/');
-        $this->client->request('GET', '/profil');
+        $this->assertResponseRedirects('/fr-fr/');
+        $this->client->request('GET', '/fr-fr/profil');
 
-        $this->assertResponseRedirects('/connexion');
+        $this->assertResponseRedirects('/fr-fr/connexion');
     }
 
     public function testAccountDoesNotOpenTheAdministration(): void
     {
         $this->createAccount();
-        $this->login('/connexion', self::PASSWORD);
+        $this->login('/fr-fr/connexion', self::PASSWORD);
         $this->client->request('GET', '/admin');
 
         $this->assertResponseRedirects('/admin/connexion');
     }
 
-    private function register(string $email, string $password = self::PASSWORD, string $url = '/inscription'): void
+    private function register(string $email, string $password = self::PASSWORD, string $url = '/fr-fr/inscription'): void
     {
         $this->client->request('GET', $url);
         $this->client->submit($this->client->getCrawler()->filter('.auth__card form')->form([

@@ -37,7 +37,7 @@ final class PrivacyTest extends WebTestCase
     public function testUserDownloadsOnlyTheirData(): void
     {
         $this->login(self::GUEST);
-        $this->client->request('POST', '/profil/donnees/telecharger', ['_csrf_token' => 'csrf-token']);
+        $this->client->request('POST', '/fr-fr/profil/donnees/telecharger', ['_csrf_token' => 'csrf-token']);
         $this->assertResponseIsSuccessful();
         $this->assertResponseHeaderSame('Content-Disposition', 'attachment; filename="mes-donnees.json"');
         $json = $this->client->getResponse()->getContent();
@@ -66,10 +66,10 @@ final class PrivacyTest extends WebTestCase
         $id = $this->db()->fetchOne('SELECT id FROM privacy_requests');
 
         $this->login('visiteur02@visiteur.visiteur');
-        $this->client->request('POST', '/profil/donnees/demande/'.$id.'/annuler', ['_csrf_token' => 'csrf-token']);
+        $this->client->request('POST', '/fr-fr/profil/donnees/demande/'.$id.'/annuler', ['_csrf_token' => 'csrf-token']);
         $this->assertResponseStatusCodeSame(404);
         $this->login(self::GUEST);
-        $this->client->request('GET', '/profil/donnees');
+        $this->client->request('GET', '/fr-fr/profil/donnees');
         $this->client->submitForm('Annuler la demande');
         $this->assertSame('cancelled', $this->db()->fetchOne('SELECT status FROM privacy_requests'));
     }
@@ -119,12 +119,12 @@ final class PrivacyTest extends WebTestCase
 
         // Les pages qui montrent encore ses réservations et ses avis fonctionnent.
         $booking = $this->db()->fetchOne('SELECT public_reference FROM bookings WHERE guest_user_id = ? LIMIT 1', [$id]);
-        foreach (['/admin/reservations/'.$booking, '/admin/confidentialite', '/admin/apps/utilisateurs', '/logement/DEMO-01-1'] as $url) {
+        foreach (['/admin/reservations/'.$booking, '/admin/confidentialite', '/admin/apps/utilisateurs', '/fr-fr/logement/DEMO-01-1'] as $url) {
             $this->client->request('GET', $url);
             $this->assertResponseIsSuccessful($url);
         }
         $this->login(self::HOST);
-        foreach (['/hote', '/hote/reservations', '/hote/messages'] as $url) {
+        foreach (['/fr-fr/hote', '/fr-fr/hote/reservations', '/fr-fr/hote/messages'] as $url) {
             $this->client->request('GET', $url);
             $this->assertResponseIsSuccessful($url);
         }
@@ -149,7 +149,7 @@ final class PrivacyTest extends WebTestCase
 
         $this->assertSame([], $this->findMark());
         $this->assertFileDoesNotExist($file);
-        $this->client->request('GET', '/logement/DEMO-02-1');
+        $this->client->request('GET', '/fr-fr/logement/DEMO-02-1');
         $this->assertResponseStatusCodeSame(404);
         $this->client->request('GET', '/admin/reservations?q=corvelune');
         $this->assertResponseIsSuccessful();
@@ -183,8 +183,8 @@ final class PrivacyTest extends WebTestCase
 
     private function request(string $type, string $message = '', string $password = ''): void
     {
-        $this->client->request('POST', '/profil/donnees/demande', ['_csrf_token' => 'csrf-token', 'type' => $type, 'message' => $message, 'password' => $password]);
-        $this->assertResponseRedirects('/profil/donnees');
+        $this->client->request('POST', '/fr-fr/profil/donnees/demande', ['_csrf_token' => 'csrf-token', 'type' => $type, 'message' => $message, 'password' => $password]);
+        $this->assertResponseRedirects('/fr-fr/profil/donnees');
         $this->client->followRedirect();
     }
 

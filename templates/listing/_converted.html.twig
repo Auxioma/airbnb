@@ -1,4 +1,4 @@
-{# Le paiement se fait dans la devise de l'annonce. #}
+{# Stripe propose la devise locale du voyageur avec son propre taux : le montant exact n'est connu que sur sa page. #}
 {% if amount|converted(currency) %}
-    <p class="price-note"><span>{{ 'Les prix convertis sont indicatifs. Vous payez en {currency}.'|trans({currency}) }}</span><span>{{ amount|converted(currency) }}</span></p>
+    <p class="price-note"><span>{{ 'Les prix convertis sont indicatifs. Sur la page de paiement, vous payez en {currency} ou dans votre devise si Stripe la propose.'|trans({currency}) }}</span><span>{{ amount|converted(currency) }}</span></p>
 {% endif %}

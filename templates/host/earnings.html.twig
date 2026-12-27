@@ -4,30 +4,29 @@
 {% block page_title %}{{ 'Revenus'|trans }}{% endblock %}
 
 {% block host_body %}
-{# Échelle : multiple de 2 000 € au-dessus du meilleur mois #}
 {% set best = max(earnings.months|map(m => m.amount)) %}
-{% set top = max(1, (best / 2000)|round(0, 'ceil')) * 2000 %}
+{% set top = max(1, (best / earnings.step)|round(0, 'ceil')) * earnings.step %}
 <h1>{{ 'Revenus'|trans }}</h1>
 
 <dl class="stats">
-    <div><dt>{{ 'Revenus ce mois-ci'|trans }}</dt><dd>{{ format.euros(earnings.current) }}</dd></div>
-    <div><dt>{{ 'Revenus à venir'|trans }}</dt><dd>{{ format.euros(earnings.upcoming) }}</dd></div>
-    <div><dt>{{ '12 derniers mois'|trans }}</dt><dd>{{ format.euros(earnings.year) }}</dd></div>
+    <div><dt>{{ 'Revenus ce mois-ci'|trans }}</dt><dd>{{ earnings.current|money(earnings.currency) }}</dd></div>
+    <div><dt>{{ 'Revenus à venir'|trans }}</dt><dd>{{ earnings.upcoming|money(earnings.currency) }}</dd></div>
+    <div><dt>{{ '12 derniers mois'|trans }}</dt><dd>{{ earnings.year|money(earnings.currency) }}</dd></div>
 </dl>
 
 <section class="host-section">
     <h2 id="chart-title">{{ 'Revenus par mois'|trans }}</h2>
     <div class="chart" role="group" aria-labelledby="chart-title">
         <div class="chart__grid" aria-hidden="true">
-            {% for step in range(top, 0, -2000) %}<span style="bottom: {{ step / top * 100 }}%">{{ format.euros(step) }}</span>{% endfor %}
+            {% for step in range(top, 0, -earnings.step) %}<span style="bottom: {{ step / top * 100 }}%">{{ step|money(earnings.currency) }}</span>{% endfor %}
         </div>
         <div class="chart__bars">
             {% for item in earnings.months %}
-                <div class="chart__bar" tabindex="0" role="img" aria-label="{{ format.month(item.date) }} : {{ format.euros(item.amount) }}">
+                <div class="chart__bar" tabindex="0" role="img" aria-label="{{ format.month(item.date) }} : {{ item.amount|money(earnings.currency) }}">
                     <span class="chart__fill" style="height: {{ item.amount / top * 100 }}%">
-                        {% if item.amount == best or loop.last %}<b>{{ format.euros(item.amount) }}</b>{% endif %}
+                        {% if item.amount == best or loop.last %}<b>{{ item.amount|money(earnings.currency) }}</b>{% endif %}
                     </span>
-                    <span class="chart__tip"><strong>{{ format.euros(item.amount) }}</strong>{{ format.month(item.date) }}{{ loop.last ? ' (' ~ 'En cours'|trans ~ ')' }}</span>
+                    <span class="chart__tip"><strong>{{ item.amount|money(earnings.currency) }}</strong>{{ format.month(item.date) }}{{ loop.last ? ' (' ~ 'En cours'|trans ~ ')' }}</span>
                 </div>
             {% endfor %}
         </div>
@@ -39,7 +38,7 @@
         <summary>{{ 'Voir les chiffres'|trans }}</summary>
         <table class="host-table">
             <thead><tr><th scope="col">{{ 'Mois'|trans }}</th><th scope="col" class="is-number">{{ 'Revenus'|trans }}</th></tr></thead>
-            <tbody>{% for item in earnings.months|reverse %}<tr><td>{{ format.month(item.date) }}</td><td class="is-number">{{ format.euros(item.amount) }}</td></tr>{% endfor %}</tbody>
+            <tbody>{% for item in earnings.months|reverse %}<tr><td>{{ format.month(item.date) }}</td><td class="is-number">{{ item.amount|money(earnings.currency) }}</td></tr>{% endfor %}</tbody>
         </table>
     </details>
 </section>

@@ -149,7 +149,7 @@ final class HostController extends AbstractController
     {
         $listing = null === $id ? null : $this->findListing($user, $id);
         $owners = $this->bookings->findOwners($user);
-        $choices = $this->listings->getChoices();
+        $choices = $this->listings->getChoices($listing);
         $selected = array_find($owners, static fn (OwnerProfile $o): bool => (string) $o->id === $request->query->getString('etablissement')) ?? (1 === \count($owners) ? $owners[0] : null);
         $data = $listing ? $this->listings->getData($listing) : ($selected ? $this->establishments->getListingDefaults($selected) : []) + self::NEW_LISTING;
         $errors = [];
@@ -318,7 +318,7 @@ final class HostController extends AbstractController
     }
 
     /**
-     * @param array{types: array<string, string>, amenities: array<string, string>, countries: array<string, string>} $choices
+     * @param array{types: array<string, string>, amenities: array<string, string>, countries: array<string, string>, currencies: array<string, string>, limits: array<string, array{min: int, max: int, cleaning: int}>} $choices
      *
      * @return array{array<string, mixed>, array<string, string|TranslatableMessage>} données et erreurs par champ
      */
@@ -362,10 +362,12 @@ final class HostController extends AbstractController
                 $errors[$field] = new TranslatableMessage('Indiquez un nombre entre {min} et {max}.', ['min' => $min, 'max' => $max]);
             }
         };
-        $number('price', 10, 10000);
+        $data['currency'] = $choices['currencies'][$data['country']] ?? 'EUR';
+        $limits = $choices['limits'][$data['currency']] ?? $choices['limits'][array_key_first($choices['limits'])];
+        $number('price', $limits['min'], $limits['max']);
         // Une semaine coûte moins que sept nuits, sinon le tarif n'est jamais appliqué.
-        $number('week_price', 10, isset($errors['price']) ? 69999 : $data['price'] * 7 - 1, false);
-        $number('cleaning', 0, 2000, false);
+        $number('week_price', $limits['min'], isset($errors['price']) ? $limits['max'] * 7 - 1 : $data['price'] * 7 - 1, false);
+        $number('cleaning', 0, $limits['cleaning'], false);
         $number('guests', 1, 16);
         $number('bedrooms', 0, 20);
         $number('beds', 1, 30);

@@ -12,8 +12,8 @@
 {% if missing_account %}<p class="demo-note">{{ 'Connectez un compte de paiement pour recevoir des réservations.'|trans }} <a href="{{ path('app_host_payments') }}">{{ 'Paiements'|trans }}</a></p>{% endif %}
 
 <dl class="stats">
-    <div><dt>{{ 'Revenus ce mois-ci'|trans }}</dt><dd>{{ format.euros(earnings.current) }}</dd></div>
-    <div><dt>{{ 'Revenus à venir'|trans }}</dt><dd>{{ format.euros(earnings.upcoming) }}</dd></div>
+    <div><dt>{{ 'Revenus ce mois-ci'|trans }}</dt><dd>{{ earnings.current|money(earnings.currency) }}</dd></div>
+    <div><dt>{{ 'Revenus à venir'|trans }}</dt><dd>{{ earnings.upcoming|money(earnings.currency) }}</dd></div>
     <div><dt>{{ 'Réservations à venir'|trans }}</dt><dd>{{ upcoming|length }}</dd></div>
 </dl>
 

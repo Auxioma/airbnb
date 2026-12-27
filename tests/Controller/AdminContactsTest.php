@@ -73,7 +73,7 @@ final class AdminContactsTest extends WebTestCase
         $db = self::getContainer()->get(EntityManagerInterface::class)->getConnection();
         $email = 'visiteur01@visiteur.visiteur';
         $this->loginUser($email);
-        $this->client->request('GET', '/voyages');
+        $this->client->request('GET', '/fr-fr/voyages');
         $this->assertResponseIsSuccessful();
 
         $this->loginAdmin();
@@ -82,12 +82,12 @@ final class AdminContactsTest extends WebTestCase
         $this->client->followRedirect();
         $this->assertSelectorTextContains('[role="status"]', $email.' est suspendu');
         $this->assertSelectorTextContains('[data-contact="'.$email.'"]', 'Suspendu');
-        $this->client->request('GET', '/voyages');
-        $this->assertResponseRedirects('/connexion');
+        $this->client->request('GET', '/fr-fr/voyages');
+        $this->assertResponseRedirects('/fr-fr/connexion');
 
         $this->submitStatus('/admin/apps/utilisateurs', $email, 'Réactiver');
         $this->loginUser($email);
-        $this->client->request('GET', '/voyages');
+        $this->client->request('GET', '/fr-fr/voyages');
         $this->assertResponseIsSuccessful();
 
         $this->assertSame(
@@ -184,7 +184,7 @@ final class AdminContactsTest extends WebTestCase
         $this->client->followRedirect();
         $this->assertSelectorTextContains('[role="status"]', 'Annonces mises en pause : 1.');
         $this->assertSame(['DEMO-01-1' => 'suspended'] + $before, $statuses());
-        $this->client->request('GET', '/logement/DEMO-01-1');
+        $this->client->request('GET', '/fr-fr/logement/DEMO-01-1');
         $this->assertResponseStatusCodeSame(404);
 
         // Le retour d'un seul gestionnaire suffit.
@@ -192,7 +192,7 @@ final class AdminContactsTest extends WebTestCase
         $this->client->followRedirect();
         $this->assertSelectorTextContains('[role="status"]', 'Annonces remises en ligne : 1.');
         $this->assertSame($before, $statuses());
-        $this->client->request('GET', '/logement/DEMO-01-1');
+        $this->client->request('GET', '/fr-fr/logement/DEMO-01-1');
         $this->assertResponseIsSuccessful();
     }
 

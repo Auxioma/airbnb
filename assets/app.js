@@ -420,6 +420,22 @@ all('[data-toggle-password]').forEach((button) => button.addEventListener('click
     button.textContent = show ? texts.hide : texts.show;
 }));
 
+// L'hôte fixe ses prix dans la devise du pays du logement.
+const priceForm = one('[data-currencies]');
+if (priceForm) {
+    const currencies = JSON.parse(priceForm.dataset.currencies);
+    const limits = JSON.parse(priceForm.dataset.limits);
+    const { country, price, week_price: week, cleaning } = priceForm.elements;
+    country.addEventListener('change', () => {
+        const code = currencies[country.value];
+        if (!code) return;
+        all('[data-currency]', priceForm).forEach((label) => { label.textContent = code; });
+        price.min = week.min = limits[code].min;
+        price.max = limits[code].max;
+        cleaning.max = limits[code].cleaning;
+    });
+}
+
 // Espace hôte sur mobile : amène l'onglet actif dans la zone visible du menu défilant.
 const activeHostTab = one('.host-nav [aria-current]');
 if (activeHostTab) {

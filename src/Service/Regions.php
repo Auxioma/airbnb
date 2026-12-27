@@ -40,6 +40,57 @@ final class Regions
         ],
     ];
 
+    /** Pays d'une langue quand le navigateur n'en donne pas, si son code n'est pas celui de la langue. */
+    private const HOME_COUNTRIES = ['cs' => 'CZ', 'da' => 'DK', 'el' => 'GR', 'en' => 'GB', 'et' => 'EE', 'ga' => 'IE', 'sl' => 'SI', 'sv' => 'SE', 'zh' => 'CN'];
+
+    /** @return list<string> */
+    public static function getLocales(): array
+    {
+        return array_values(array_unique(array_merge(...array_map(static fn (array $countries): array => array_merge(...array_values($countries)), array_values(self::COUNTRIES)))));
+    }
+
+    public static function getHomeCountry(string $locale): string
+    {
+        return self::HOME_COUNTRIES[$locale] ?? strtoupper($locale);
+    }
+
+    /** Début d'adresse d'un pays et d'une langue, comme "be-fr". */
+    public static function toPath(string $country, string $locale): string
+    {
+        return strtolower($country).'-'.$locale;
+    }
+
+    /**
+     * Région qui correspond le mieux au navigateur.
+     *
+     * @param list<string> $languages langues du navigateur par préférence, comme "fr_BE"
+     * @param string|null  $locale    langue imposée
+     */
+    public static function find(array $languages, ?string $locale = null): string
+    {
+        $countries = array_filter(array_map(\Locale::getRegion(...), $languages));
+        foreach ($locale ? [$locale] : $languages as $language) {
+            $code = \Locale::getPrimaryLanguage($language);
+            $country = \Locale::getRegion($language);
+            foreach ($country ? [$country, ...$countries] : $countries as $candidate) {
+                if (self::has($candidate, $code)) {
+                    return self::toPath($candidate, $code);
+                }
+            }
+            if (\in_array($code, self::getLocales(), true)) {
+                return self::toPath(self::getHomeCountry($code), $code);
+            }
+            // La langue n'est pas sur le site : le pays garde sa devise, dans la première langue proposée.
+            foreach ($country ? self::COUNTRIES : [] as $continent) {
+                if (isset($continent[$country])) {
+                    return self::toPath($country, $continent[$country][0]);
+                }
+            }
+        }
+
+        return self::toPath('FR', 'fr');
+    }
+
     public static function has(string $country, string $locale): bool
     {
         return array_any(self::COUNTRIES, static fn (array $countries): bool => \in_array($locale, $countries[$country] ?? [], true));

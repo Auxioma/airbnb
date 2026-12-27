@@ -33,62 +33,62 @@ final class FrontControllerTest extends WebTestCase
     public function testOnlyPublishedListingsAreVisible(): void
     {
         $published = self::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne("SELECT COUNT(*) FROM listings WHERE status = 'published'");
-        $this->client->request('GET', '/');
+        $this->client->request('GET', '/fr-fr/');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorCount($published, '[data-results] [data-listing]');
         $this->assertSelectorTextNotContains('body', 'Tannelried');
 
-        $this->client->request('GET', '/favoris');
+        $this->client->request('GET', '/fr-fr/favoris');
         $this->assertSelectorCount($published, '[data-listing]');
 
         // DEMO-10 attend la modération.
         foreach (['DEMO-10-1', 'INCONNU'] as $reference) {
-            $this->client->request('GET', '/logement/'.$reference);
+            $this->client->request('GET', '/fr-fr/logement/'.$reference);
             $this->assertResponseStatusCodeSame(404);
         }
 
         $em = self::getContainer()->get(EntityManagerInterface::class);
         $setStatus = static fn (ListingStatus $status) => $em->getConnection()->update('listings', ['status' => $status->value], ['public_reference' => 'DEMO-01-1']);
         $setStatus(ListingStatus::Suspended);
-        $this->client->request('GET', '/logement/DEMO-01-1');
+        $this->client->request('GET', '/fr-fr/logement/DEMO-01-1');
         $setStatus(ListingStatus::Published);
         $this->assertResponseStatusCodeSame(404);
     }
 
     public function testListingIsShownInTheLanguageOfThePage(): void
     {
-        $this->client->request('GET', '/logement/DEMO-02-1');
+        $this->client->request('GET', '/fr-fr/logement/DEMO-02-1');
         $this->assertSelectorTextSame('h1', 'Chambre Noyer, entrée indépendante');
         $this->assertSelectorTextContains('.host', 'Maison Corvelune');
         $this->assertSelectorTextSame('.amenities', 'Parking gratuitPiscineWi-Fi');
         $this->assertSelectorNotExists('#avis');
 
-        $this->client->request('GET', '/en/logement/DEMO-02-1');
+        $this->client->request('GET', '/gb-en/logement/DEMO-02-1');
         $this->assertSelectorTextSame('h1', 'Walnut room with private entrance');
         // Sans traduction, l'annonce reste dans sa langue de publication.
-        $this->client->request('GET', '/de/logement/DEMO-02-1');
+        $this->client->request('GET', '/de-de/logement/DEMO-02-1');
         $this->assertSelectorTextSame('h1', 'Chambre Noyer, entrée indépendante');
         $this->assertSelectorTextContains('.amenities', 'Kostenloser Parkplatz');
-        $this->client->request('GET', '/zh/logement/DEMO-02-1');
+        $this->client->request('GET', '/cn-zh/logement/DEMO-02-1');
         $this->assertSelectorExists('html[lang="zh"]');
         $this->assertSelectorTextContains('.amenities', '免费停车位');
     }
 
     public function testEstablishmentPageListsItsPublishedUnits(): void
     {
-        $this->client->request('GET', '/logement/DEMO-02-1');
+        $this->client->request('GET', '/fr-fr/logement/DEMO-02-1');
         $this->client->clickLink('Maison Corvelune');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextSame('h1', 'Maison Corvelune');
         $this->assertSelectorTextContains('.page-intro', 'Chambres d’hôtes dans une maison en pierre du Périgord noir.');
         $this->assertSelectorCount(2, '[data-listing][data-categories~="guest_house"]');
 
-        $this->client->request('GET', '/etablissement/pre-tournelou');
+        $this->client->request('GET', '/fr-fr/etablissement/pre-tournelou');
         $this->assertSelectorCount(2, '[data-listing][data-categories~="cottage"]');
 
         // Pension Tannelried n'a aucune annonce publiée.
         foreach (['pension-tannelried', 'inconnu'] as $slug) {
-            $this->client->request('GET', '/etablissement/'.$slug);
+            $this->client->request('GET', '/fr-fr/etablissement/'.$slug);
             $this->assertResponseStatusCodeSame(404);
         }
     }
@@ -104,7 +104,7 @@ final class FrontControllerTest extends WebTestCase
 
             return (new \DateTimeImmutable(($start < new \DateTimeImmutable() ? $year : $year - 1).'-'.$monthDay))->format('d/m/Y');
         };
-        $this->client->request('GET', '/logement/'.$reference.'/devis', ['arrivee' => $date($from), 'depart' => $date($to), 'voyageurs' => 2]);
+        $this->client->request('GET', '/fr-fr/logement/'.$reference.'/devis', ['arrivee' => $date($from), 'depart' => $date($to), 'voyageurs' => 2]);
         $this->assertResponseIsSuccessful();
         $text = preg_replace('/\s+/u', ' ', $this->client->getCrawler()->text());
         foreach ($expected as $part) {

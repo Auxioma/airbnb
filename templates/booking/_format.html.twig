@@ -1,4 +1,3 @@
 {% macro date(value) %}{{ value|local_date('yMMMMd') }}{% endmacro %}
-{% macro euros(amount) %}{{ amount|money }}{% endmacro %}
 {% macro short(value) %}{{ value|local_date('MMMd') }}{% endmacro %}
 {% macro month(value) %}{% set name = value|local_date('yMMMM') %}{{ name|first|upper ~ name|slice(1) }}{% endmacro %}

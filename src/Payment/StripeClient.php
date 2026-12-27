@@ -24,6 +24,27 @@ final class StripeClient
     private const API_VERSION = '2026-11-18.endive';
     private const SIGNATURE_TOLERANCE = 300;
 
+    /**
+     * Devises acceptées pour un paiement, les mêmes dans les pays d'Europe.
+     *
+     * @see https://docs.stripe.com/currencies#presentment-currencies
+     */
+    private const CURRENCIES = <<<'CODES'
+        USD AED AFN ALL AMD ANG AOA ARS AUD AWG AZN BAM BBD BDT BIF BMD BND BOB BRL BSD BWP BYN BZD CAD CDF
+        CHF CLP CNY COP CRC CVE CZK DJF DKK DOP DZD EGP ETB EUR FJD FKP GBP GEL GIP GMD GNF GTQ GYD HKD HNL
+        HTG HUF IDR ILS INR ISK JMD JPY KES KGS KHR KMF KRW KYD KZT LAK LBP LKR LRD LSL MAD MDL MGA MKD MMK
+        MNT MOP MUR MVR MWK MXN MYR MZN NAD NGN NIO NOK NPR NZD PAB PEN PGK PHP PKR PLN PYG QAR RON RSD RUB
+        RWF SAR SBD SCR SEK SGD SHP SLE SOS SRD STD SZL THB TJS TOP TRY TTD TWD TZS UAH UGX UYU UZS VND VUV
+        WST XAF XCD XCG XOF XPF YER ZAR ZMW
+        CODES;
+
+    /**
+     * Devises sans centimes chez Stripe. ISK et UGX n'en ont pas non plus, mais Stripe les compte avec deux décimales.
+     *
+     * @see https://docs.stripe.com/currencies#zero-decimal
+     */
+    private const ZERO_DECIMAL = ['BIF', 'CLP', 'DJF', 'GNF', 'JPY', 'KMF', 'KRW', 'MGA', 'PYG', 'RWF', 'VND', 'VUV', 'XAF', 'XOF', 'XPF'];
+
     public function __construct(
         private readonly HttpClientInterface $httpClient,
         private readonly ClockInterface $clock,
@@ -36,6 +57,20 @@ final class StripeClient
     public function isConfigured(): bool
     {
         return '' !== $this->secretKey;
+    }
+
+    public static function supports(string $currency): bool
+    {
+        return \in_array($currency, preg_split('/\s+/', self::CURRENCIES), true);
+    }
+
+    /**
+     * Convertit un montant de la base, compté avec $minorUnit décimales, vers les unités de Stripe.
+     * Les deux diffèrent pour HUF ou ISK : 0 décimale en base, 2 chez Stripe.
+     */
+    public static function toAmount(int $amountMinor, int $minorUnit, string $currency): int
+    {
+        return (int) round($amountMinor * 10 ** ((\in_array($currency, self::ZERO_DECIMAL, true) ? 0 : 2) - $minorUnit));
     }
 
     /**
@@ -73,6 +108,12 @@ final class StripeClient
 
     /**
      * Les moyens de paiement proposés (carte, Wero...) sont ceux que le propriétaire active chez Stripe.
+     * Avec Adaptive Pricing, le voyageur peut payer dans sa devise locale. Stripe ajoute ses frais de change
+     * au prix du voyageur. Le propriétaire reçoit $amountMinor dans $currency, et un remboursement garde le même taux.
+     *
+     * @see https://docs.stripe.com/connect/currencies/adaptive-pricing
+     *
+     * @param int $amountMinor en unités de Stripe, voir toAmount()
      *
      * @return array{id: string, url: string}
      */
@@ -85,6 +126,7 @@ final class StripeClient
                 'unit_amount' => $amountMinor,
                 'product_data' => ['name' => $label],
             ]]],
+            'adaptive_pricing' => ['enabled' => 'true'],
             'client_reference_id' => $reference,
             'customer_email' => $email,
             'expires_at' => $expiresAt->getTimestamp(),

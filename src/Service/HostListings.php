@@ -50,13 +50,14 @@ final class HostListings
         private readonly TranslatorInterface $translator,
         private readonly Subscriptions $subscriptions,
         private readonly RegistrationNumbers $registrations,
+        private readonly ListingCurrencies $currencies,
         #[Autowire('%app.review_new_listings%')]
         private readonly bool $reviewNewListings,
     ) {
     }
 
-    /** @return array{types: array<string, string>, amenities: array<string, string>, countries: array<string, string>} libellés par code */
-    public function getChoices(): array
+    /** @return array{types: array<string, string>, amenities: array<string, string>, countries: array<string, string>, currencies: array<string, string>, limits: array<string, array{min: int, max: int, cleaning: int}>} libellés par code, devise par pays et limites de prix par devise */
+    public function getChoices(?Listing $listing = null): array
     {
         $types = $amenities = $countries = [];
         foreach ($this->em->getRepository(PropertyType::class)->findBy(['code' => self::TYPES, 'isActive' => true], ['sortOrder' => 'ASC']) as $type) {
@@ -71,7 +72,20 @@ final class HostListings
         }
         (new \Collator($locale))->asort($countries);
 
-        return ['types' => $types, 'amenities' => $amenities, 'countries' => $countries];
+        $currencies = $this->currencies->findByCountries(array_keys($countries));
+        if ($listing?->currency) {
+            // Sans changement de pays, un prix enregistré garde sa devise.
+            $currencies[$listing->property->address->country->iso2] = $listing->currency->code;
+            if ($this->hasOtherPrices($listing)) {
+                $currencies = array_fill_keys(array_keys($currencies), $listing->currency->code);
+            }
+        }
+        $limits = [];
+        foreach (array_unique($currencies) as $code) {
+            $limits[$code] = $this->currencies->getLimits($code);
+        }
+
+        return ['types' => $types, 'amenities' => $amenities, 'countries' => $countries, 'currencies' => $currencies, 'limits' => $limits];
     }
 
     /** @return array<string, mixed> valeurs du formulaire */
@@ -121,7 +135,7 @@ final class HostListings
         return \count($this->getPhotos($listing)) >= ListingPhotos::MIN_COUNT;
     }
 
-    /** @param array<string, mixed> $data données validées, avec les mêmes clés que getData() */
+    /** @param array<string, mixed> $data données validées, avec les mêmes clés que getData(), et le code de la devise dans "currency" */
     public function save(User $user, ?OwnerProfile $owner, ?Listing $listing, array $data): Listing
     {
         $listing ??= $this->create($user, $owner);
@@ -136,6 +150,7 @@ final class HostListings
         }
         $this->saveAddress($property, $data);
         $listing->country = $property->address->country;
+        $listing->currency = $this->em->getRepository(Currency::class)->findOneBy(['code' => $data['currency']]);
         $listing->priceAmountMinor = $data['price'] * 10 ** $listing->currency->minorUnit;
         $listing->bookingMode = BookingMode::from($data['mode']);
         $listing->minimumStayNights = $data['minimum'];
@@ -352,7 +367,6 @@ final class HostListings
         $listing->organization = $owner->organization;
         $listing->listingPurpose = $this->em->getRepository(ListingPurpose::class)->findOneBy(['code' => 'short_term_rent']);
         $listing->publicationLocale = $this->translator->getLocale();
-        $listing->currency = $this->em->getRepository(Currency::class)->findOneBy(['code' => 'EUR']);
         $listing->pricePeriod = PricePeriod::Night;
         $listing->property = new Property();
         $listing->property->ownerProfile = $owner;
@@ -435,10 +449,10 @@ final class HostListings
         if (!$rule) {
             $rule = new ListingPriceRule();
             $rule->listing = $listing;
-            $rule->currency = $listing->currency;
             $rule->priceUnit = PricePeriod::Week;
             $this->em->persist($rule);
         }
+        $rule->currency = $listing->currency;
         $rule->amountMinor = $price * 10 ** $listing->currency->minorUnit;
     }
 
@@ -457,9 +471,9 @@ final class HostListings
             $fee->listing = $listing;
             $fee->feeType = $this->em->getRepository(FeeType::class)->findOneBy(['code' => 'cleaning']);
             $fee->calculationType = FeeCalculation::Fixed;
-            $fee->currency = $listing->currency;
             $this->em->persist($fee);
         }
+        $fee->currency = $listing->currency;
         $fee->amountMinor = $amount * 10 ** $listing->currency->minorUnit;
     }
 
@@ -478,6 +492,14 @@ final class HostListings
     private function findCalendar(Listing $listing): ?AvailabilityCalendar
     {
         return $this->em->getRepository(AvailabilityCalendar::class)->findOneBy(['listing' => $listing]);
+    }
+
+    /** Des prix absents du formulaire (saisons, autres frais) ne peuvent pas changer de devise avec lui. */
+    private function hasOtherPrices(Listing $listing): bool
+    {
+        return $this->em->getRepository(ListingSeasonalPrice::class)->count(['listing' => $listing])
+            || $this->em->getRepository(ListingPriceRule::class)->count(['listing' => $listing]) > ($this->findWeekRule($listing) ? 1 : 0)
+            || $this->em->getRepository(ListingFee::class)->count(['listing' => $listing]) > ($this->findCleaningFee($listing) ? 1 : 0);
     }
 
     private function findWeekRule(Listing $listing): ?ListingPriceRule

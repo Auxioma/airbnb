@@ -82,8 +82,30 @@ final class BookingTest extends WebTestCase
         $this->assertEquals([['status' => 'processed', 'attempt_count' => 1]], $this->db()->fetchAllAssociative('SELECT status, attempt_count FROM provider_webhook_events'));
         $this->assertSame(['accepted', 'confirmed'], $this->db()->fetchFirstColumn('SELECT to_status FROM booking_status_history ORDER BY created_at, id'));
 
-        $this->client->request('GET', '/voyages');
+        $this->client->request('GET', '/fr-fr/voyages');
         $this->assertSelectorCount(1, '.trip .status--upcoming');
+    }
+
+    public function testGuestCanPayInTheirCurrencyAndHostKeepsTheirs(): void
+    {
+        $price = $this->db()->fetchOne('SELECT price_amount_minor FROM listings WHERE public_reference = ?', [self::INSTANT]);
+        $this->db()->executeStatement("UPDATE listings SET currency_id = (SELECT id FROM currencies WHERE code = 'JPY'), price_amount_minor = 20000 WHERE public_reference = ?", [self::INSTANT]);
+        try {
+            $reference = $this->book(self::INSTANT, 'alice');
+            [[, , , $body]] = FakeStripe::callsTo('POST /v1/checkout/sessions');
+            $this->assertSame(['enabled' => 'true'], $body['adaptive_pricing']);
+            $this->assertSame('jpy', $body['line_items'][0]['price_data']['currency']);
+            // Le yen n'a pas de centimes, ni en base ni chez Stripe.
+            $this->assertSame((string) $this->db()->fetchOne('SELECT total_minor FROM bookings'), $body['line_items'][0]['price_data']['unit_amount']);
+
+            FakeStripe::pay('cs_0');
+            $this->client->request('GET', '/fr-fr/voyages/'.$reference);
+            $this->logIn($this->ownerOf(self::INSTANT));
+            $this->client->request('GET', '/fr-fr/hote/revenus');
+            $this->assertSelectorTextContains('.stats', 'JPY');
+        } finally {
+            $this->db()->executeStatement("UPDATE listings SET currency_id = (SELECT id FROM currencies WHERE code = 'EUR'), price_amount_minor = ? WHERE public_reference = ?", [$price, self::INSTANT]);
+        }
     }
 
     public function testGuestAndHostReceiveEmails(): void
@@ -93,16 +115,16 @@ final class BookingTest extends WebTestCase
         $reference = $this->book(self::ON_REQUEST, 'alice');
         $emails = $this->receivedEmails();
         $this->assertSame(['Anfrage gesendet', 'Nouvelle demande de réservation'], array_column($emails, 0));
-        $this->assertStringContainsString('/de/voyages/'.$reference, $emails[0][1]);
+        $this->assertStringContainsString('/de-de/voyages/'.$reference, $emails[0][1]);
         $this->assertStringContainsString('Alice attend votre réponse avant le', $emails[1][1]);
-        $this->assertStringContainsString('/hote/reservations', $emails[1][1]);
+        $this->assertStringContainsString('/fr-fr/hote/reservations', $emails[1][1]);
 
         $this->logIn(self::OWNER);
         $this->decide($reference, 'accepter');
         $this->assertCount(1, $this->receivedEmails());
 
         $this->logIn('alice@example.com');
-        $this->client->request('POST', '/voyages/'.$reference.'/payer', ['_csrf_token' => 'csrf-token']);
+        $this->client->request('POST', '/fr-fr/voyages/'.$reference.'/payer', ['_csrf_token' => 'csrf-token']);
         FakeStripe::pay('cs_0');
         $this->webhook('evt_1', 'cs_0', self::ON_REQUEST);
         $emails = $this->receivedEmails();
@@ -128,7 +150,7 @@ final class BookingTest extends WebTestCase
         $this->book(self::INSTANT, 'alice');
 
         $this->book(self::INSTANT, 'bob');
-        $this->assertResponseRedirects('/logement/'.self::INSTANT.'#reserver');
+        $this->assertResponseRedirects('/fr-fr/logement/'.self::INSTANT.'#reserver');
         $this->client->followRedirect();
         $this->assertSelectorTextSame('.booking .form-error', 'Ces dates ne sont pas disponibles.');
         // Séjours qui se touchent : le départ et l'arrivée du même jour sont possibles.
@@ -137,7 +159,7 @@ final class BookingTest extends WebTestCase
         $this->assertEquals(2, $this->db()->fetchOne('SELECT COUNT(*) FROM bookings'));
 
         [$from] = $this->stay();
-        $this->client->request('GET', '/');
+        $this->client->request('GET', '/fr-fr/');
         $periods = json_decode($this->client->getCrawler()->filter('[data-results] [data-listing]')->reduce(static fn ($card) => $card->filter('[data-favorite="'.self::INSTANT.'"]')->count() > 0)->attr('data-unavailable'), true);
         $this->assertContains([$from->format('Y-m-d'), $from->modify('+5 days')->format('Y-m-d')], $periods);
     }
@@ -155,7 +177,7 @@ final class BookingTest extends WebTestCase
     public function testOwnerAnswersARequestBeforePayment(): void
     {
         $alice = $this->book(self::ON_REQUEST, 'alice');
-        $this->assertResponseRedirects('/voyages/'.$alice);
+        $this->assertResponseRedirects('/fr-fr/voyages/'.$alice);
         $bob = $this->book(self::ON_REQUEST, 'bob');
         $this->assertSame([], FakeStripe::$sessions);
 
@@ -175,16 +197,16 @@ final class BookingTest extends WebTestCase
         $this->assertSame('rejected', $this->statusOf($bob));
 
         $this->logIn('alice@example.com');
-        $this->client->request('GET', '/voyages/'.$alice);
+        $this->client->request('GET', '/fr-fr/voyages/'.$alice);
         $this->client->submit($this->client->getCrawler()->filter('[data-pay-form]')->form());
         $this->assertResponseRedirects('https://checkout.stripe.com/c/cs_0');
         FakeStripe::pay('cs_0');
         // Le voyageur revient avant le webhook.
-        $this->client->request('GET', '/voyages/'.$alice);
+        $this->client->request('GET', '/fr-fr/voyages/'.$alice);
         $this->assertSelectorTextContains('h1', 'Sarlat-la-Canéda est réservé');
 
         $this->logIn('bob@example.com');
-        $this->client->request('GET', '/voyages/'.$alice);
+        $this->client->request('GET', '/fr-fr/voyages/'.$alice);
         $this->assertResponseStatusCodeSame(404);
     }
 
@@ -232,7 +254,7 @@ final class BookingTest extends WebTestCase
         FakeStripe::pay('cs_0');
         $this->webhook('evt_1', 'cs_0', self::INSTANT);
         // Le voyageur ne peut plus annuler seul.
-        $this->client->request('POST', '/voyages/'.$reference.'/annuler', ['_csrf_token' => 'csrf-token']);
+        $this->client->request('POST', '/fr-fr/voyages/'.$reference.'/annuler', ['_csrf_token' => 'csrf-token']);
         $this->assertSame('confirmed', $this->statusOf($reference));
 
         $this->logIn($this->ownerOf(self::INSTANT));
@@ -245,7 +267,7 @@ final class BookingTest extends WebTestCase
     public function testGuestCancelsBeforePayment(): void
     {
         $reference = $this->book(self::INSTANT, 'alice');
-        $this->client->request('GET', '/voyages/'.$reference);
+        $this->client->request('GET', '/fr-fr/voyages/'.$reference);
         $this->client->submitForm('Annuler la réservation');
         $this->assertSame('cancelled_by_guest', $this->statusOf($reference));
         $this->assertSame('expired', FakeStripe::$sessions['cs_0']['status']);
@@ -263,18 +285,18 @@ final class BookingTest extends WebTestCase
     {
         $this->db()->executeStatement("UPDATE owner_payment_accounts SET can_receive_payments = false WHERE provider_account_id <> 'acct_DEMO-09-1'");
         foreach ([self::INSTANT, 'DEMO-09-1'] as $listing) {
-            $this->client->request('GET', '/logement/'.$listing);
+            $this->client->request('GET', '/fr-fr/logement/'.$listing);
             $this->assertSelectorNotExists('.booking button[type="submit"]');
             $this->book($listing, 'alice', total: 100);
-            $this->assertResponseRedirects('/logement/'.$listing.'#reserver');
+            $this->assertResponseRedirects('/fr-fr/logement/'.$listing.'#reserver');
         }
         $this->assertEquals(0, $this->db()->fetchOne('SELECT COUNT(*) FROM bookings'));
     }
 
     public function testBookingRequiresAnAccount(): void
     {
-        $this->client->request('GET', '/reservation/'.self::INSTANT.'?'.$this->query());
-        $this->assertResponseRedirects('/connexion');
+        $this->client->request('GET', '/fr-fr/reservation/'.self::INSTANT.'?'.$this->query());
+        $this->assertResponseRedirects('/fr-fr/connexion');
     }
 
     public function testWebhookWithABadSignatureOrAccountIsRefused(): void
@@ -295,32 +317,32 @@ final class BookingTest extends WebTestCase
         $this->db()->executeStatement('TRUNCATE owner_payment_accounts');
         FakeStripe::$capability = 'restricted';
         $this->logIn(self::OWNER);
-        $this->client->request('GET', '/hote/paiements');
+        $this->client->request('GET', '/fr-fr/hote/paiements');
         $this->client->submitForm('Connecter un compte Stripe');
         $this->assertResponseRedirects('https://accounts.stripe.com/r/acct_new');
         [[, , , $body]] = FakeStripe::callsTo('POST /v2/core/accounts');
         $this->assertSame(['fees_collector' => 'stripe', 'losses_collector' => 'stripe'], $body['defaults']['responsibilities']);
 
-        $this->client->request('GET', '/hote/paiements');
+        $this->client->request('GET', '/fr-fr/hote/paiements');
         $this->assertSelectorTextContains('.payout', 'Inscription incomplète');
         FakeStripe::$capability = 'active';
-        $this->client->request('GET', '/hote/paiements');
+        $this->client->request('GET', '/fr-fr/hote/paiements');
         $this->assertSelectorTextContains('.payout', 'Compte prêt');
 
         // Un autre utilisateur ne peut pas changer le compte qui reçoit l'argent.
         $owner = $this->db()->fetchOne('SELECT owner_profile_id FROM owner_payment_accounts');
         $this->logIn('alice@example.com');
-        $this->client->request('POST', '/hote/paiements/'.$owner, ['_csrf_token' => 'csrf-token']);
+        $this->client->request('POST', '/fr-fr/hote/paiements/'.$owner, ['_csrf_token' => 'csrf-token']);
         $this->assertResponseStatusCodeSame(403);
         $this->logIn('hote01@hote.hote');
-        $this->client->request('POST', '/hote/paiements/'.$owner, ['_csrf_token' => 'csrf-token']);
+        $this->client->request('POST', '/fr-fr/hote/paiements/'.$owner, ['_csrf_token' => 'csrf-token']);
         $this->assertResponseStatusCodeSame(404);
     }
 
     public function testOwnerBlocksAndReopensANight(): void
     {
         [$from] = $this->stay();
-        $url = '/hote/calendrier?logement='.self::ON_REQUEST.'&mois='.$from->format('Y-m');
+        $url = '/fr-fr/hote/calendrier?logement='.self::ON_REQUEST.'&mois='.$from->format('Y-m');
         $this->logIn(self::OWNER);
         $post = fn (string $date) => $this->client->request('POST', $url, ['_csrf_token' => 'csrf-token', 'date' => $date]);
         $count = fn (): int => (int) $this->db()->fetchOne("SELECT COUNT(*) FROM availability_blocks b JOIN availability_calendars c ON c.id = b.calendar_id JOIN listings l ON l.id = c.listing_id WHERE l.public_reference = ? AND b.start_date = ?", [self::ON_REQUEST, $from->format('Y-m-d')]);
@@ -328,7 +350,7 @@ final class BookingTest extends WebTestCase
         $post($from->format('Y-m-d'));
         $this->assertSame(1, $count());
         $this->book(self::ON_REQUEST, 'alice', total: 28300);
-        $this->assertResponseRedirects('/logement/'.self::ON_REQUEST.'#reserver');
+        $this->assertResponseRedirects('/fr-fr/logement/'.self::ON_REQUEST.'#reserver');
         $this->logIn(self::OWNER);
         $post($from->format('Y-m-d'));
         $this->assertSame(0, $count());
@@ -374,12 +396,12 @@ final class BookingTest extends WebTestCase
         $this->logIn($guest.'@example.com');
         $query = $this->query($offset, self::INSTANT === $listing ? 5 : 3);
         if (null === $total) {
-            $this->client->request('GET', '/reservation/'.$listing.'?'.$query);
+            $this->client->request('GET', '/fr-fr/reservation/'.$listing.'?'.$query);
             $form = $this->client->getCrawler()->filter('[data-checkout-form] [name="total"]');
             // Séjour déjà pris : la page n'existe plus, mais le formulaire a pu être ouvert avant.
             $total = $form->count() ? (int) $form->attr('value') : 1;
         }
-        $this->client->request('POST', '/reservation/'.$listing.'/confirmer?'.$query, ['_csrf_token' => 'csrf-token', 'total' => $total]);
+        $this->client->request('POST', '/fr-fr/reservation/'.$listing.'/confirmer?'.$query, ['_csrf_token' => 'csrf-token', 'total' => $total]);
         if (307 === $this->client->getResponse()->getStatusCode()) {
             $this->client->followRedirect();
         }
@@ -400,7 +422,7 @@ final class BookingTest extends WebTestCase
 
     private function decide(string $reference, string $decision): void
     {
-        $this->client->request('POST', '/hote/reservations/'.$reference.'/'.$decision, ['_csrf_token' => 'csrf-token']);
+        $this->client->request('POST', '/fr-fr/hote/reservations/'.$reference.'/'.$decision, ['_csrf_token' => 'csrf-token']);
     }
 
     private function logIn(string $email): void

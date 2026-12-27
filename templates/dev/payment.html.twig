@@ -6,7 +6,7 @@
 <section class="host-section">
     <h1>Paiement de test</h1>
     <p>Cette page remplace Stripe en dev, tant que <code>STRIPE_SECRET_KEY</code> est vide. Aucun argent n’est débité.</p>
-    <p><strong>{{ session.label }}</strong> : {{ (session.amount / 100)|money(session.currency|upper) }}</p>
+    <p><strong>{{ session.label }}</strong> : {{ amount|money(session.currency|upper) }}</p>
     {% if session.status == 'open' %}
         <form method="post">
             <button type="submit" name="action" value="payer" class="button-primary">Payer</button>

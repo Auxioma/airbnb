@@ -238,7 +238,7 @@ final class BookingManager
                 return $this->stripe->getCheckout($account, $payment->providerTransactionId)['url'] ?? throw new BookingException(BookingException::TOO_LATE);
             }
             try {
-                $checkout = $this->stripe->createCheckout($account, $booking->publicReference, $label, $payment->amountMinor, $payment->currency->code, $booking->guestUser->email, $booking->paymentDueAt, $returnUrl, $returnUrl, $payment->idempotencyKey);
+                $checkout = $this->stripe->createCheckout($account, $booking->publicReference, $label, StripeClient::toAmount($payment->amountMinor, $payment->currency->minorUnit, $payment->currency->code), $payment->currency->code, $booking->guestUser->email, $booking->paymentDueAt, $returnUrl, $returnUrl, $payment->idempotencyKey);
             } catch (PaymentException $e) {
                 if ($e->isRefused) {
                     $this->refusedPayment = $payment;

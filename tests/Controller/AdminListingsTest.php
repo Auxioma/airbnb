@@ -62,9 +62,9 @@ final class AdminListingsTest extends WebTestCase
         $this->assertEmailHtmlBodyContains($this->getMailerMessage(), 'Photos floues');
 
         $this->login('hote10@hote.hote');
-        $this->client->request('GET', '/hote/annonces');
+        $this->client->request('GET', '/fr-fr/hote/annonces');
         $this->assertStringContainsString('Motif : Photos floues', $this->client->getCrawler()->text());
-        $this->client->request('POST', '/hote/annonces/DEMO-10-1/publier', ['_csrf_token' => 'csrf-token']);
+        $this->client->request('POST', '/fr-fr/hote/annonces/DEMO-10-1/publier', ['_csrf_token' => 'csrf-token']);
         $this->client->followRedirect();
         $this->assertSelectorTextSame('.form-success', 'Votre annonce est envoyée. Un modérateur va la vérifier.');
         $this->assertSame('pending_review', $this->statusOf('DEMO-10-1'));
@@ -72,7 +72,7 @@ final class AdminListingsTest extends WebTestCase
         $this->loginAdmin();
         $this->decide('DEMO-10-1', 'valider');
         $this->assertSame('published', $this->statusOf('DEMO-10-1'));
-        $this->client->request('GET', '/logement/DEMO-10-1');
+        $this->client->request('GET', '/fr-fr/logement/DEMO-10-1');
         $this->assertResponseIsSuccessful();
         // Un second clic ne fait rien.
         $this->decide('DEMO-10-1', 'refuser', 'Trop tard');
@@ -83,12 +83,12 @@ final class AdminListingsTest extends WebTestCase
     {
         $this->decide('DEMO-02-1', 'suspendre', 'Adresse inexacte');
         $this->assertSame('suspended', $this->statusOf('DEMO-02-1'));
-        $this->client->request('GET', '/logement/DEMO-02-1');
+        $this->client->request('GET', '/fr-fr/logement/DEMO-02-1');
         $this->assertResponseStatusCodeSame(404);
 
         $this->login(self::OWNER);
         foreach (['publier', 'masquer'] as $action) {
-            $this->client->request('POST', '/hote/annonces/DEMO-02-1/'.$action, ['_csrf_token' => 'csrf-token']);
+            $this->client->request('POST', '/fr-fr/hote/annonces/DEMO-02-1/'.$action, ['_csrf_token' => 'csrf-token']);
             $this->assertSame('suspended', $this->statusOf('DEMO-02-1'));
         }
 
@@ -112,7 +112,7 @@ final class AdminListingsTest extends WebTestCase
 
     public function testReportsAreDecidedByTheModerator(): void
     {
-        $this->client->request('GET', '/logement/DEMO-02-1');
+        $this->client->request('GET', '/fr-fr/logement/DEMO-02-1');
         $this->assertSelectorTextContains('.listing-report', 'Connectez-vous pour signaler cette annonce.');
 
         $this->login('visiteur01@visiteur.visiteur');
@@ -169,7 +169,7 @@ final class AdminListingsTest extends WebTestCase
         $free = $this->db()->fetchOne("SELECT public_reference FROM listings l WHERE status = 'published' AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.listing_id = l.id) ORDER BY 1 LIMIT 1");
         $this->decide($free, 'supprimer', 'Doublon');
         $this->assertResponseRedirects('/admin/annonces');
-        foreach (['/logement/', '/admin/annonces/'] as $url) {
+        foreach (['/fr-fr/logement/', '/admin/annonces/'] as $url) {
             $this->client->request('GET', $url.$free);
             $this->assertResponseStatusCodeSame(404);
         }
@@ -178,7 +178,7 @@ final class AdminListingsTest extends WebTestCase
 
     private function report(string $reason, string $details): void
     {
-        $this->client->request('POST', '/logement/DEMO-02-1/signaler', ['_csrf_token' => 'csrf-token', 'reason' => $reason, 'details' => $details]);
+        $this->client->request('POST', '/fr-fr/logement/DEMO-02-1/signaler', ['_csrf_token' => 'csrf-token', 'reason' => $reason, 'details' => $details]);
         $this->assertResponseStatusCodeSame(303);
     }
 

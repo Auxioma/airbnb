@@ -43,27 +43,27 @@ final class MessageTest extends WebTestCase
     public function testGuestAndHostTalk(): void
     {
         $this->logIn(self::GUEST);
-        $this->client->request('GET', '/logement/DEMO-02-1');
+        $this->client->request('GET', '/fr-fr/logement/DEMO-02-1');
         $this->client->clickLink('Contacter l’hôte');
         $this->send("Bonjour <b>Hélène</b>,\nle jardin est-il clos ?");
         $thread = $this->client->getResponse()->headers->get('Location');
-        $this->assertMatchesRegularExpression('#^/messages/[0-9a-f-]{36}$#', $thread);
+        $this->assertMatchesRegularExpression('#^/fr-fr/messages/[0-9a-f-]{36}$#', $thread);
         $this->client->followRedirect();
         $this->assertSelectorTextContains('.bubble--mine', 'Bonjour <b>Hélène</b>');
 
-        $this->assertSame(1, $this->countUnread(self::OWNER, '/hote/messages'));
-        $this->client->request('GET', '/hote'.$thread);
+        $this->assertSame(1, $this->countUnread(self::OWNER, '/fr-fr/hote/messages'));
+        $this->client->request('GET', str_replace('/messages/', '/hote/messages/', $thread));
         $this->assertSelectorTextContains('.bubble:not(.bubble--mine)', 'le jardin est-il clos');
         $this->send('Oui, il est clos.');
-        $this->assertResponseRedirects('/hote'.$thread);
+        $this->assertResponseRedirects(str_replace('/messages/', '/hote/messages/', $thread));
 
-        $this->assertSame(1, $this->countUnread(self::GUEST, '/messages'));
+        $this->assertSame(1, $this->countUnread(self::GUEST, '/fr-fr/messages'));
         $this->client->request('GET', $thread);
         $this->assertSelectorTextContains('.bubble:not(.bubble--mine)', 'Oui, il est clos.');
-        $this->assertSame(0, $this->countUnread(self::GUEST, '/messages'));
+        $this->assertSame(0, $this->countUnread(self::GUEST, '/fr-fr/messages'));
 
         // Le bouton de l'annonce ouvre la conversation existante.
-        $this->client->request('GET', '/messages/logement/DEMO-02-1');
+        $this->client->request('GET', '/fr-fr/messages/logement/DEMO-02-1');
         $this->assertResponseRedirects($thread);
     }
 
@@ -71,19 +71,19 @@ final class MessageTest extends WebTestCase
     public function testReplyInTheSameSecondAsTheReadIsUnread(): void
     {
         self::mockTime();
-        $thread = $this->write(self::GUEST, '/messages/logement/DEMO-02-1');
-        $this->write(self::OWNER, '/hote'.$thread);
-        $this->assertSame(1, $this->countUnread(self::GUEST, '/messages'));
+        $thread = $this->write(self::GUEST, '/fr-fr/messages/logement/DEMO-02-1');
+        $this->write(self::OWNER, str_replace('/messages/', '/hote/messages/', $thread));
+        $this->assertSame(1, $this->countUnread(self::GUEST, '/fr-fr/messages'));
 
         $this->client->request('GET', $thread);
-        $this->assertSame(0, $this->countUnread(self::GUEST, '/messages'));
+        $this->assertSame(0, $this->countUnread(self::GUEST, '/fr-fr/messages'));
     }
 
     public function testConversationIsPrivate(): void
     {
-        $thread = $this->write(self::GUEST, '/messages/logement/DEMO-02-1');
+        $thread = $this->write(self::GUEST, '/fr-fr/messages/logement/DEMO-02-1');
         $otherOwner = $this->db()->fetchOne("SELECT u.email FROM users u JOIN organization_members m ON m.user_id = u.id JOIN owner_profiles o ON o.organization_id = m.organization_id JOIN listings l ON l.owner_profile_id = o.id WHERE l.public_reference = 'DEMO-01-1'");
-        foreach ([self::OTHER_GUEST => $thread, $otherOwner => '/hote'.$thread] as $email => $url) {
+        foreach ([self::OTHER_GUEST => $thread, $otherOwner => str_replace('/messages/', '/hote/messages/', $thread)] as $email => $url) {
             $this->logIn($email);
             $this->client->request('GET', $url);
             $this->assertResponseStatusCodeSame(404);
@@ -94,13 +94,13 @@ final class MessageTest extends WebTestCase
         $this->logIn(self::OWNER);
         $this->client->request('GET', $thread);
         $this->assertResponseStatusCodeSame(404);
-        $this->client->request('GET', '/messages/logement/DEMO-02-1');
-        $this->assertResponseRedirects('/hote/messages');
+        $this->client->request('GET', '/fr-fr/messages/logement/DEMO-02-1');
+        $this->assertResponseRedirects('/fr-fr/hote/messages');
     }
 
     public function testOneEmailForSeveralUnreadMessages(): void
     {
-        $thread = $this->write(self::GUEST, '/messages/logement/DEMO-02-1');
+        $thread = $this->write(self::GUEST, '/fr-fr/messages/logement/DEMO-02-1');
         $this->write(self::GUEST, $thread);
         self::consumeQueuedMessages();
 
@@ -108,7 +108,7 @@ final class MessageTest extends WebTestCase
         $email = $this->getMailerMessage();
         $this->assertEmailAddressContains($email, 'To', self::OWNER);
         $this->assertEmailSubjectContains($email, 'Nouveau message de Camille');
-        $this->assertEmailHtmlBodyContains($email, '/hote'.$thread);
+        $this->assertEmailHtmlBodyContains($email, str_replace('/messages/', '/hote/messages/', $thread));
         $this->assertEmailHtmlBodyNotContains($email, 'Texte privé');
     }
 
@@ -116,20 +116,20 @@ final class MessageTest extends WebTestCase
     {
         $reference = $this->db()->fetchOne("SELECT b.public_reference FROM bookings b JOIN listings l ON l.id = b.listing_id JOIN users u ON u.id = b.guest_user_id WHERE l.public_reference = 'DEMO-02-2' AND u.email = ?", [self::GUEST]);
         $this->db()->executeStatement('DELETE FROM conversations');
-        $this->write(self::OWNER, '/hote/messages/reservation/'.$reference);
-        $this->assertSame(1, $this->countUnread(self::GUEST, '/messages'));
+        $this->write(self::OWNER, '/fr-fr/hote/messages/reservation/'.$reference);
+        $this->assertSame(1, $this->countUnread(self::GUEST, '/fr-fr/messages'));
 
         // L'espace hôte est fermé aux voyageurs, et la réservation est cachée aux autres hôtes.
         foreach ([self::OTHER_GUEST => 403, self::OTHER_OWNER => 404] as $email => $status) {
             $this->logIn($email);
-            $this->client->request('GET', '/hote/messages/reservation/'.$reference);
+            $this->client->request('GET', '/fr-fr/hote/messages/reservation/'.$reference);
             $this->assertResponseStatusCodeSame($status);
         }
     }
 
     public function testTooManyMessagesAreRefused(): void
     {
-        $url = '/messages/logement/DEMO-02-1';
+        $url = '/fr-fr/messages/logement/DEMO-02-1';
         for ($i = 0; $i < 30; ++$i) {
             $this->write(self::GUEST, $url);
         }

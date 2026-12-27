@@ -7,36 +7,17 @@
 # To list all registered routes, run the following command:
 #   bin/console debug:router
 
-# Site public : en français à la racine, dans les autres langues sous leur code.
+# Site public : le pays puis la langue au début de chaque adresse, comme /be-fr/.
+# Les langues sont celles de enabled_locales, les pays ceux de src/Service/Regions.php.
 front:
     resource: ../src/Controller/*Controller.php
     type: attribute
-    prefix:
-        fr: ''
-        bg: /bg
-        cs: /cs
-        da: /da
-        de: /de
-        el: /el
-        en: /en
-        es: /es
-        et: /et
-        fi: /fi
-        ga: /ga
-        hr: /hr
-        hu: /hu
-        it: /it
-        lt: /lt
-        lv: /lv
-        mt: /mt
-        nl: /nl
-        pl: /pl
-        pt: /pt
-        ro: /ro
-        sk: /sk
-        sl: /sl
-        sv: /sv
-        zh: /zh
+    prefix: /{_country}-{_locale}
+    requirements:
+        _country: '[a-z]{2}'
+    defaults:
+        _country: fr
+        _locale: fr
 
 # Appels des prestataires de paiement : sans langue.
 webhook:

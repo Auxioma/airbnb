@@ -3,6 +3,7 @@
 namespace App\Controller\Dev;
 
 use App\Payment\LocalStripe;
+use App\Payment\StripeClient;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -23,6 +24,6 @@ final class LocalPaymentController extends AbstractController
             return $this->redirect('payer' === $request->request->getString('action') ? $session['success_url'] : $session['cancel_url'], 303);
         }
 
-        return $this->render('dev/payment.html.twig', ['session' => $session]);
+        return $this->render('dev/payment.html.twig', ['session' => $session, 'amount' => $session['amount'] / StripeClient::toAmount(1, 0, strtoupper($session['currency']))]);
     }
 }

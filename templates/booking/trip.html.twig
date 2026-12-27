@@ -33,6 +33,7 @@
             <div><dt>{{ 'Voyageurs'|trans }}</dt><dd>{{ trip.guests }}</dd></div>
             <div><dt>{{ 'Total'|trans }}</dt><dd>{{ trip.total|money(trip.currency) }}</dd></div>
         </dl>
+        {% if trip.state in ['pending', 'unpaid'] %}{{ include('listing/_converted.html.twig', {amount: trip.total, currency: trip.currency}) }}{% endif %}
 
         {% if trip.establishment %}
             <dl class="confirmation__details">

@@ -57,5 +57,5 @@ security:
         - { path: ^/admin/connexion$, roles: PUBLIC_ACCESS }
         - { path: ^/admin(/|$), roles: ROLE_ADMIN }
         # Le premier établissement ou la première annonce donne ROLE_HOTE : ces deux formulaires restent ouverts aux visiteurs.
-        - { path: '^/([a-z]{2}/)?hote/(etablissement/nouveau|annonces/nouvelle)$', roles: ROLE_USER }
-        - { path: '^/([a-z]{2}/)?hote(/|$)', roles: ROLE_HOTE }
+        - { path: '^/[a-z]{2}-[a-z]{2}/hote/(etablissement/nouveau|annonces/nouvelle)$', roles: ROLE_USER }
+        - { path: '^/[a-z]{2}-[a-z]{2}/hote(/|$)', roles: ROLE_HOTE }

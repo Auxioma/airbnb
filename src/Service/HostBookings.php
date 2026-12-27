@@ -31,6 +31,7 @@ final class HostBookings
         private readonly EntityManagerInterface $em,
         private readonly TranslatorInterface $translator,
         private readonly ClockInterface $clock,
+        private readonly ExchangeRates $rates,
     ) {
     }
 
@@ -230,21 +231,29 @@ final class HostBookings
     }
 
     /**
-     * Séjours payés, rangés par mois d'arrivée.
+     * Séjours payés, rangés par mois d'arrivée. Le graphique n'a qu'une échelle : la devise la plus fréquente.
+     * Les autres montants sont convertis au taux du jour, ou absents si leur taux manque.
      *
      * @param list<array<string, mixed>> $reservations
      *
-     * @return array{months: list<array{date: \DateTimeImmutable, amount: float|int}>, current: float|int, upcoming: float|int, year: float|int}
+     * @return array{currency: string, step: int, months: list<array{date: \DateTimeImmutable, amount: float|int}>, current: float|int, upcoming: float|int, year: float|int}
      */
     public function getEarnings(array $reservations): array
     {
         $current = $this->clock->now()->modify('first day of this month midnight');
+        $paid = array_filter($reservations, static fn (array $r): bool => !\in_array($r['state'], ['pending', 'unpaid', 'declined', 'expired', 'cancelled'], true));
+        $counts = array_count_values(array_column($paid, 'currency'));
+        arsort($counts);
+        $currency = array_key_first($counts) ?? 'EUR';
         $amounts = [];
         $upcoming = 0;
-        foreach ($reservations as $reservation) {
-            // Le graphique n'a qu'une échelle, en euros.
-            if ('EUR' !== $reservation['currency'] || \in_array($reservation['state'], ['pending', 'unpaid', 'declined', 'expired', 'cancelled'], true)) {
-                continue;
+        foreach ($paid as $reservation) {
+            if ($currency !== $reservation['currency']) {
+                $converted = $this->rates->convert($reservation['total'], $reservation['currency'], $currency);
+                if (null === $converted) {
+                    continue;
+                }
+                $reservation['total'] = round($converted);
             }
             if ('upcoming' === $reservation['state']) {
                 $upcoming += $reservation['total'];
@@ -259,7 +268,13 @@ final class HostBookings
             $months[] = ['date' => $date, 'amount' => $amounts[$date->format('Y-m')] ?? 0];
         }
 
-        return ['months' => $months, 'current' => $months[11]['amount'], 'upcoming' => $upcoming, 'year' => array_sum(array_column($months, 'amount'))];
+        // Au plus dix lignes sur le graphique, quelle que soit la devise.
+        $step = 2000;
+        while (max(array_column($months, 'amount')) > 10 * $step) {
+            $step *= 5;
+        }
+
+        return ['currency' => $currency, 'step' => $step, 'months' => $months, 'current' => $months[11]['amount'], 'upcoming' => $upcoming, 'year' => array_sum(array_column($months, 'amount'))];
     }
 
     private function createBlock(AvailabilityCalendar $calendar, \DateTimeImmutable $start, \DateTimeImmutable $end, BlockType $type, ?string $reason, User $user): AvailabilityBlock

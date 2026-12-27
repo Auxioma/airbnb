@@ -81,17 +81,17 @@ final class HostStatisticsTest extends WebTestCase
         $this->login(self::HOST);
         $this->rows('');
         $this->assertSelectorTextContains('.stats', '–');
-        $this->client->request('GET', '/hote/statistiques?periode=inconnue');
+        $this->client->request('GET', '/fr-fr/hote/statistiques?periode=inconnue');
         $this->assertResponseIsSuccessful();
         $this->login('visiteur01@visiteur.visiteur');
-        $this->client->request('GET', '/hote/statistiques');
+        $this->client->request('GET', '/fr-fr/hote/statistiques');
         $this->assertResponseStatusCodeSame(403);
     }
 
     /** @return list<list<string>> */
     private function rows(string $query): array
     {
-        $crawler = $this->client->request('GET', '/hote/statistiques'.$query);
+        $crawler = $this->client->request('GET', '/fr-fr/hote/statistiques'.$query);
         $this->assertResponseIsSuccessful();
 
         return $crawler->filter('[data-statistics]')->each(static fn ($row): array => $row->filter('.is-number')->each(static fn ($cell): string => trim(str_replace("\u{A0}", ' ', $cell->text()))));
@@ -99,7 +99,7 @@ final class HostStatisticsTest extends WebTestCase
 
     private function visit(array $server = []): void
     {
-        $this->client->request('GET', '/logement/DEMO-02-1', server: $server + ['HTTP_USER_AGENT' => self::BROWSER]);
+        $this->client->request('GET', '/fr-fr/logement/DEMO-02-1', server: $server + ['HTTP_USER_AGENT' => self::BROWSER]);
         $this->assertResponseIsSuccessful();
     }
 
