@@ -1,0 +1,7 @@
+{# app.js ajoute la recherche au champ "street" du même formulaire. Sans clé Google, le champ reste simple. #}
+{% if address_search_enabled() %}
+    <div data-address-search data-url="{{ path('app_address') }}" data-locate="{{ 'Utiliser ma position'|trans }}"
+        data-empty="{{ 'Aucune adresse trouvée. Vous pouvez la saisir vous-même.'|trans }}"
+        data-unavailable="{{ 'Votre position n’est pas disponible. Saisissez l’adresse.'|trans }}"
+        data-check="{{ 'Vérifiez l’adresse proposée.'|trans }}" hidden></div>
+{% endif %}

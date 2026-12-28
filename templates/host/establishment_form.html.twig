@@ -40,6 +40,7 @@
     <fieldset class="is-two">
         <legend>{{ 'Adresse'|trans }}</legend>
         {{ form.field('street', 'Rue et numéro'|trans, data.street, errors.street|default, 'type="text" maxlength="200" autocomplete="street-address"') }}
+        {{ include('host/_address_search.html.twig') }}
         {{ form.field('street2', 'Complément d’adresse'|trans ~ optional, data.street2, null, 'type="text" maxlength="200"', false) }}
         {{ form.field('postal', 'Code postal'|trans, data.postal, null, 'type="text" maxlength="30" autocomplete="postal-code"', false) }}
         {{ form.field('city', 'Ville'|trans, data.city, errors.city|default, 'type="text" maxlength="60"') }}

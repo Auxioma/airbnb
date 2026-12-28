@@ -31,3 +31,6 @@
 ###> photos des annonces ###
 /public/uploads/
 ###< photos des annonces ###
+
+/symfony_admin/
+/cityscape-v1.0-HTML/

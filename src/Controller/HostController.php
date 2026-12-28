@@ -7,6 +7,7 @@ use App\Entity\Account\User;
 use App\Entity\Catalog\Listing;
 use App\Entity\Catalog\ListingMedia;
 use App\Enum\BookingMode;
+use App\Enum\GuestSpace;
 use App\Enum\ListingStatus;
 use App\Enum\OrganizationRole;
 use App\Payment\PaymentException;
@@ -45,7 +46,7 @@ final class HostController extends AbstractController
     private const REVIEW = 'Votre annonce est envoyée. Un modérateur va la vérifier.';
     private const IMPOSSIBLE = 'Cette action n’est plus possible.';
 
-    private const NEW_LISTING = ['title' => '', 'description' => '', 'type' => '', 'street' => '', 'postal' => '', 'city' => '', 'country' => 'FR', 'guests' => 2, 'bedrooms' => 1, 'beds' => 1, 'baths' => 1, 'amenities' => [], 'price' => '', 'week_price' => null, 'cleaning' => null, 'mode' => 'request', 'minimum' => 1, 'maximum' => 30, 'checkin_time' => '16:00', 'checkout_time' => '10:00', 'registration' => ''];
+    private const NEW_LISTING = ['title' => '', 'description' => '', 'type' => '', 'street' => '', 'postal' => '', 'city' => '', 'country' => 'FR', 'space' => '', 'area' => null, 'neighborhood' => '', 'allowed' => ['children'], 'house_rules' => '', 'safety' => [], 'guests' => 2, 'bedrooms' => 1, 'beds' => 1, 'baths' => 1, 'amenities' => [], 'price' => '', 'week_price' => null, 'cleaning' => null, 'mode' => 'request', 'minimum' => 1, 'maximum' => 30, 'checkin_time' => '16:00', 'checkout_time' => '10:00', 'registration' => ''];
 
     public function __construct(
         private readonly HostListings $listings,
@@ -166,8 +167,7 @@ final class HostController extends AbstractController
             }
         }
 
-        return $this->render('host/listing_form.html.twig', [
-            'id' => $id,
+        return $this->render($listing ? 'host/listing_form.html.twig' : 'host/listing_wizard.html.twig', [
             'data' => $data,
             'errors' => $errors,
             'owners' => $listing ? [] : $owners,
@@ -292,6 +292,10 @@ final class HostController extends AbstractController
     {
         $isNew = !$listing;
         $listing = $this->listings->save($user, $owner, $listing, $data);
+        if ($isNew) {
+            // app.js supprime alors le brouillon gardé dans le navigateur.
+            $this->addFlash('listing_created', true);
+        }
         if (!$this->isGranted(User::ROLE_HOST)) {
             // La session garde les anciens rôles : sans nouvelle connexion, Symfony la fermerait à la page suivante.
             $this->security->login($user, 'form_login', 'main');
@@ -326,20 +330,22 @@ final class HostController extends AbstractController
     {
         $post = $request->request;
         $data = $errors = [];
-        foreach (['title' => 80, 'description' => 5000, 'street' => 200, 'postal' => 30, 'city' => 60] as $field => $max) {
+        foreach (['title' => 80, 'description' => 5000, 'street' => 200, 'postal' => 30, 'city' => 60, 'neighborhood' => 2000, 'house_rules' => 2000] as $field => $max) {
             $data[$field] = mb_substr(trim($post->getString($field)), 0, $max);
             // Certains pays n'ont pas de code postal.
-            if ('' === $data[$field] && 'postal' !== $field) {
+            if ('' === $data[$field] && !\in_array($field, ['postal', 'neighborhood', 'house_rules'], true)) {
                 $errors[$field] = 'Ce champ est obligatoire.';
             }
         }
-        foreach (['type' => $choices['types'], 'country' => $choices['countries'], 'mode' => array_column(BookingMode::cases(), null, 'value')] as $field => $values) {
+        foreach (['type' => $choices['types'], 'space' => array_column(GuestSpace::cases(), null, 'value'), 'country' => $choices['countries'], 'mode' => array_column(BookingMode::cases(), null, 'value')] as $field => $values) {
             $data[$field] = $post->getString($field);
             if (!isset($values[$data[$field]])) {
                 $errors[$field] = 'Ce champ est obligatoire.';
             }
         }
         $data['amenities'] = array_values(array_intersect(array_keys($choices['amenities']), $post->all('amenities')));
+        $data['allowed'] = array_values(array_intersect(['children', 'pets', 'smoking', 'events'], $post->all('allowed')));
+        $data['safety'] = array_values(array_intersect(['camera', 'noise', 'weapon'], $post->all('safety')));
         foreach (['checkin_time', 'checkout_time'] as $field) {
             $data[$field] = preg_match('/^([01]\d|2[0-3]):[0-5]\d$/D', $post->getString($field)) ? $post->getString($field) : '';
         }
@@ -368,6 +374,7 @@ final class HostController extends AbstractController
         // Une semaine coûte moins que sept nuits, sinon le tarif n'est jamais appliqué.
         $number('week_price', $limits['min'], isset($errors['price']) ? $limits['max'] * 7 - 1 : $data['price'] * 7 - 1, false);
         $number('cleaning', 0, $limits['cleaning'], false);
+        $number('area', 1, 10000, false);
         $number('guests', 1, 16);
         $number('bedrooms', 0, 20);
         $number('beds', 1, 30);

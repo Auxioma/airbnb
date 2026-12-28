@@ -7,6 +7,7 @@ use App\Entity\Account\OwnerProfile;
 use App\Entity\Reference\Address;
 use App\Entity\TimestampableTrait;
 use App\Enum\AreaUnit;
+use App\Enum\GuestSpace;
 use Doctrine\ORM\Mapping as ORM;
 
 /** Bien immobilier, indépendant de sa publication. */
@@ -29,6 +30,20 @@ class Property extends AbstractEntity
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false)]
     public PropertyType $propertyType;
+
+    #[ORM\Column(length: 30, nullable: true)]
+    public ?GuestSpace $guestSpace = null;
+
+    /** @var list<'children'|'pets'|'smoking'|'events'>|null ce que l'hôte autorise, null s'il ne l'a pas encore indiqué */
+    #[ORM\Column(type: 'jsonb', nullable: true)]
+    public ?array $allowed = null;
+
+    #[ORM\Column(type: 'text', nullable: true)]
+    public ?string $houseRules = null;
+
+    /** @var list<'camera'|'noise'|'weapon'>|null */
+    #[ORM\Column(type: 'jsonb', nullable: true)]
+    public ?array $safetyNotices = null;
 
     #[ORM\Column(length: 80, nullable: true)]
     public ?string $internalReference = null;
@@ -77,4 +92,14 @@ class Property extends AbstractEntity
 
     #[ORM\Column(type: 'datetimetz_immutable', nullable: true)]
     public ?\DateTimeImmutable $deletedAt = null;
+
+    public function getLivingAreaInSquareMeters(): ?int
+    {
+        return null === $this->livingAreaValue ? null : max(1, (int) round((float) $this->livingAreaValue * match ($this->livingAreaUnit) {
+            AreaUnit::Ft2 => 0.092903,
+            AreaUnit::Acre => 4046.86,
+            AreaUnit::Hectare => 10000,
+            default => 1,
+        }));
+    }
 }

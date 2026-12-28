@@ -26,7 +26,7 @@
             <section>
                 {% for message in app.flashes('report') %}<p class="form-success" role="status">{{ message|trans }}</p>{% endfor %}
                 <h2>{{ listing.city }}, {{ listing.country|country_name }}</h2>
-                <p>{{ 'guests'|trans({count: listing.guests}) }} · {{ 'bedrooms'|trans({count: listing.bedrooms}) }} · {{ 'beds'|trans({count: listing.beds}) }} · {{ 'baths'|trans({count: listing.baths}) }}</p>
+                <p>{% if listing.space %}{{ listing.space|trans }} · {% endif %}{{ 'guests'|trans({count: listing.guests}) }} · {{ 'bedrooms'|trans({count: listing.bedrooms}) }} · {{ 'beds'|trans({count: listing.beds}) }} · {{ 'baths'|trans({count: listing.baths}) }}{% if listing.area %} · {{ listing.area|local_number }} m²{% endif %}</p>
                 {% if listing.rating %}<p class="listing-rating"><i class="las la-star" aria-hidden="true"></i> {{ listing.rating|local_number(2) }} · <a href="#avis">{{ 'reviews'|trans({count: listing.reviews|length}) }}</a></p>{% endif %}
             </section>
 
@@ -52,6 +52,37 @@
                     {% for item in listing.amenities %}<li><i class="las {{ item.icon }}" aria-hidden="true"></i>{{ item.label }}</li>{% endfor %}
                 </ul>
             </section>
+
+            {% if listing.neighborhood %}<section><h2>{{ 'Quartier'|trans }}</h2><p class="is-text">{{ listing.neighborhood }}</p></section>{% endif %}
+
+            {# Une annonce ancienne n'a pas de règles : la page de son établissement les donne. #}
+            {% if listing.checkin_time or listing.checkout_time or listing.allowed is not null %}
+            <section>
+                <h2>{{ 'Règlement intérieur'|trans }}</h2>
+                <ul class="amenities">
+                    {% if listing.checkin_time %}<li><i class="las la-clock" aria-hidden="true"></i>{{ 'Arrivée à partir de'|trans }} {{ listing.checkin_time|local_date('Hm') }}</li>{% endif %}
+                    {% if listing.checkout_time %}<li><i class="las la-clock" aria-hidden="true"></i>{{ 'Départ avant'|trans }} {{ listing.checkout_time|local_date('Hm') }}</li>{% endif %}
+                    {% if listing.allowed is not null %}
+                        <li><i class="las la-child" aria-hidden="true"></i>{{ 'children' in listing.allowed ? 'Enfants acceptés'|trans : 'Enfants non acceptés'|trans }}</li>
+                        <li><i class="las la-paw" aria-hidden="true"></i>{{ 'pets' in listing.allowed ? 'Animaux acceptés'|trans : 'Animaux non acceptés'|trans }}</li>
+                        <li><i class="las la-smoking" aria-hidden="true"></i>{{ 'smoking' in listing.allowed ? 'Fumeurs acceptés'|trans : 'Non-fumeur'|trans }}</li>
+                        <li><i class="las la-glass-cheers" aria-hidden="true"></i>{{ 'events' in listing.allowed ? 'Fêtes autorisées'|trans : 'Fêtes interdites'|trans }}</li>
+                    {% endif %}
+                </ul>
+                {% if listing.house_rules %}<p class="is-text">{{ listing.house_rules }}</p>{% endif %}
+            </section>
+            {% endif %}
+
+            {% if listing.safety %}
+            <section>
+                <h2>{{ 'Sécurité'|trans }}</h2>
+                <ul class="amenities">
+                    {% if 'camera' in listing.safety %}<li><i class="las la-video" aria-hidden="true"></i>{{ 'Caméra de surveillance extérieure'|trans }}</li>{% endif %}
+                    {% if 'noise' in listing.safety %}<li><i class="las la-volume-up" aria-hidden="true"></i>{{ 'Capteur de bruit'|trans }}</li>{% endif %}
+                    {% if 'weapon' in listing.safety %}<li><i class="las la-exclamation-triangle" aria-hidden="true"></i>{{ 'Arme dans le logement'|trans }}</li>{% endif %}
+                </ul>
+            </section>
+            {% endif %}
 
             <section>{{ include('listing/_report.html.twig', {listing_id: listing.id, error: app.flashes('listing_report_error')|first}) }}</section>
         </div>

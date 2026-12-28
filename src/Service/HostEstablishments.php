@@ -140,7 +140,16 @@ final class HostEstablishments
             'amenities' => $establishment->amenities->map(static fn (Amenity $a): string => $a->code)->getValues(),
             'checkin_time' => $establishment->checkinFrom?->format('H:i') ?? '',
             'checkout_time' => $establishment->checkoutUntil?->format('H:i') ?? '',
+            'allowed' => self::getAllowed($establishment),
+            'house_rules' => $establishment->houseRules ?? '',
+            'neighborhood' => $establishment->neighborhood ?? '',
         ];
+    }
+
+    /** @return list<string> */
+    public static function getAllowed(Establishment $establishment): array
+    {
+        return array_keys(array_filter(self::RULES, static fn (string $property): bool => $establishment->$property));
     }
 
     /** @param array<string, mixed> $data données validées, avec les mêmes clés que getData() */

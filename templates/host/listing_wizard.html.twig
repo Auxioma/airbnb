@@ -1,0 +1,249 @@
+{% extends 'host/base.html.twig' %}
+{% from 'host/listing_form.html.twig' import field, choice, error, invalid %}
+
+{% block page_title %}{{ 'Créer une annonce'|trans }}{% endblock %}
+{% block body_class %}page-host page-wizard{% endblock %}
+
+{% macro counter(name, label, value, error, min, max) %}
+    <div class="stepper">
+        <label for="{{ name }}">{{ label }}</label>
+        <div class="stepper__input">
+            <button type="button" data-count="-1" aria-label="{{ 'Diminuer : {name}'|trans({name: label}) }}">−</button>
+            <input type="number" id="{{ name }}" name="{{ name }}" value="{{ value }}" min="{{ min }}" max="{{ max }}" required{% if error %} aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}>
+            <button type="button" data-count="1" aria-label="{{ 'Augmenter : {name}'|trans({name: label}) }}">+</button>
+        </div>
+        {% if error %}<p class="field-error" id="{{ name }}-error">{{ error|trans }}</p>{% endif %}
+    </div>
+{% endmacro %}
+
+{% macro tiles(name, label, value, error, choices, icons, type = 'radio', helps = {}) %}
+    <div class="tiles" role="{{ type == 'radio' ? 'radiogroup' : 'group' }}" aria-label="{{ label }}">
+        {% for code, text in choices %}
+            <label class="tile">
+                <input type="{{ type }}" name="{{ name }}" value="{{ code }}"{% if code in value %} checked{% endif %}{% if type == 'radio' %} required{% endif %}{% if error %} aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}>
+                <i class="las la-{{ icons[code]|default('check') }}" aria-hidden="true"></i><span>{{ text }}{% if helps[code] is defined %}<small>{{ helps[code] }}</small>{% endif %}</span>
+            </label>
+        {% endfor %}
+    </div>
+    {% if error %}<p class="field-error" id="{{ name }}-error">{{ error|trans }}</p>{% endif %}
+{% endmacro %}
+
+{% block header %}
+<header class="header site-header wizard-header">
+    <a href="{{ path('app_home') }}" class="site-logo"><img src="{{ asset('images/logo/worliva.svg') }}" alt="Worliva" width="157" height="36"></a>
+    <a href="{{ path(is_granted('ROLE_HOTE') ? 'app_host_listings' : 'app_host') }}" class="button-outline" data-wizard-exit="{{ 'Enregistrer et quitter'|trans }}">{{ 'Annuler'|trans }}</a>
+</header>
+{% endblock %}
+
+{% block host_body %}
+{% set currency = currencies[data.country]|default('EUR') %}
+{% set limit = limits[currency]|default(limits|first) %}
+{% set currency_label %}<span data-currency>{{ currency }}</span>{% endset %}
+{% set phases = [
+    {title: 'Décrivez votre logement'|trans, text: 'Indiquez l’adresse, le nombre de voyageurs et les équipements.'|trans, image: 'maison.jpg'},
+    {title: 'Ajoutez vos photos'|trans, text: 'Six photos suffisent pour commencer. Privilégiez la lumière du jour.'|trans, image: 'salon-bleu.jpg'},
+    {title: 'Publiez'|trans, text: 'Choisissez un prix par nuit et ouvrez votre calendrier.'|trans, image: 'villa-piscine.jpg'},
+] %}
+{% macro intro(number, phase) %}
+    <section class="wizard__step wizard__intro" data-step data-phase="{{ number }}">
+        <div>
+            <p>{{ 'Étape {number}'|trans({number}) }}</p>
+            <h2>{{ phase.title }}</h2>
+            <p>{{ phase.text }}</p>
+        </div>
+        <img src="{{ asset('images/listings/' ~ phase.image) }}" alt="" width="960" height="912">
+    </section>
+{% endmacro %}
+{# app.js montre une étape à la fois. Sans JavaScript, toutes les étapes se suivent dans un seul formulaire. #}
+<form method="post" enctype="multipart/form-data" class="listing-form wizard" data-wizard="{{ app.user.id }}" data-currencies="{{ currencies|json_encode }}" data-limits="{{ limits|json_encode }}"
+    data-start="{{ 'Commencer'|trans }}" data-resume="{{ 'Reprendre mon annonce'|trans }}" data-next="{{ 'Suivant'|trans }}" data-publish="{{ 'Publier l’annonce'|trans }}"
+    data-unsaved="{{ 'Ce navigateur n’a pas pu enregistrer votre annonce.'|trans }}"
+    data-photos="{{ 'Une annonce doit avoir au moins {count} photos.'|trans({count: constant('App\\Service\\ListingPhotos::MIN_COUNT')}) }}" data-photo-count="{{ constant('App\\Service\\ListingPhotos::MIN_COUNT') }}">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token('host') }}">
+    {% if errors %}<p class="form-error" role="alert">{{ 'Vérifiez les champs signalés.'|trans }}</p>{% endif %}
+
+    <section class="wizard__step wizard__start" data-step>
+        <h1>{{ 'Créez votre annonce en trois étapes'|trans }}</h1>
+        <div>
+            <ol>
+                {% for phase in phases %}<li><div><h2>{{ phase.title }}</h2><p>{{ phase.text }}</p></div></li>{% endfor %}
+            </ol>
+            <div class="wizard__draft" data-wizard-draft hidden>
+                <p>{{ 'Votre annonce est enregistrée dans ce navigateur, avec ses photos. Vous pouvez la reprendre plus tard.'|trans }}</p>
+                <button type="button" data-wizard-restart>{{ 'Recommencer à zéro'|trans }}</button>
+            </div>
+        </div>
+    </section>
+
+    {{ _self.intro(1, phases[0]) }}
+    <section class="wizard__step" data-step data-phase="1">
+        <h2>{{ 'Quel type de logement proposez-vous ?'|trans }}</h2>
+        <p class="wizard__help">{{ 'Choisissez ce qui décrit le mieux votre logement.'|trans }}</p>
+        {% if owners|length > 1 %}
+            <div>
+                <label for="owner">{{ 'Établissement'|trans }}</label>
+                <select id="owner" name="owner" class="common-input">
+                    {% for owner in owners %}<option value="{{ owner.id }}"{% if selected == owner.id ~ '' %} selected{% endif %}>{{ owner.publicName }}</option>{% endfor %}
+                </select>
+            </div>
+        {% endif %}
+        {{ _self.tiles('type', 'Type de logement'|trans, [data.type], errors.type|default, types, {
+            apartment: 'building', house: 'home', villa: 'umbrella-beach', studio: 'door-open', room: 'bed', guest_house: 'coffee', cottage: 'tree', hotel: 'hotel', residence: 'city',
+        }) }}
+    </section>
+    <section class="wizard__step wizard__modes" data-step data-phase="1">
+        <h2>{{ 'Que réservent les voyageurs ?'|trans }}</h2>
+        {{ _self.tiles('space', 'Que réservent les voyageurs ?'|trans, [data.space], errors.space|default, {
+            entire: 'Logement entier'|trans, private_room: 'Chambre privée'|trans, shared_room: 'Chambre partagée'|trans,
+        }, {entire: 'home', private_room: 'door-open', shared_room: 'user-friends'}, 'radio', {
+            entire: 'Les voyageurs ont tout le logement pour eux.'|trans,
+            private_room: 'Les voyageurs ont leur chambre et partagent les autres pièces.'|trans,
+            shared_room: 'Les voyageurs dorment dans une pièce partagée avec d’autres personnes.'|trans,
+        }) }}
+    </section>
+    <section class="wizard__step" data-step data-phase="1">
+        <h2>{{ 'Où se trouve votre logement ?'|trans }}</h2>
+        <p class="wizard__help">{{ 'Seuls la ville et le pays sont affichés sur l’annonce.'|trans }}</p>
+        {{ choice('country', 'Pays'|trans, data.country, errors.country|default, countries) }}
+        {{ field('street', 'Rue et numéro'|trans, data.street, errors.street|default, 'type="text" maxlength="200"') }}
+        {{ include('host/_address_search.html.twig') }}
+        <div class="wizard__pair">
+            {{ field('postal', 'Code postal'|trans, data.postal, errors.postal|default, 'type="text" maxlength="30"', false) }}
+            {{ field('city', 'Ville'|trans, data.city, errors.city|default, 'type="text" maxlength="60"') }}
+        </div>
+    </section>
+    <section class="wizard__step" data-step data-phase="1">
+        <h2>{{ 'Combien de voyageurs accueillez-vous ?'|trans }}</h2>
+        <p class="wizard__help">{{ 'Comptez les lits et les pièces que les voyageurs peuvent utiliser.'|trans }}</p>
+        <div>
+            {{ _self.counter('guests', 'Voyageurs'|trans, data.guests, errors.guests|default, 1, 16) }}
+            {{ _self.counter('bedrooms', 'Chambres'|trans, data.bedrooms, errors.bedrooms|default, 0, 20) }}
+            {{ _self.counter('beds', 'Lits'|trans, data.beds, errors.beds|default, 1, 30) }}
+            {{ _self.counter('baths', 'Salles de bain'|trans, data.baths, errors.baths|default, 1, 20) }}
+        </div>
+        {{ field('area', 'Surface en m² (facultatif)'|trans, data.area, errors.area|default, 'type="number" min="1" max="10000"', false) }}
+    </section>
+    <section class="wizard__step" data-step data-phase="1">
+        <h2>{{ 'Quels équipements proposez-vous ?'|trans }}</h2>
+        <p class="wizard__help">{{ 'Cochez ce que les voyageurs trouvent sur place. Vous pourrez modifier cette liste plus tard.'|trans }}</p>
+        {% set icons = {
+            kitchen: 'utensils', wifi: 'wifi', parking: 'parking', air_conditioning: 'snowflake', tv: 'tv', workspace: 'laptop', pool: 'swimming-pool', breakfast: 'coffee',
+            restaurant: 'utensils', washer: 'tshirt', dryer: 'wind', heating: 'thermometer-half', garden: 'tree', terrace: 'sun', barbecue: 'fire', hot_tub: 'hot-tub', gym: 'dumbbell',
+            elevator: 'building', wheelchair_access: 'wheelchair', crib: 'baby', ev_charger: 'charging-station', smoke_detector: 'bell', co_detector: 'bell', fire_extinguisher: 'fire-extinguisher', first_aid_kit: 'first-aid',
+        } %}
+        {% set basics = ['wifi', 'kitchen', 'tv', 'heating', 'air_conditioning', 'washer', 'dryer', 'parking', 'workspace', 'elevator', 'crib'] %}
+        {% set safety = ['smoke_detector', 'co_detector', 'fire_extinguisher', 'first_aid_kit'] %}
+        {% for title, group in {
+            (('L’essentiel'|trans)): amenities|filter((label, code) => code in basics),
+            (('Les plus de votre logement'|trans)): amenities|filter((label, code) => code not in basics and code not in safety),
+            (('Sécurité'|trans)): amenities|filter((label, code) => code in safety),
+        } %}
+            {% if group %}
+                <h3>{{ title }}</h3>
+                {{ _self.tiles('amenities[]', title, data.amenities, null, group, icons, 'checkbox') }}
+            {% endif %}
+        {% endfor %}
+    </section>
+
+    {{ _self.intro(2, phases[1]) }}
+    <section class="wizard__step" data-step data-phase="2">
+        <h2>{{ 'Photos'|trans }}</h2>
+        <p class="wizard__help">{{ 'Montrez chaque pièce, la salle de bain et l’extérieur. La première photo est la photo principale.'|trans }}</p>
+        {{ include('host/_photo_input.html.twig', {required: true, hint: 'Une annonce doit avoir au moins {count} photos.'|trans({count: constant('App\\Service\\ListingPhotos::MIN_COUNT')})}) }}
+    </section>
+    <section class="wizard__step" data-step data-phase="2">
+        <h2>{{ 'Donnez un titre à votre annonce'|trans }}</h2>
+        <p class="wizard__help">{{ 'Un titre court et précis se lit mieux dans les résultats.'|trans }}</p>
+        <div>
+            <label for="title">{{ 'Titre'|trans }}</label>
+            <textarea id="title" name="title" class="common-input wizard__title" rows="2" maxlength="80"{{ invalid('title', errors.title|default) }} required>{{ data.title }}</textarea>
+            {{ error('title', errors.title|default) }}
+        </div>
+    </section>
+    <section class="wizard__step" data-step data-phase="2">
+        <h2>{{ 'Rédigez votre description'|trans }}</h2>
+        <p class="wizard__help">{{ 'Dites ce qui rend votre logement agréable : l’ambiance, la vue, les espaces.'|trans }}</p>
+        <div>
+            <label for="description">{{ 'Description'|trans }}</label>
+            <textarea id="description" name="description" class="common-input" rows="9" maxlength="5000"{{ invalid('description', errors.description|default) }} required>{{ data.description }}</textarea>
+            {{ error('description', errors.description|default) }}
+        </div>
+        <div>
+            <label for="neighborhood">{{ 'Quartier (facultatif)'|trans }}</label>
+            <textarea id="neighborhood" name="neighborhood" class="common-input" rows="4" maxlength="2000" placeholder="{{ 'Commerces, transports et lieux à voir autour du logement.'|trans }}">{{ data.neighborhood }}</textarea>
+        </div>
+    </section>
+
+    {{ _self.intro(3, phases[2]) }}
+    <section class="wizard__step wizard__modes" data-step data-phase="3">
+        <h2>{{ 'Comment les voyageurs réservent-ils ?'|trans }}</h2>
+        <p class="wizard__help">{{ 'Vous pourrez changer ce choix à tout moment.'|trans }}</p>
+        {{ _self.tiles('mode', 'Mode de réservation'|trans, [data.mode], errors.mode|default, {
+            request: 'Sur demande : vous acceptez chaque réservation'|trans,
+            instant: 'Immédiate : le voyageur paie sans attendre'|trans,
+            contact: 'Par message seulement'|trans,
+        }, {request: 'calendar-check', instant: 'bolt', contact: 'comment'}) }}
+    </section>
+    <section class="wizard__step" data-step data-phase="3">
+        <h2>{{ 'Fixez vos prix'|trans }}</h2>
+        {% set price_label %}{{ 'Prix par nuit ({currency})'|trans({currency: currency_label})|raw }}{% endset %}
+        {% set week_label %}{{ 'Prix par semaine ({currency}, facultatif)'|trans({currency: currency_label})|raw }}{% endset %}
+        {% set cleaning_label %}{{ 'Frais de ménage ({currency}, facultatif)'|trans({currency: currency_label})|raw }}{% endset %}
+        <div class="wizard__price">{{ field('price', price_label, data.price, errors.price|default, 'type="number" min="' ~ limit.min ~ '" max="' ~ limit.max ~ '"') }}</div>
+        <div class="wizard__pair">
+            {{ field('week_price', week_label, data.week_price, errors.week_price|default, 'type="number" min="' ~ limit.min ~ '"', false) }}
+            {{ field('cleaning', cleaning_label, data.cleaning, errors.cleaning|default, 'type="number" min="0" max="' ~ limit.cleaning ~ '"', false) }}
+        </div>
+        <p class="field-hint">{{ 'La devise est celle du pays du logement. Vous êtes payé dans cette devise.'|trans }} {{ 'Le prix par semaine remplace sept nuits. Il ne s’applique pas aux semaines qui touchent une période à prix spécial.'|trans }}</p>
+    </section>
+    <section class="wizard__step" data-step data-phase="3">
+        <h2>{{ 'Conditions du séjour'|trans }}</h2>
+        <p class="wizard__help">{{ 'Choisissez la durée des séjours et les horaires.'|trans }}</p>
+        <div class="wizard__pair">
+            {{ field('minimum', 'Durée minimale (nuits)'|trans, data.minimum, errors.minimum|default, 'type="number" min="1" max="365"') }}
+            {{ field('maximum', 'Durée maximale (nuits)'|trans, data.maximum, errors.maximum|default, 'type="number" min="1" max="365"') }}
+            {{ field('checkin_time', 'Arrivée à partir de'|trans, data.checkin_time, null, 'type="time"', false) }}
+            {{ field('checkout_time', 'Départ avant'|trans, data.checkout_time, null, 'type="time"', false) }}
+        </div>
+        {{ field('registration', 'Numéro d’enregistrement (facultatif)'|trans, data.registration, errors.registration|default, 'type="text" maxlength="40" autocomplete="off"', false) }}
+        <p class="field-hint">{{ 'Certaines communes et certains pays demandent ce numéro. Il est affiché sur l’annonce.'|trans }}</p>
+    </section>
+    <section class="wizard__step" data-step data-phase="3">
+        <h2>{{ 'Qu’autorisez-vous dans votre logement ?'|trans }}</h2>
+        <p class="wizard__help">{{ 'Cochez ce qui est autorisé. Les voyageurs voient ces règles avant de réserver.'|trans }}</p>
+        {{ _self.tiles('allowed[]', 'Règlement intérieur'|trans, data.allowed, null, {
+            children: 'Enfants acceptés'|trans, pets: 'Animaux acceptés'|trans, smoking: 'Fumeurs acceptés'|trans, events: 'Fêtes autorisées'|trans,
+        }, {children: 'child', pets: 'paw', smoking: 'smoking', events: 'glass-cheers'}, 'checkbox') }}
+        <div>
+            <label for="house_rules">{{ 'Autres règles'|trans }} ({{ 'facultatif'|trans }})</label>
+            <textarea id="house_rules" name="house_rules" class="common-input" rows="4" maxlength="2000">{{ data.house_rules }}</textarea>
+        </div>
+    </section>
+    <section class="wizard__step wizard__modes" data-step data-phase="3">
+        <h2>{{ 'Y a-t-il des éléments à signaler ?'|trans }}</h2>
+        <p class="wizard__help">{{ 'Les voyageurs voient ces informations sur l’annonce.'|trans }}</p>
+        {{ _self.tiles('safety[]', 'Sécurité'|trans, data.safety, null, {
+            camera: 'Caméra de surveillance extérieure'|trans, noise: 'Capteur de bruit'|trans, weapon: 'Arme dans le logement'|trans,
+        }, {camera: 'video', noise: 'volume-up', weapon: 'exclamation-triangle'}, 'checkbox') }}
+    </section>
+    <section class="wizard__step wizard__review" data-step data-phase="3" data-wizard-review>
+        <h2>{{ 'Vérifiez votre annonce'|trans }}</h2>
+        <p class="wizard__help">{{ 'Relisez les informations. Vous pourrez les modifier après la publication.'|trans }}</p>
+        <div class="wizard__card">
+            <img alt="" width="960" height="720" data-review="photo">
+            <h3 data-review="title"></h3>
+            <p data-review="place"></p>
+            <p><strong data-review="price" data-text="{{ '{price} par nuit'|trans({price: '{price}'}) }}"></strong></p>
+        </div>
+        <dl class="wizard__summary" data-review-list data-edit="{{ 'Modifier'|trans }}"></dl>
+    </section>
+
+    <div class="wizard__bar">
+        <div class="wizard__progress" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="wizard__buttons">
+            <button type="button" class="wizard__back" data-wizard-back hidden>{{ 'Précédent'|trans }}</button>
+            <button type="submit" class="button-primary" data-wizard-next>{{ 'Publier l’annonce'|trans }}</button>
+        </div>
+    </div>
+</form>
+{% endblock %}

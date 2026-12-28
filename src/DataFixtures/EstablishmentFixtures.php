@@ -39,6 +39,7 @@ use App\Enum\BillingInterval;
 use App\Enum\BlockType;
 use App\Enum\BookingMode;
 use App\Enum\FeeCalculation;
+use App\Enum\GuestSpace;
 use App\Enum\ListingStatus;
 use App\Enum\MediaStatus;
 use App\Enum\OrganizationRole;
@@ -393,7 +394,7 @@ final class EstablishmentFixtures extends Fixture
 
         foreach ($data['units'] as $i => $unit) {
             $reference = \sprintf('DEMO-%02d-%d', $number, $i + 1);
-            $property = $this->createProperty($owner, $address, $reference, $unit, $data['amenities']);
+            $property = $this->createProperty($owner, $address, $reference, $unit, $data['amenities'], $data['details'] ?? self::DETAILS[$key]);
             $listing = $this->createListing($property, $reference, $unit, $data, $status);
             $this->addPhotos($listing, self::photos($reference, $unit[11], $data['amenities']));
             $this->addPricesAndFees($listing);
@@ -530,7 +531,7 @@ final class EstablishmentFixtures extends Fixture
         return $city;
     }
 
-    private function createProperty(OwnerProfile $owner, Address $address, string $reference, array $unit, array $amenities): Property
+    private function createProperty(OwnerProfile $owner, Address $address, string $reference, array $unit, array $amenities, array $details): Property
     {
         $property = new Property();
         $property->ownerProfile = $owner;
@@ -544,6 +545,10 @@ final class EstablishmentFixtures extends Fixture
         $property->livingAreaValue = (string) $unit[10];
         $property->livingAreaUnit = AreaUnit::M2;
         $property->isFurnished = true;
+        $property->guestSpace = \in_array($unit[0], ['room', 'guest_house', 'hotel'], true) ? GuestSpace::PrivateRoom : GuestSpace::Entire;
+        $property->allowed = $details['allowed'];
+        $property->houseRules = $details['rules'];
+        $property->safetyNotices = 'DEMO-02-1' === $reference ? ['camera'] : [];
         $this->em->persist($property);
 
         foreach ($amenities as $code) {

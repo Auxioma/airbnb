@@ -23,8 +23,10 @@ use App\Entity\Catalog\PropertyType;
 use App\Entity\Reference\Address;
 use App\Entity\Reference\Country;
 use App\Entity\Reference\Currency;
+use App\Enum\AreaUnit;
 use App\Enum\BookingMode;
 use App\Enum\FeeCalculation;
+use App\Enum\GuestSpace;
 use App\Enum\ListingStatus;
 use App\Enum\PricePeriod;
 use App\Enum\TranslationStatus;
@@ -38,6 +40,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /** Création et modification des annonces par leur hôte. */
 final class HostListings
 {
+    /** Types loués à la chambre quand l'hôte n'a pas encore choisi entre logement entier et chambre. */
+    private const ROOM_TYPES = ['room', 'guest_house', 'hotel'];
+
     /** Biens loués à la nuit. Les terrains, bureaux et commerces n'utilisent pas ce formulaire. */
     private const TYPES = ['apartment', 'house', 'villa', 'studio', 'room', 'guest_house', 'cottage', 'hotel', 'residence'];
 
@@ -98,6 +103,7 @@ final class HostListings
         $unit = 10 ** ($listing->currency->minorUnit ?? 2);
         $weekRule = $this->findWeekRule($listing);
         $cleaningFee = $this->findCleaningFee($listing);
+        $establishment = null === $property->allowed ? $this->em->getRepository(Establishment::class)->findOneBy(['ownerProfile' => $listing->ownerProfile]) : null;
 
         return [
             'title' => $translation->title ?? '',
@@ -107,6 +113,12 @@ final class HostListings
             'postal' => $address->postalCode ?? '',
             'city' => $address->city->canonicalName ?? '',
             'country' => $address->country->iso2,
+            'space' => $property->guestSpace->value ?? (\in_array($property->propertyType->code, self::ROOM_TYPES, true) ? GuestSpace::PrivateRoom : GuestSpace::Entire)->value,
+            'area' => $property->getLivingAreaInSquareMeters(),
+            'neighborhood' => $translation->locationDescription ?? '',
+            'allowed' => $property->allowed ?? ($establishment ? HostEstablishments::getAllowed($establishment) : ['children']),
+            'house_rules' => $property->houseRules ?? $establishment->houseRules ?? '',
+            'safety' => $property->safetyNotices ?? [],
             'guests' => $property->maxGuests ?? 1,
             'bedrooms' => $property->bedroomCount ?? 0,
             'beds' => $property->bedCount ?? 1,
@@ -141,6 +153,14 @@ final class HostListings
         $listing ??= $this->create($user, $owner);
         $property = $listing->property;
         $property->propertyType = $this->em->getRepository(PropertyType::class)->findOneBy(['code' => $data['type']]);
+        $property->guestSpace = GuestSpace::from($data['space']);
+        $property->allowed = $data['allowed'];
+        $property->houseRules = $data['house_rules'] ?: null;
+        $property->safetyNotices = $data['safety'];
+        if ($data['area'] !== $property->getLivingAreaInSquareMeters()) {
+            $property->livingAreaValue = null === $data['area'] ? null : (string) $data['area'];
+            $property->livingAreaUnit = null === $data['area'] ? null : AreaUnit::M2;
+        }
         $property->maxGuests = $data['guests'];
         $property->bedroomCount = $data['bedrooms'];
         $property->bedCount = $data['beds'];
@@ -156,6 +176,7 @@ final class HostListings
         $listing->minimumStayNights = $data['minimum'];
         $listing->maximumStayNights = $data['maximum'];
         $this->saveText($listing, $data['title'], $data['description']);
+        $listing->translations[$listing->publicationLocale]->locationDescription = $data['neighborhood'] ?: null;
         $this->em->persist($property);
         $this->em->persist($listing);
 

@@ -1,6 +1,7 @@
 {% extends 'host/base.html.twig' %}
 
-{% block page_title %}{{ id ? 'Modifier l’annonce'|trans : 'Créer une annonce'|trans }}{% endblock %}
+{# La création passe par listing_wizard.html.twig, qui reprend ces macros. #}
+{% block page_title %}{{ 'Modifier l’annonce'|trans }}{% endblock %}
 
 {% macro invalid(name, error) %}{% if error %} aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}{% endmacro %}
 
@@ -32,31 +33,31 @@
 {# app.js change la devise et les limites quand l'hôte choisit un autre pays. #}
 <form method="post" enctype="multipart/form-data" class="listing-form" data-currencies="{{ currencies|json_encode }}" data-limits="{{ limits|json_encode }}">
     <input type="hidden" name="_csrf_token" value="{{ csrf_token('host') }}">
-    <h1>{{ id ? 'Modifier l’annonce'|trans : 'Créer une annonce'|trans }}</h1>
+    <h1>{{ 'Modifier l’annonce'|trans }}</h1>
     {% if errors %}<p class="form-error" role="alert">{{ 'Vérifiez les champs signalés.'|trans }}</p>{% endif %}
 
     <fieldset>
         <legend>{{ 'Présentation'|trans }}</legend>
-        {% if owners|length > 1 %}
-            <div>
-                <label for="owner">{{ 'Établissement'|trans }}</label>
-                <select id="owner" name="owner" class="common-input">
-                    {% for owner in owners %}<option value="{{ owner.id }}"{% if selected == owner.id ~ '' %} selected{% endif %}>{{ owner.publicName }}</option>{% endfor %}
-                </select>
-            </div>
-        {% endif %}
         {{ _self.choice('type', 'Type de logement'|trans, data.type, errors.type|default, types) }}
+        {{ _self.choice('space', 'Que réservent les voyageurs ?'|trans, data.space, errors.space|default, {
+            entire: 'Logement entier'|trans, private_room: 'Chambre privée'|trans, shared_room: 'Chambre partagée'|trans,
+        }) }}
         {{ _self.field('title', 'Titre'|trans, data.title, errors.title|default, 'type="text" maxlength="80"') }}
         <div>
             <label for="description">{{ 'Description'|trans }}</label>
             <textarea id="description" name="description" class="common-input" rows="6" maxlength="5000"{{ _self.invalid('description', errors.description|default) }} required>{{ data.description }}</textarea>
             {{ _self.error('description', errors.description|default) }}
         </div>
+        <div>
+            <label for="neighborhood">{{ 'Quartier (facultatif)'|trans }}</label>
+            <textarea id="neighborhood" name="neighborhood" class="common-input" rows="4" maxlength="2000">{{ data.neighborhood }}</textarea>
+        </div>
     </fieldset>
 
     <fieldset class="is-two">
         <legend>{{ 'Adresse'|trans }}</legend>
         {{ _self.field('street', 'Rue et numéro'|trans, data.street, errors.street|default, 'type="text" maxlength="200"') }}
+        {{ include('host/_address_search.html.twig') }}
         {{ _self.field('postal', 'Code postal'|trans, data.postal, errors.postal|default, 'type="text" maxlength="30"', false) }}
         {{ _self.field('city', 'Ville'|trans, data.city, errors.city|default, 'type="text" maxlength="60"') }}
         {{ _self.choice('country', 'Pays'|trans, data.country, errors.country|default, countries) }}
@@ -75,6 +76,7 @@
         {{ _self.field('bedrooms', 'Chambres'|trans, data.bedrooms, errors.bedrooms|default, 'type="number" min="0" max="20"') }}
         {{ _self.field('beds', 'Lits'|trans, data.beds, errors.beds|default, 'type="number" min="1" max="30"') }}
         {{ _self.field('baths', 'Salles de bain'|trans, data.baths, errors.baths|default, 'type="number" min="1" max="20"') }}
+        <div class="is-full">{{ _self.field('area', 'Surface en m² (facultatif)'|trans, data.area, errors.area|default, 'type="number" min="1" max="10000"', false) }}</div>
     </fieldset>
 
     <fieldset class="is-two">
@@ -111,15 +113,33 @@
         {{ _self.field('checkout_time', 'Départ avant'|trans, data.checkout_time, null, 'type="time"', false) }}
     </fieldset>
 
+    <fieldset class="is-two">
+        <legend>{{ 'Règlement intérieur'|trans }}</legend>
+        {% for code, label in {children: 'Enfants acceptés'|trans, pets: 'Animaux acceptés'|trans, smoking: 'Fumeurs acceptés'|trans, events: 'Fêtes autorisées'|trans} %}
+            <label class="checkbox"><input type="checkbox" name="allowed[]" value="{{ code }}"{% if code in data.allowed %} checked{% endif %}> {{ label }}</label>
+        {% endfor %}
+        <div class="is-full">
+            <label for="house_rules">{{ 'Autres règles'|trans }} ({{ 'facultatif'|trans }})</label>
+            <textarea id="house_rules" name="house_rules" class="common-input" rows="4" maxlength="2000">{{ data.house_rules }}</textarea>
+        </div>
+    </fieldset>
+
+    <fieldset class="is-two">
+        <legend>{{ 'Sécurité'|trans }}</legend>
+        {% for code, label in {camera: 'Caméra de surveillance extérieure'|trans, noise: 'Capteur de bruit'|trans, weapon: 'Arme dans le logement'|trans} %}
+            <label class="checkbox"><input type="checkbox" name="safety[]" value="{{ code }}"{% if code in data.safety %} checked{% endif %}> {{ label }}</label>
+        {% endfor %}
+    </fieldset>
+
     <fieldset>
         <legend>{{ 'Photos'|trans }}</legend>
         {% if photos %}{{ include('host/_photo_picker.html.twig') }}{% endif %}
-        {{ include('host/_photo_input.html.twig', {required: not id, hint: 'Une annonce doit avoir au moins {count} photos.'|trans({count: constant('App\\Service\\ListingPhotos::MIN_COUNT')})}) }}
+        {{ include('host/_photo_input.html.twig', {hint: 'Une annonce doit avoir au moins {count} photos.'|trans({count: constant('App\\Service\\ListingPhotos::MIN_COUNT')})}) }}
     </fieldset>
 
     <div class="listing-form__actions">
-        <a href="{{ path(is_granted('ROLE_HOTE') ? 'app_host_listings' : 'app_host') }}" class="button-outline">{{ 'Annuler'|trans }}</a>
-        <button type="submit" class="button-primary">{{ id ? 'Enregistrer'|trans : 'Publier l’annonce'|trans }}</button>
+        <a href="{{ path('app_host_listings') }}" class="button-outline">{{ 'Annuler'|trans }}</a>
+        <button type="submit" class="button-primary">{{ 'Enregistrer'|trans }}</button>
     </div>
 </form>
 {% endblock %}

@@ -55,6 +55,7 @@ use App\Enum\BookingMode;
 use App\Enum\BookingStatus;
 use App\Enum\ContactType;
 use App\Enum\FeeCalculation;
+use App\Enum\GuestSpace;
 use App\Enum\InvoiceStatus;
 use App\Enum\ListingStatus;
 use App\Enum\MediaStatus;
@@ -297,7 +298,7 @@ final class DetailFixtures extends Fixture implements DependentFixtureInterface
             $property = $this->create(Property::class, [
                 'ownerProfile' => $owner, 'address' => $model->property->address, 'propertyType' => $model->property->propertyType, 'internalReference' => $reference,
                 'bedroomCount' => 1, 'bedCount' => 1, 'bathroomCount' => '1', 'roomCount' => '2', 'floorNumber' => '2', 'maxGuests' => 2,
-                'livingAreaValue' => '300', 'livingAreaUnit' => AreaUnit::Ft2, 'isFurnished' => true, 'deletedAt' => $deletedAt,
+                'livingAreaValue' => '300', 'livingAreaUnit' => AreaUnit::Ft2, 'isFurnished' => true, 'guestSpace' => 'DEMO-10-2' === $reference ? GuestSpace::SharedRoom : GuestSpace::PrivateRoom, 'deletedAt' => $deletedAt,
             ]);
             $listing = $this->create(Listing::class, [
                 'publicReference' => $reference, 'property' => $property, 'ownerProfile' => $owner, 'organization' => $owner->organization,

@@ -88,7 +88,7 @@ final class HostEstablishmentTest extends WebTestCase
         $this->assertInputValueSame('street', '4 rue Inventée');
         $this->assertInputValueSame('checkin_time', '15:00');
         $this->assertCheckboxChecked('amenities[]');
-        $form = $this->client->getCrawler()->selectButton('Publier l’annonce')->form(['title' => 'Chambre 1', 'description' => 'Une chambre.', 'price' => '80']);
+        $form = $this->client->getCrawler()->selectButton('Publier l’annonce')->form(['space' => 'private_room', 'title' => 'Chambre 1', 'description' => 'Une chambre.', 'price' => '80']);
         $this->client->request('POST', $form->getUri(), $form->getPhpValues(), ['photos' => array_map(fn (): UploadedFile => $this->photo(), range(1, 6))]);
         $this->assertResponseRedirects('/fr-fr/hote/annonces');
 
@@ -139,7 +139,7 @@ final class HostEstablishmentTest extends WebTestCase
     public function testDeletingAPhotoOfTheCopyKeepsTheOriginal(): void
     {
         $id = $this->createEstablishment('Maison des Copies');
-        $form = $this->client->request('GET', '/fr-fr/hote/annonces/nouvelle')->selectButton('Publier l’annonce')->form(['title' => 'Chambre 1', 'description' => 'Une chambre.', 'price' => '80']);
+        $form = $this->client->request('GET', '/fr-fr/hote/annonces/nouvelle')->selectButton('Publier l’annonce')->form(['space' => 'private_room', 'title' => 'Chambre 1', 'description' => 'Une chambre.', 'price' => '80']);
         $this->client->request('POST', $form->getUri(), $form->getPhpValues(), ['photos' => array_map(fn (): UploadedFile => $this->photo(), range(1, 6))]);
         $reference = $this->db()->fetchOne('SELECT public_reference FROM listings WHERE owner_profile_id = ?', [$id]);
         $this->client->request('POST', '/fr-fr/hote/annonces/'.$reference.'/dupliquer', ['_csrf_token' => 'csrf-token']);

@@ -41,6 +41,7 @@
 
 {% block body %}
 <div class="host-space">
+    {% if app.flashes('listing_created') %}<div data-listing-created="{{ app.user.id }}" hidden></div>{% endif %}
     {% for message in app.flashes('success') %}<p class="form-success" role="status">{{ message|trans }}</p>{% endfor %}
     {% for message in app.flashes('error') %}<p class="form-error" role="alert">{{ message|trans }}</p>{% endfor %}
     {% block host_body %}{% endblock %}

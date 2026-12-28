@@ -27,13 +27,14 @@
     <li>Le voyageur reçoit l’adresse exacte, l’e-mail et le téléphone de l’établissement après la confirmation de sa réservation.</li>
     <li>Tout le monde voit le prénom de l’auteur d’un avis.</li>
     <li>Stripe traite les paiements des séjours et des abonnements.</li>
+    {% if address_search_enabled() %}<li>Google propose des adresses aux hôtes. Il reçoit le texte écrit dans le champ d’adresse, ou la position de l’hôte s’il choisit de l’utiliser.</li>{% endif %}
     <li>L’hébergeur du site : {{ field.show(publisher.host, 'nom de l’hébergeur') }}.</li>
     <li>Le service d’envoi des e-mails : {{ field.show(publisher.mail_provider, 'nom du service') }}.</li>
 </ul>
 <p>Transferts hors de l’Union européenne : {{ field.todo('pays et garanties, en particulier pour Stripe') }}.</p>
 
 <h2>Cookies et stockage dans le navigateur</h2>
-<p>Le site utilise un seul cookie, le cookie de session, nécessaire pour rester connecté et pour garder le pays, la langue et la devise choisis. Il enregistre aussi dans le navigateur des choix comme les favoris. Il n’utilise pas de publicité. Il compte les affichages de chaque annonce, sans enregistrer qui l’a vue.</p>
+<p>Le site utilise un seul cookie, le cookie de session, nécessaire pour rester connecté et pour garder le pays, la langue et la devise choisis. Il enregistre aussi dans le navigateur des choix comme les favoris, et l’annonce qu’un hôte est en train de créer, avec ses photos. Il n’utilise pas de publicité. Il compte les affichages de chaque annonce, sans enregistrer qui l’a vue.</p>
 
 <h2>Vos droits</h2>
 <p>Vous pouvez télécharger vos données, les corriger, vous opposer à une utilisation ou supprimer votre compte depuis la page <a href="{{ path('app_privacy') }}">Mes données personnelles</a>. Nous répondons en un mois au maximum.</p>

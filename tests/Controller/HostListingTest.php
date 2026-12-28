@@ -88,6 +88,74 @@ final class HostListingTest extends WebTestCase
         }
     }
 
+    public function testFormIsSplitIntoSteps(): void
+    {
+        $crawler = $this->client->request('GET', '/fr-fr/hote/annonces/nouvelle');
+        $this->assertSelectorCount(18, '[data-step]');
+        // Le pays, le mode de réservation et les compteurs ont déjà une valeur, le type de logement non.
+        $this->assertSelectorExists('[name="mode"][value="request"][checked]');
+        $this->assertSelectorNotExists('[name="type"][checked]');
+        $this->assertInputValueSame('guests', '2');
+        $this->assertNotEmpty($crawler->filter('[data-wizard]')->attr('data-wizard'));
+
+        // Une erreur garde les choix et marque le champ de son étape.
+        $this->createListing(['type' => 'inconnu', 'mode' => 'instant', 'guests' => '40']);
+        $this->assertSelectorExists('[data-step] [name="type"][aria-invalid]');
+        $this->assertSelectorExists('#guests[aria-invalid]');
+        $this->assertSelectorExists('[name="mode"][value="instant"][checked]');
+        $this->assertSelectorExists('[name="amenities[]"][value="pool"][checked]');
+
+        // La page suivante supprime le brouillon du navigateur, une seule fois.
+        $this->createListing(files: $this->photos(6));
+        $this->client->followRedirect();
+        $this->assertSelectorExists('[data-listing-created]');
+        $this->client->request('GET', '/fr-fr/hote/annonces');
+        $this->assertSelectorNotExists('[data-listing-created]');
+    }
+
+    public function testRulesAndSafetyAreShownToTheGuest(): void
+    {
+        $reference = $this->createListing(['space' => 'private_room', 'area' => '45', 'neighborhood' => 'Marché le samedi.', 'allowed' => ['pets', 'inconnu'], 'house_rules' => 'Pas de chaussures.', 'safety' => ['camera']], $this->photos(6));
+        $page = fn (): string => $this->client->request('GET', '/fr-fr/logement/'.$reference)->filter('.listing-content')->text();
+        $text = $page();
+        foreach (['Chambre privée', '45 m²', 'Marché le samedi.', 'Animaux acceptés', 'Enfants non acceptés', 'Non-fumeur', 'Pas de chaussures.', 'Arrivée à partir de 15:00', 'Caméra de surveillance extérieure'] as $part) {
+            $this->assertStringContainsString($part, $text);
+        }
+        $this->assertStringNotContainsString('Capteur de bruit', $text);
+
+        // Le formulaire de modification reprend ces valeurs.
+        $this->client->request('GET', '/fr-fr/hote/annonces/'.$reference);
+        $this->client->submitForm('Enregistrer', ['area' => '']);
+        $this->assertResponseRedirects('/fr-fr/hote/annonces');
+        $this->assertSame(str_replace(' · 45 m²', '', $text), $page());
+
+        $this->createListing(['space' => 'inconnu']);
+        $this->assertSelectorExists('[data-step] [name="space"][aria-invalid]');
+    }
+
+    public function testAddressSearchIsOptional(): void
+    {
+        $url = '/fr-fr/adresse';
+        $this->client->request('GET', '/fr-fr/hote/annonces/nouvelle');
+        $this->assertSelectorNotExists('[data-address-search]');
+        $this->client->request('POST', $url, ['_csrf_token' => 'csrf-token', 'text' => '1 rue du Lac']);
+        $this->assertResponseStatusCodeSame(404);
+
+        $key = $_ENV['GOOGLE_MAPS_API_KEY'];
+        $_ENV['GOOGLE_MAPS_API_KEY'] = 'cle';
+        try {
+            $this->client->request('GET', '/fr-fr/hote/annonces/nouvelle');
+            $this->assertSelectorExists('[data-address-search][data-url="'.$url.'"]');
+            // Moins de trois lettres : Google n'est pas appelé.
+            $this->client->request('POST', $url, ['_csrf_token' => 'csrf-token', 'text' => '1']);
+            $this->assertSame('{"suggestions":[]}', $this->client->getResponse()->getContent());
+            $this->client->request('POST', $url, ['_csrf_token' => 'csrf-token', 'latitude' => '91', 'longitude' => '0']);
+            $this->assertSame('{"address":null}', $this->client->getResponse()->getContent());
+        } finally {
+            $_ENV['GOOGLE_MAPS_API_KEY'] = $key;
+        }
+    }
+
     public function testPriceIsInTheCurrencyOfTheCountry(): void
     {
         $this->addRate('CHF', '0.95');
@@ -144,7 +212,7 @@ final class HostListingTest extends WebTestCase
     {
         $this->createListing(['price' => '5', 'week_price' => '900', 'city' => '', 'minimum' => '8', 'maximum' => '3'], [$this->photo()]);
         $this->assertResponseStatusCodeSame(422);
-        $this->assertInputValueSame('title', 'Chalet des Essais');
+        $this->assertSelectorTextSame('#title', 'Chalet des Essais');
         foreach (['price', 'city', 'maximum'] as $field) {
             $this->assertSelectorExists('#'.$field.'-error');
         }
@@ -329,7 +397,7 @@ final class HostListingTest extends WebTestCase
     {
         $this->client->request('POST', $url, $data + [
             '_csrf_token' => 'csrf-token',
-            'type' => 'house', 'title' => 'Chalet des Essais', 'description' => 'Un chalet en bois.',
+            'type' => 'house', 'space' => 'entire', 'title' => 'Chalet des Essais', 'description' => 'Un chalet en bois.',
             'street' => '12 rue Inventée', 'postal' => '74000', 'city' => 'Annecy', 'country' => 'FR',
             'guests' => '4', 'bedrooms' => '2', 'beds' => '3', 'baths' => '1', 'amenities' => ['wifi', 'pool'],
             'price' => '100', 'week_price' => '600', 'cleaning' => '40',
