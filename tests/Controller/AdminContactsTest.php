@@ -126,7 +126,7 @@ final class AdminContactsTest extends WebTestCase
         };
 
         $edit('hote05@hote.hote');
-        foreach ([['email' => 'visiteur01@visiteur.visiteur'], ['email' => 'faux'], ['firstname' => ' '], ['phone' => 'abc']] as $invalid) {
+        foreach ([['email' => 'visiteur01@visiteur.visiteur'], ['email' => 'faux'], ['email' => 'noe@yopmail.com'], ['firstname' => ' '], ['phone' => 'abc']] as $invalid) {
             $this->client->submitForm('Enregistrer', $invalid + ['firstname' => 'Noé', 'email' => 'hote05@hote.hote', 'phone' => '']);
             $this->assertResponseStatusCodeSame(422);
             $this->assertSelectorExists('[role="alert"]');

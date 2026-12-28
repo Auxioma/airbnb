@@ -6,6 +6,7 @@ use App\Entity\Account\User;
 use App\Repository\UserRepository;
 use App\Service\AccountAdministration;
 use App\Service\AccountDirectory;
+use App\Service\DisposableEmails;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -24,7 +25,7 @@ final class ContactsController extends AbstractController
         'utilisateurs' => ['Utilisateurs', 'app_admin_apps_users'],
     ];
 
-    public function __construct(private readonly AccountDirectory $directory, private readonly AccountAdministration $administration, private readonly UserRepository $users)
+    public function __construct(private readonly AccountDirectory $directory, private readonly AccountAdministration $administration, private readonly UserRepository $users, private readonly DisposableEmails $disposableEmails)
     {
     }
 
@@ -72,6 +73,7 @@ final class ContactsController extends AbstractController
             $error = match (true) {
                 '' === $values['firstname'] || max(mb_strlen($values['firstname']), mb_strlen($values['lastname'])) > 60 => 'Indiquez un prénom. Le prénom et le nom ont 60 caractères au maximum.',
                 \strlen($values['email']) > 254 || !filter_var($values['email'], \FILTER_VALIDATE_EMAIL) => 'Indiquez une adresse e-mail valide.',
+                mb_strtolower($values['email']) !== $user->emailNormalized && $this->disposableEmails->isDisposable($values['email']) => DisposableEmails::ERROR,
                 '' !== $phone && !preg_match('/^\+?\d{6,15}$/D', $phone) => 'Indiquez un numéro de téléphone valide.',
                 !\in_array($this->users->findOneByEmail($values['email']), [null, $user], true) => $taken,
                 default => null,

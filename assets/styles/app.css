@@ -336,9 +336,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .auth .auth__terms { display: flex; align-items: flex-start; gap: 10px; font-weight: 400; }
 .auth__terms input { flex: none; margin-top: 4px; }
 .auth__terms a { color: var(--ink); text-decoration: underline; }
+.auth .auth__code { font-family: monospace; font-size: 1.3rem; letter-spacing: .2em; text-align: center; text-transform: uppercase; }
 .auth__help { margin-top: 6px; color: var(--muted); font-size: .85rem; }
 .auth__switch { margin-top: 24px; text-align: center; }
-.auth__switch a { color: var(--ink); font-weight: 600; text-decoration: underline; }
+.auth__switch a, .auth__switch button { color: var(--ink); font-weight: 600; text-decoration: underline; }
 
 .form-error, .form-success { margin-top: 16px; padding: 12px 16px; border-radius: 8px; font-size: .95rem; }
 .form-error { background: #fdecef; color: #a3082f; }

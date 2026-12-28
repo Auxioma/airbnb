@@ -30,6 +30,8 @@ services:
 when@test:
     services:
         App\Tests\FakeStripe: ~
+        App\Service\MxResolver:
+            class: App\Tests\FakeMxResolver
 
 when@dev:
     parameters:

@@ -11,9 +11,12 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 final class AccountControllerTest extends WebTestCase
 {
+    use ClockSensitiveTrait;
+
     private const PASSWORD = 'correct horse battery';
 
     private KernelBrowser $client;
@@ -30,25 +33,125 @@ final class AccountControllerTest extends WebTestCase
     public function testRegistrationCreatesTheAccountAndLogsIn(): void
     {
         $this->register(' Ana@Example.com ');
+        $this->assertResponseRedirects('/fr-fr/inscription/verification');
+        $this->assertNull($this->findUser('ana@example.com'));
+        $this->assertEmailAddressContains($this->getMailerMessage(), 'To', 'Ana@Example.com');
+        $this->assertQueuedEmailCount(0);
+        $code = $this->readCode();
+        $this->assertMatchesRegularExpression('/^(?=.*[A-Z])(?=.*\d)[A-Z\d]{8}$/', $code);
+        $this->client->followRedirect();
+        $this->assertSelectorTextContains('.auth__card', 'Ana@Example.com');
+
+        // Un code recopié en minuscules, avec une espace, reste valable.
+        $this->verify(strtolower(substr($code, 0, 4)).' '.substr($code, 4));
 
         $this->assertResponseRedirects('/fr-fr/');
         $user = $this->findUser('ana@example.com');
         $this->assertSame(['Ana@Example.com', 'Ana', 'Diaz', UserStatus::Active], [$user->email, $user->profile->firstName, $user->profile->lastName, $user->status]);
         $this->assertTrue(password_verify(self::PASSWORD, $user->passwordHash));
         $this->assertNotNull($user->lastLoginAt);
+        $this->assertNotNull($user->emailVerifiedAt);
         $this->client->request('GET', '/fr-fr/profil');
         $this->assertInputValueSame('email', 'Ana@Example.com');
     }
 
-    public function testEmailCannotBeUsedTwice(): void
+    public function testVerificationNeedsARegistration(): void
+    {
+        $this->client->request('GET', '/fr-fr/inscription/verification');
+        $this->assertResponseRedirects('/fr-fr/inscription');
+        $this->verify('ABCD2345');
+        $this->assertResponseRedirects('/fr-fr/inscription');
+    }
+
+    public function testCodeIsBlockedAfterFiveErrors(): void
     {
         $this->register('ana@example.com');
+        $code = $this->readCode();
+        for ($i = 0; $i < 5; ++$i) {
+            $this->verify('00000000');
+            $this->assertResponseStatusCodeSame(422);
+            $this->assertSelectorTextSame('.form-error', 'Ce code n’est pas valable.');
+        }
+        $this->verify($code);
+        $this->assertSelectorTextSame('.form-error', 'Trop d’essais. Demandez un nouveau code.');
+        $this->assertNull($this->findUser('ana@example.com'));
+
+        $this->resend();
+        $newCode = $this->readCode();
+        $this->client->followRedirect();
+        $this->assertSelectorTextSame('.form-success', 'Un nouveau code vient de partir.');
+        $this->verify($code);
+        $this->assertSelectorTextSame('.form-error', 'Ce code n’est pas valable.');
+        $this->verify($newCode);
+        $this->assertResponseRedirects('/fr-fr/');
+        $this->assertNotNull($this->findUser('ana@example.com'));
+    }
+
+    public function testCodeExpires(): void
+    {
+        $clock = self::mockTime('2026-12-28 10:00 UTC');
+        $this->register('ana@example.com');
+        $code = $this->readCode();
+        $clock->sleep(15 * 60);
+        $this->verify($code);
+
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertSelectorTextSame('.form-error', 'Ce code a expiré. Demandez un nouveau code.');
+        $this->assertNull($this->findUser('ana@example.com'));
+    }
+
+    public function testNumberOfCodesIsLimited(): void
+    {
+        $this->register('ana@example.com');
+        for ($i = 0; $i < 4; ++$i) {
+            $this->resend();
+            $this->assertResponseRedirects('/fr-fr/inscription/verification');
+        }
+        $this->resend();
+
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertSelectorTextSame('.form-error', 'Trop de codes demandés. Réessayez dans une heure.');
+        $this->assertEmailCount(5);
+    }
+
+    public function testEmailTakenBeforeTheVerification(): void
+    {
+        $this->register('ana@example.com');
+        $code = $this->readCode();
+        $cookies = $this->client->getCookieJar()->all();
+        $this->client->getCookieJar()->clear();
+        $this->createAccount();
+        array_map($this->client->getCookieJar()->set(...), $cookies);
+        $this->verify($code);
+
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertSelectorTextSame('.form-error', 'Un compte utilise déjà cette adresse e-mail.');
+    }
+
+    public function testEmailCannotBeUsedTwice(): void
+    {
+        $this->createAccount();
         $this->client->restart();
         $this->client->setServerParameter('HTTP_ORIGIN', 'http://localhost');
         $this->register('ANA@example.com');
 
         $this->assertResponseStatusCodeSame(422);
         $this->assertSelectorTextSame('.form-error', 'Un compte utilise déjà cette adresse e-mail.');
+    }
+
+    public function testDisposableEmailIsRejected(): void
+    {
+        $this->register('ana@yopmail.com');
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertSelectorTextSame('.form-error', 'Les adresses e-mail jetables ne sont pas acceptées.');
+        $this->assertEmailCount(0);
+
+        $this->createAccount();
+        $this->login('/fr-fr/connexion', self::PASSWORD);
+        $this->client->request('GET', '/fr-fr/profil');
+        $this->client->submitForm('Enregistrer', ['email' => 'ana@yopmail.com']);
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertNotNull($this->findUser('ana@example.com'));
     }
 
     public function testShortPasswordIsRejected(): void
@@ -95,6 +198,7 @@ final class AccountControllerTest extends WebTestCase
     public function testInternalTargetIsKeptAfterRegistration(): void
     {
         $this->register('ana@example.com', url: '/fr-fr/inscription?vers=/fr-fr/devenir-hote');
+        $this->verify($this->readCode());
 
         $this->assertResponseRedirects('/fr-fr/devenir-hote');
     }
@@ -118,6 +222,7 @@ final class AccountControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(422);
         $this->assertSelectorTextSame('.form-error', 'Acceptez les conditions d’utilisation pour créer un compte.');
         $this->client->request('POST', '/fr-fr/inscription', $data + ['terms' => '1']);
+        $this->verify($this->readCode());
         $this->assertResponseRedirects('/fr-fr/');
         $acceptance = self::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchAssociative('SELECT a.version, a.accepted_at FROM terms_acceptances a JOIN users u ON u.id = a.user_id WHERE u.email = ?', ['ana@example.com']);
         $this->assertSame('2027-01', $acceptance['version']);
@@ -207,9 +312,27 @@ final class AccountControllerTest extends WebTestCase
         ]));
     }
 
+    private function readCode(): string
+    {
+        preg_match('/>([A-Z\d]{8})</', array_last(self::getMailerMessages())->getHtmlBody(), $matches);
+
+        return $matches[1];
+    }
+
+    private function verify(string $code): void
+    {
+        $this->client->request('POST', '/fr-fr/inscription/verification', ['_csrf_token' => 'csrf-token', 'code' => $code]);
+    }
+
+    private function resend(): void
+    {
+        $this->client->request('POST', '/fr-fr/inscription/code', ['_csrf_token' => 'csrf-token']);
+    }
+
     private function createAccount(): User
     {
         $this->register('ana@example.com');
+        $this->verify($this->readCode());
         $this->client->getCookieJar()->clear();
 
         return $this->findUser('ana@example.com');

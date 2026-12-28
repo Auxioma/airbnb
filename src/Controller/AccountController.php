@@ -3,12 +3,11 @@
 namespace App\Controller;
 
 use App\Entity\Account\User;
-use App\Entity\Account\UserProfile;
-use App\Entity\Reference\Locale;
-use App\Enum\UserStatus;
 use App\Repository\UserRepository;
+use App\Service\DisposableEmails;
 use App\Service\GuestTrips;
 use App\Service\LegalTerms;
+use App\Service\Registrations;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -33,6 +32,7 @@ final class AccountController extends AbstractController
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly UserRepository $users,
+        private readonly DisposableEmails $disposableEmails,
     ) {
     }
 
@@ -50,7 +50,7 @@ final class AccountController extends AbstractController
 
     #[Route('/inscription', name: 'app_register', methods: ['GET', 'POST'])]
     #[IsCsrfTokenValid('register', tokenKey: '_csrf_token', methods: ['POST'])]
-    public function register(Request $request, UserPasswordHasherInterface $hasher, Security $security, LegalTerms $terms): Response
+    public function register(Request $request, UserPasswordHasherInterface $hasher, Registrations $registrations, LegalTerms $terms): Response
     {
         $this->rememberTarget($request);
         if ($this->getUser()) {
@@ -66,36 +66,65 @@ final class AccountController extends AbstractController
         $error = match (true) {
             !$email || '' === $firstname => 'Indiquez un prénom et une adresse e-mail valide.',
             $length < 8 || $length > 1000 => '8 caractères minimum.',
+            $this->disposableEmails->isDisposable($email) => DisposableEmails::ERROR,
             null !== $this->users->findOneByEmail($email) => self::EMAIL_TAKEN,
             $terms->isApproved && !$request->request->getBoolean('terms') => 'Acceptez les conditions d’utilisation pour créer un compte.',
             default => null,
         };
 
         if (!$error) {
-            $user = new User();
-            $user->email = $email;
-            $user->passwordHash = $hasher->hashPassword($user, $password);
-            $user->status = UserStatus::Active;
-            $user->preferredLocale = $this->em->getRepository(Locale::class)->findOneBy(['code' => $request->getLocale()]);
-            $user->profile = new UserProfile();
-            $user->profile->user = $user;
-            $user->profile->firstName = $firstname;
-            $user->profile->lastName = $lastname ?: null;
-            $this->em->persist($user);
-            if ($terms->isApproved) {
-                $this->em->persist($terms->accept($user));
-            }
-            try {
-                $this->em->flush();
-
-                return $security->login($user, 'form_login', 'main') ?? $this->redirectToRoute('app_home');
-            } catch (UniqueConstraintViolationException) {
-                // Le même formulaire a été envoyé deux fois en même temps.
-                $error = self::EMAIL_TAKEN;
+            $error = $registrations->start($email, $firstname, $lastname ?: null, $hasher->hashPassword(new User(), $password), $terms->isApproved);
+            if (!$error) {
+                return $this->redirectToRoute('app_register_verify');
             }
         }
 
         return $this->render('security/register.html.twig', ['error' => $error, 'ask_terms' => $terms->isApproved], new Response(status: 422));
+    }
+
+    /** Le compte est créé ici, quand le visiteur saisit le code reçu par e-mail. */
+    #[Route('/inscription/verification', name: 'app_register_verify', methods: ['GET', 'POST'])]
+    #[IsCsrfTokenValid('register', tokenKey: '_csrf_token', methods: ['POST'])]
+    public function verifyEmail(Request $request, Registrations $registrations, Security $security, LegalTerms $terms): Response
+    {
+        if ($this->getUser()) {
+            return $this->redirectToRoute('app_home');
+        }
+        if (!$email = $registrations->findEmail()) {
+            return $this->redirectToRoute('app_register');
+        }
+        if (!$request->isMethod('POST')) {
+            return $this->render('security/verify_email.html.twig', ['email' => $email]);
+        }
+        if ($error = $registrations->check($request->request->getString('code'))) {
+            return $this->render('security/verify_email.html.twig', ['email' => $email, 'error' => $error], new Response(status: 422));
+        }
+
+        try {
+            $user = $registrations->createUser();
+        } catch (UniqueConstraintViolationException) {
+            // Un autre compte a pris l'adresse depuis l'envoi du code.
+            $registrations->cancel();
+
+            return $this->render('security/register.html.twig', ['error' => self::EMAIL_TAKEN, 'ask_terms' => $terms->isApproved], new Response(status: 422));
+        }
+
+        return $security->login($user, 'form_login', 'main') ?? $this->redirectToRoute('app_home');
+    }
+
+    #[Route('/inscription/code', name: 'app_register_resend', methods: ['POST'])]
+    #[IsCsrfTokenValid('register', tokenKey: '_csrf_token')]
+    public function resendCode(Registrations $registrations): Response
+    {
+        if (!$email = $registrations->findEmail()) {
+            return $this->redirectToRoute('app_register');
+        }
+        if ($error = $registrations->resend()) {
+            return $this->render('security/verify_email.html.twig', ['email' => $email, 'error' => $error], new Response(status: 422));
+        }
+        $this->addFlash('success', 'Un nouveau code vient de partir.');
+
+        return $this->redirectToRoute('app_register_verify');
     }
 
     /** Le pare-feu "main" intercepte cette route. */
@@ -124,6 +153,7 @@ final class AccountController extends AbstractController
         [$email, $firstname, $lastname] = self::readIdentity($request);
         $error = match (true) {
             !$email || '' === $firstname => 'Indiquez un prénom et une adresse e-mail valide.',
+            mb_strtolower($email) !== $user->emailNormalized && $this->disposableEmails->isDisposable($email) => DisposableEmails::ERROR,
             !\in_array($this->users->findOneByEmail($email), [null, $user], true) => self::EMAIL_TAKEN,
             default => null,
         };
