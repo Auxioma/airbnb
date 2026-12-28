@@ -261,12 +261,47 @@ final class AccountControllerTest extends WebTestCase
         $this->login('/fr-fr/connexion', self::PASSWORD);
         $this->client->request('GET', '/fr-fr/profil');
         $this->client->submitForm('Enregistrer', ['firstname' => 'Anna', 'lastname' => '', 'email' => 'anna@example.com']);
+        $this->assertResponseRedirects('/fr-fr/profil/verification');
+        $code = $this->readCode();
+        $this->assertNull($this->findUser('anna@example.com'));
+        $this->client->followRedirect();
+        $this->assertSelectorTextContains('.auth__card', 'anna@example.com');
+        $this->client->submitForm('Valider le code', ['code' => '00000000']);
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertNull($this->findUser('anna@example.com'));
+        $this->client->submitForm('Renvoyer le code');
+        $this->assertResponseRedirects('/fr-fr/profil/verification');
+        $this->assertNotSame($code, $code = $this->readCode());
+        $this->client->followRedirect();
+        $this->client->submitForm('Valider le code', ['code' => $code]);
         $this->assertResponseRedirects('/fr-fr/profil');
         $this->client->followRedirect();
 
         $this->assertSelectorTextSame('.profile__card h2', 'Anna');
         $this->assertNull($this->findUser('anna@example.com')->profile->lastName);
+        $this->assertNotNull($this->findUser('anna@example.com')->emailVerifiedAt);
         $this->assertNull($this->findUser('ana@example.com'));
+    }
+
+    public function testNewEmailTakenBeforeTheVerification(): void
+    {
+        $this->createAccount();
+        $this->login('/fr-fr/connexion', self::PASSWORD);
+        $this->client->request('GET', '/fr-fr/profil');
+        $this->client->submitForm('Enregistrer', ['email' => 'anna@example.com']);
+        $code = $this->readCode();
+        $cookies = $this->client->getCookieJar()->all();
+        $this->client->getCookieJar()->clear();
+        $this->register('anna@example.com');
+        $this->verify($this->readCode());
+        $this->client->getCookieJar()->clear();
+        array_map($this->client->getCookieJar()->set(...), $cookies);
+        $this->client->request('GET', '/fr-fr/profil/verification');
+        $this->client->submitForm('Valider le code', ['code' => $code]);
+
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertSelectorTextSame('.form-error', 'Un compte utilise déjà cette adresse e-mail.');
+        $this->assertNotNull($this->findUser('ana@example.com'));
     }
 
     public function testFormFromAnotherSiteIsRejected(): void

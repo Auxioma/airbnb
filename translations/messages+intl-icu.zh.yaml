@@ -583,6 +583,6 @@
 'Trop de codes demandés. Réessayez dans une heure.': '获取验证码次数过多。请一小时后重试。'
 'L’e-mail n’a pas pu être envoyé. Réessayez plus tard.': '邮件发送失败。请稍后重试。'
 'Votre code de vérification': '您的验证码'
-'Saisissez ce code sur la page d’inscription. Il est valable 15 minutes.': '请在注册页面输入此验证码。有效期为 15 分钟。'
+'Saisissez ce code sur le site. Il est valable 15 minutes.': '请在网站上输入此验证码。有效期为 15 分钟。'
 'Si vous n’avez pas demandé ce code, ignorez cet e-mail.': '如果您没有请求此验证码，请忽略此邮件。'
 'Les adresses e-mail jetables ne sont pas acceptées.': '不接受一次性电子邮箱。'

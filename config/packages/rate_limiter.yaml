@@ -5,7 +5,7 @@ rate_limiter:
         listing: { policy: sliding_window, limit: 60, interval: '1 hour' }
         address: { policy: sliding_window, limit: 200, interval: '10 minutes' }
         privacy: { policy: sliding_window, limit: 10, interval: '1 hour' }
-        # Codes d'inscription envoyés à une même adresse e-mail, puis depuis une même adresse IP.
-        registration_email: { policy: sliding_window, limit: 5, interval: '1 hour' }
-        registration_ip: { policy: sliding_window, limit: 20, interval: '1 hour' }
+        # Codes de vérification envoyés à une même adresse e-mail, puis depuis une même adresse IP.
+        email_code: { policy: sliding_window, limit: 5, interval: '1 hour' }
+        email_code_ip: { policy: sliding_window, limit: 20, interval: '1 hour' }
         report: { policy: sliding_window, limit: 10, interval: '1 hour' }
