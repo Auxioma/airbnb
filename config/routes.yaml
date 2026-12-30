@@ -24,6 +24,11 @@ webhook:
     resource: ../src/Controller/Webhook/
     type: attribute
 
+# robots.txt et sitemap.xml : sans langue.
+seo:
+    resource: ../src/Controller/Seo/
+    type: attribute
+
 # Administration : uniquement en français.
 admin:
     resource: ../src/Controller/Admin/

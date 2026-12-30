@@ -10,9 +10,6 @@ use Twig\Attribute\AsTwigFunction;
 /** Dates, montants, pays et langues affichés dans la langue de la page. */
 final class LocaleExtension
 {
-    /** Un exemple au moins pour chaque forme de pluriel des langues activées. */
-    private const PLURAL_SAMPLES = [0, 1, 2, 3, 5, 7, 11, 20, 100];
-
     /** @param list<string> $locales */
     public function __construct(
         private readonly TranslatorInterface $translator,
@@ -31,17 +28,6 @@ final class LocaleExtension
         }
 
         return $languages;
-    }
-
-    /**
-     * Le JavaScript prend l'exemple de même pluriel que son nombre (Intl.PluralRules).
-     *
-     * @return list<array{int, string}>
-     */
-    #[AsTwigFunction('plural_samples')]
-    public function getPluralSamples(string $message): array
-    {
-        return array_map(fn (int $count): array => [$count, $this->translator->trans($message, ['count' => $count])], self::PLURAL_SAMPLES);
     }
 
     /**

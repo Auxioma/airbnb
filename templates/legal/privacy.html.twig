@@ -16,6 +16,7 @@
         <tr><td>Paiements et factures : montant, date, référence. Le site ne reçoit jamais le numéro de carte.</td><td>Comptabilité et remboursements</td><td>Obligation légale</td><td>{{ field.todo('durée de conservation comptable') }}</td></tr>
         <tr><td>Messages entre voyageurs et hôtes</td><td>Préparer le séjour</td><td>Contrat</td><td>{{ field.todo('durée') }}</td></tr>
         <tr><td>Avis</td><td>Informer les autres voyageurs</td><td>Intérêt légitime</td><td>{{ field.todo('durée') }}</td></tr>
+        <tr><td>Favoris</td><td>Retrouver les logements enregistrés sur tous les appareils</td><td>Contrat</td><td>{{ field.todo('durée') }}</td></tr>
         <tr><td>Hôtes : établissement, adresse, téléphone, photos, numéro d’enregistrement</td><td>Publier les annonces</td><td>Contrat et obligation légale</td><td>{{ field.todo('durée') }}</td></tr>
         <tr><td>Signalements et journal des actions</td><td>Modérer et protéger le site</td><td>Intérêt légitime</td><td>{{ field.todo('durée') }}</td></tr>
     </tbody>
@@ -28,13 +29,15 @@
     <li>Tout le monde voit le prénom de l’auteur d’un avis.</li>
     <li>Stripe traite les paiements des séjours et des abonnements.</li>
     {% if address_search_enabled() %}<li>Google propose des adresses aux hôtes. Il reçoit le texte écrit dans le champ d’adresse, ou la position de l’hôte s’il choisit de l’utiliser.</li>{% endif %}
+    <li>Quand un visiteur affiche une carte, son navigateur charge des images depuis les serveurs d’OpenStreetMap. Ils reçoivent son adresse IP et la zone affichée.</li>
+    <li>OpenStreetMap reçoit aussi le code postal et la ville des logements, sans la rue, pour les placer sur la carte.</li>
     <li>L’hébergeur du site : {{ field.show(publisher.host, 'nom de l’hébergeur') }}.</li>
     <li>Le service d’envoi des e-mails : {{ field.show(publisher.mail_provider, 'nom du service') }}.</li>
 </ul>
 <p>Transferts hors de l’Union européenne : {{ field.todo('pays et garanties, en particulier pour Stripe') }}.</p>
 
 <h2>Cookies et stockage dans le navigateur</h2>
-<p>Le site utilise un seul cookie, le cookie de session, nécessaire pour rester connecté et pour garder le pays, la langue et la devise choisis. Il enregistre aussi dans le navigateur des choix comme les favoris, et l’annonce qu’un hôte est en train de créer, avec ses photos. Il n’utilise pas de publicité. Il compte les affichages de chaque annonce, sans enregistrer qui l’a vue.</p>
+<p>Le site utilise un seul cookie, le cookie de session, nécessaire pour rester connecté et pour garder le pays, la langue et la devise choisis. Il enregistre aussi dans le navigateur les favoris d’un visiteur sans compte, et l’annonce qu’un hôte est en train de créer, avec ses photos. Il n’utilise pas de publicité. Il compte les affichages de chaque annonce, sans enregistrer qui l’a vue.</p>
 
 <h2>Vos droits</h2>
 <p>Vous pouvez télécharger vos données, les corriger, vous opposer à une utilisation ou supprimer votre compte depuis la page <a href="{{ path('app_privacy') }}">Mes données personnelles</a>. Nous répondons en un mois au maximum.</p>

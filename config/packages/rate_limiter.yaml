@@ -8,4 +8,6 @@ rate_limiter:
         # Codes de vérification envoyés à une même adresse e-mail, puis depuis une même adresse IP.
         email_code: { policy: sliding_window, limit: 5, interval: '1 hour' }
         email_code_ip: { policy: sliding_window, limit: 20, interval: '1 hour' }
+        # Essais du mot de passe actuel, pour le changer depuis le profil.
+        password: { policy: sliding_window, limit: 10, interval: '1 hour' }
         report: { policy: sliding_window, limit: 10, interval: '1 hour' }

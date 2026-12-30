@@ -5,6 +5,10 @@
     country: establishment.address.country.iso2|default,
 }) %}
 
+{% set is_indexable = listings is not empty %}
+{% set seo_description = owner.description %}
+{% set seo_image = (listings|first).photos|default([])|first|default %}
+
 {% block title %}{{ owner.publicName }}, {{ place.city }} | Worliva{% endblock %}
 
 {% block body %}

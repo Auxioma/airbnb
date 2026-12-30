@@ -158,10 +158,13 @@ final class BookingTest extends WebTestCase
         $this->assertStringStartsWith('https://checkout.stripe.com/', $this->client->getResponse()->headers->get('Location'));
         $this->assertEquals(2, $this->db()->fetchOne('SELECT COUNT(*) FROM bookings'));
 
+        // La recherche ne propose plus le logement pour ces dates.
         [$from] = $this->stay();
-        $this->client->request('GET', '/fr-fr/');
-        $periods = json_decode($this->client->getCrawler()->filter('[data-results] [data-listing]')->reduce(static fn ($card) => $card->filter('[data-favorite="'.self::INSTANT.'"]')->count() > 0)->attr('data-unavailable'), true);
-        $this->assertContains([$from->format('Y-m-d'), $from->modify('+5 days')->format('Y-m-d')], $periods);
+        foreach ([[3, false], [15, true]] as [$offset, $isFound]) {
+            $checkin = $from->modify("+$offset days");
+            $crawler = $this->client->request('GET', '/fr-fr/logements', ['destination' => $this->findCity(self::INSTANT), 'arrivee' => $checkin->format('d/m/Y'), 'depart' => $checkin->modify('+5 days')->format('d/m/Y')]);
+            $this->assertCount((int) $isFound, $crawler->filter('[data-favorite="'.self::INSTANT.'"]'));
+        }
     }
 
     public function testFormSentTwiceCreatesOneBookingAndOnePayment(): void
@@ -469,6 +472,11 @@ final class BookingTest extends WebTestCase
         $account->canReceivePayments = true;
         $em->persist($account);
         $em->flush();
+    }
+
+    private function findCity(string $reference): string
+    {
+        return $this->db()->fetchOne('SELECT c.canonical_name FROM listings l JOIN properties p ON p.id = l.property_id JOIN addresses a ON a.id = p.address_id JOIN cities c ON c.id = a.city_id WHERE l.public_reference = ?', [$reference]);
     }
 
     private function db(): Connection

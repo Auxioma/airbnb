@@ -71,7 +71,7 @@ final class HostListingTest extends WebTestCase
         $this->assertSelectorTextNotContains('body', '12 rue Inventée');
         $this->assertSelectorCount(8, '.gallery img');
         $this->assertSelectorTextSame('.gallery__item:nth-child(6) .gallery__more', '+2');
-        $this->client->request('GET', '/fr-fr/');
+        $this->client->request('GET', '/fr-fr/logements');
         $this->assertSelectorExists('[data-favorite="'.$reference.'"]');
 
         $photo = $this->db()->fetchAssociative('SELECT a.* FROM media_assets a JOIN listing_media m ON m.media_asset_id = a.id WHERE m.is_cover AND a.storage_provider = ?', ['local']);

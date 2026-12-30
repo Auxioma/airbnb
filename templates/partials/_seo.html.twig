@@ -1,0 +1,28 @@
+{#
+    Variables qu'une page peut définir :
+    is_indexable (false : pas dans les moteurs de recherche), canonical_query (paramètres utiles de l'adresse),
+    seo_description, seo_image.
+#}
+{% set description = seo_description|default('Réservez une maison, une chambre d’hôtes, un hôtel ou un appartement directement auprès de l’hôte.'|trans)|striptags|replace({"\n": ' ', "\r": ''})|trim %}
+{% set description = description|length > 160 ? description|slice(0, 159) ~ '…' : description %}
+<meta name="description" content="{{ description }}">
+<meta property="og:description" content="{{ description }}">
+<meta property="og:site_name" content="Worliva">
+{% if seo_image|default %}<meta property="og:image" content="{{ absolute_url(asset(seo_image)) }}">{% endif %}
+
+{# Pas de "default" ici : ce filtre remplace aussi false. #}
+{% if not (is_indexable ?? true) %}
+    <meta name="robots" content="noindex">
+{% elseif app.current_route and not app.user %}
+    {% set parameters = app.current_route_parameters|merge(canonical_query|default({})) %}
+    {% set query = canonical_query|default({})|url_encode %}
+    <link rel="canonical" href="{{ url(app.current_route, parameters) }}">
+    <meta property="og:url" content="{{ url(app.current_route, parameters) }}">
+    {% for choices in regions() %}
+        {% for choice in choices %}
+            <link rel="alternate" hreflang="{{ choice.locale }}-{{ choice.country }}" href="{{ url(app.current_route, parameters|merge({_country: choice.country|lower, _locale: choice.locale})) }}">
+        {% endfor %}
+    {% endfor %}
+    {# Sans "/be-fr", l'adresse mène à la région du visiteur. #}
+    <link rel="alternate" hreflang="x-default" href="{{ app.request.schemeAndHttpHost ~ app.request.baseUrl ~ app.request.pathInfo|slice(6) ~ (query ? '?' ~ query) }}">
+{% endif %}

@@ -1,6 +1,9 @@
 # yaml-language-server: $schema=../schema.json
 twig:
     file_name_pattern: '*.twig'
+    globals:
+        map_tile_url: '%env(MAP_TILE_URL)%'
+        map_attribution: '%env(MAP_ATTRIBUTION)%'
 
 when@test:
     twig:

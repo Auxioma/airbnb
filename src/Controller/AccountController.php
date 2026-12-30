@@ -8,6 +8,7 @@ use App\Service\DisposableEmails;
 use App\Service\EmailCodes;
 use App\Service\GuestTrips;
 use App\Service\LegalTerms;
+use App\Service\Passwords;
 use App\Service\Registrations;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
@@ -65,10 +66,9 @@ final class AccountController extends AbstractController
 
         [$email, $firstname, $lastname] = self::readIdentity($request);
         $password = $request->request->getString('password');
-        $length = mb_strlen($password);
         $error = match (true) {
             !$email || '' === $firstname => 'Indiquez un prénom et une adresse e-mail valide.',
-            $length < 8 || $length > 1000 => '8 caractères minimum.',
+            !Passwords::isLengthValid($password) => '8 caractères minimum.',
             $this->disposableEmails->isDisposable($email) => DisposableEmails::ERROR,
             null !== $this->users->findOneByEmail($email) => self::EMAIL_TAKEN,
             $terms->isApproved && !$request->request->getBoolean('terms') => 'Acceptez les conditions d’utilisation pour créer un compte.',

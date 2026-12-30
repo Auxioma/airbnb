@@ -7,13 +7,6 @@ const one = (selector, root = document) => root.querySelector(selector);
 
 const lang = document.documentElement.lang;
 const texts = JSON.parse(one('#translations').textContent);
-const pluralRules = new Intl.PluralRules(lang);
-// samples : [[nombre, texte], ...], voir LocaleExtension::getPluralSamples().
-const plural = (samples, count) => {
-    const form = pluralRules.select(count);
-    const [number, text] = samples.find(([n]) => n === count) ?? samples.find(([n]) => pluralRules.select(n) === form) ?? samples.at(-1);
-    return text.replace(number, count);
-};
 
 const store = {
     get(key, fallback) {
@@ -35,7 +28,10 @@ function toast(message) {
 }
 
 /* ---------- Favoris ---------- */
-const favorites = new Set(store.get('favorites', []));
+// Présent seulement pour un utilisateur connecté : ses favoris sont dans son compte, ceux d'un visiteur dans son navigateur.
+const account = JSON.parse(one('#favorites')?.textContent ?? 'null');
+const localFavorites = store.get('favorites', []);
+const favorites = new Set([...(account?.references ?? []), ...localFavorites]);
 const favoriteButtons = all('[data-favorite]');
 // Un logement peut apparaître dans plusieurs rangées : on met à jour tous ses cœurs.
 const renderFavorites = () => favoriteButtons.forEach((button) => {
@@ -44,26 +40,56 @@ const renderFavorites = () => favoriteButtons.forEach((button) => {
     button.setAttribute('aria-pressed', active);
     if (label) label.textContent = active ? texts.saved : texts.save;
 });
-favoriteButtons.forEach((button) => button.addEventListener('click', () => {
-    const id = button.dataset.favorite;
+// Une requête à la fois : deux clics rapides arrivent au serveur dans le bon ordre.
+let favoriteQueue = Promise.resolve();
+const saveFavorite = (values) => favoriteQueue = favoriteQueue.then(async () => {
+    const body = new URLSearchParams([...values, ['_csrf_token', account.token]]);
+    // keepalive : la requête se termine même si l'utilisateur ouvre une autre page.
+    const response = await fetch(account.url, { method: 'POST', body, keepalive: true }).catch(() => null);
+    // Une session terminée redirige vers la connexion : seul le code 204 confirme l'enregistrement.
+    return response?.status === 204;
+});
+const toggleFavorite = (id) => {
     favorites.has(id) ? favorites.delete(id) : favorites.add(id);
-    store.set('favorites', [...favorites]);
     renderFavorites();
+    showFavorites();
+};
+favoriteButtons.forEach((button) => button.addEventListener('click', async () => {
+    const id = button.dataset.favorite;
+    toggleFavorite(id);
+    if (!account) {
+        store.set('favorites', [...favorites]);
+    } else if (!await saveFavorite([[favorites.has(id) ? 'ajouter[]' : 'retirer', id]])) {
+        toggleFavorite(id);
+        toast(account.error);
+    }
 }));
-renderFavorites();
 
 /* ---------- Page Favoris ---------- */
 const favoritesPage = one('[data-favorites-page]');
-if (favoritesPage) {
-    const showFavorites = () => {
-        const cards = all('[data-listing]', favoritesPage);
-        cards.forEach((card) => { card.hidden = !favorites.has(one('[data-favorite]', card).dataset.favorite); });
-        one('[data-empty]', favoritesPage).hidden = cards.some((card) => !card.hidden);
-    };
-    favoritesPage.addEventListener('click', (event) => {
-        if (event.target.closest('[data-favorite]')) showFavorites();
+function showFavorites() {
+    if (!favoritesPage) return;
+    const cards = all('[data-listing]', favoritesPage);
+    cards.forEach((card) => { card.hidden = !favorites.has(one('[data-favorite]', card).dataset.favorite); });
+    one('[data-empty]', favoritesPage).hidden = cards.some((card) => !card.hidden);
+}
+renderFavorites();
+showFavorites();
+// Le serveur ne connaît pas les favoris d'un visiteur : l'adresse les lui donne.
+if (favoritesPage && !account) {
+    const asked = (new URLSearchParams(location.search).get('annonces') ?? '').split(',');
+    const wanted = [...favorites].slice(0, 200);
+    if (wanted.some((id) => !asked.includes(id))) location.replace(`?annonces=${wanted.map(encodeURIComponent).join(',')}`);
+}
+
+// Les favoris choisis avant la connexion passent dans le compte.
+if (account && localFavorites.length) {
+    saveFavorite(localFavorites.slice(0, 200).map((id) => ['ajouter[]', id])).then((isSaved) => {
+        if (!isSaved) return;
+        store.set('favorites', []);
+        // Le serveur n'a pas encore affiché les cartes de ces logements.
+        if (favoritesPage) location.reload();
     });
-    showFavorites();
 }
 
 /* ---------- Carrousel des cartes ---------- */
@@ -104,11 +130,13 @@ all('[data-row]').forEach((row) => {
 });
 
 /* ---------- Dates et voyageurs (conservés entre l'accueil et la fiche) ---------- */
-const trip = store.get('trip', {});
 const checkin = one('[data-checkin]');
 const checkout = one('[data-checkout]');
 const guestsSelect = one('[data-guests-select]');
 const DATE_FORMAT = 'dd/mm/yy';
+// Sur la page de résultats, l'adresse décide du séjour, et la fiche d'un logement le reprend.
+const isResults = Boolean(one('[data-search="results"]'));
+const trip = isResults ? { checkin: checkin.value, checkout: checkout.value, guests: guestsSelect.value } : store.get('trip', {});
 
 const addDays = (date, days) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
 const saveTrip = () => store.set('trip', {
@@ -159,6 +187,7 @@ if (checkin && checkout && guestsSelect) {
 
     if (trip.guests && one(`option[value="${Number(trip.guests)}"]`, guestsSelect)) guestsSelect.value = trip.guests;
     guestsSelect.addEventListener('change', changed);
+    if (isResults) saveTrip();
     updateTotal();
 }
 
@@ -199,68 +228,34 @@ all('[data-checkout-form], [data-pay-form]').forEach((form) => {
     window.addEventListener('pageshow', () => { button.disabled = false; });
 });
 
-/* ---------- Recherche et catégories ---------- */
+/* ---------- Recherche ---------- */
 const search = one('[data-search]');
 if (search) {
-    const results = one('[data-results]');
-    const sections = one('[data-home-sections]');
-    const cards = all('[data-listing]', results);
-    const categories = all('[data-category]');
-    const normalize = (text) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
-    let category = '';
+    // L'adresse ne garde que les champs remplis.
+    search.addEventListener('formdata', ({ formData }) => {
+        for (const [name, value] of [...formData]) {
+            if (!value || (name === 'zone' && formData.get('destination')) || (name === 'voyageurs' && value === '1') || (name === 'tri' && value === 'recent')) formData.delete(name);
+        }
+    });
+    one('[data-sort]')?.addEventListener('change', () => search.requestSubmit());
+}
 
-    const filter = () => {
-        const place = normalize(search.elements.place.value);
-        const guests = Number(guestsSelect.value);
-        const active = Boolean(place || category || guests > 1 || (checkin.value && checkout.value));
-        const start = $(checkin).datepicker('getDate');
-        const end = $(checkout).datepicker('getDate');
-        const isFree = (card) => !start || !end
-            || !JSON.parse(card.dataset.unavailable).some(([from, to]) => from < isoDate(end) && isoDate(start) < to);
-        results.hidden = !active;
-        sections.hidden = active;
-        let count = 0;
-        cards.forEach((card) => {
-            const visible = normalize(card.dataset.place).includes(place)
-                && Number(card.dataset.guests) >= guests
-                && isFree(card)
-                && (!category || card.dataset.categories.split(' ').includes(category));
-            card.hidden = !visible;
-            if (visible) count += 1;
-        });
-        one('[data-empty]').hidden = count > 0;
-        one('[data-results-head]').hidden = count === 0;
-        one('[data-count]').textContent = plural(texts.listings, count);
-    };
-    const selectCategory = (value) => {
-        category = value;
-        categories.forEach((button) => {
-            const active = button.dataset.category === value;
-            button.classList.toggle('is-active', active);
-            button.setAttribute('aria-pressed', active);
-        });
-        filter();
-    };
-
-    categories.forEach((button) => button.addEventListener('click', () => selectCategory(button.dataset.category)));
-    search.addEventListener('submit', (event) => { event.preventDefault(); filter(); });
-    all('[data-reset]').forEach((button) => button.addEventListener('click', () => {
-        search.elements.place.value = '';
-        guestsSelect.value = '1';
-        [checkin, checkout].forEach((input) => $(input).datepicker('setDate', null));
-        saveTrip();
-        history.replaceState(null, '', location.pathname);
-        selectCategory('');
-    }));
-
-    // Liens « destination » : /?destination=Nice
-    const destination = new URLSearchParams(location.search).get('destination');
-    if (destination) {
-        search.elements.place.value = destination;
-        guestsSelect.value = '1';
-        filter();
+/* ---------- Carte ---------- */
+async function showMap(element) {
+    try {
+        const { createMap } = await import('./map.js');
+        await createMap(element);
+    } catch {
+        toast(element.dataset.error);
     }
 }
+all('[data-map][data-points]').forEach(showMap);
+all('[data-map-open]').forEach((button) => button.addEventListener('click', () => {
+    const element = document.getElementById(button.dataset.mapOpen);
+    element.parentElement.hidden = false;
+    button.hidden = true;
+    showMap(element);
+}));
 
 /* ---------- Messages ---------- */
 const messages = one('[data-messages]');

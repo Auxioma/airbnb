@@ -56,7 +56,7 @@ final class EstablishmentFixturesTest extends KernelTestCase
     {
         $em = self::getContainer()->get(EntityManagerInterface::class);
         $db = $em->getConnection();
-        $db->executeStatement('TRUNCATE users, organizations, locales, currencies, countries, listing_purposes, property_types, amenities, fee_types, roles, media_assets CASCADE');
+        $db->executeStatement('TRUNCATE users, organizations, locales, currencies, countries, listing_purposes, property_types, amenities, fee_types, roles, media_assets, promotion_codes CASCADE');
 
         $command = new CommandTester((new Application(self::$kernel))->find('doctrine:fixtures:load'));
         // Le second chargement ne doit rien ajouter.

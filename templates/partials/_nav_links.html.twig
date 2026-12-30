@@ -1,6 +1,6 @@
 {% set route = app.request.attributes.get('_route') %}
 {% for link in [
-    {route: 'app_home', label: 'Logements'|trans, icon: 'la-home', active: ['app_home', 'app_listing_show']},
+    {route: 'app_home', label: 'Logements'|trans, icon: 'la-home', active: ['app_home', 'app_search', 'app_listing_show']},
     {route: 'app_experiences', label: 'Expériences'|trans, icon: 'la-hiking', active: ['app_experiences']},
     {route: 'app_services', label: 'Services'|trans, icon: 'la-concierge-bell', active: ['app_services']},
 ] %}

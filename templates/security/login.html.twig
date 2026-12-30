@@ -18,6 +18,7 @@
                 <button type="button" data-toggle-password="password">{{ 'Afficher'|trans }}</button>
             </div>
 
+            <p class="auth__help"><a href="{{ path('app_password_forgot') }}">{{ 'Mot de passe oublié ?'|trans }}</a></p>
             <button type="submit" class="button-primary">{{ 'Se connecter'|trans }}</button>
         </form>
         <p class="auth__switch">{{ 'Pas encore de compte ?'|trans }} <a href="{{ path('app_register') }}">{{ 'Inscription'|trans }}</a></p>

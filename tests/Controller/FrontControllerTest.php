@@ -35,11 +35,9 @@ final class FrontControllerTest extends WebTestCase
         $published = self::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne("SELECT COUNT(*) FROM listings WHERE status = 'published'");
         $this->client->request('GET', '/fr-fr/');
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorCount($published, '[data-results] [data-listing]');
         $this->assertSelectorTextNotContains('body', 'Tannelried');
-
-        $this->client->request('GET', '/fr-fr/favoris');
-        $this->assertSelectorCount($published, '[data-listing]');
+        $this->client->request('GET', '/fr-fr/logements');
+        $this->assertSelectorTextSame('h1', $published.' logements');
 
         // DEMO-10 attend la modération.
         foreach (['DEMO-10-1', 'INCONNU'] as $reference) {
@@ -81,10 +79,10 @@ final class FrontControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextSame('h1', 'Maison Corvelune');
         $this->assertSelectorTextContains('.page-intro', 'Chambres d’hôtes dans une maison en pierre du Périgord noir.');
-        $this->assertSelectorCount(2, '[data-listing][data-categories~="guest_house"]');
+        $this->assertSelectorCount(2, '[data-listing]');
 
         $this->client->request('GET', '/fr-fr/etablissement/pre-tournelou');
-        $this->assertSelectorCount(2, '[data-listing][data-categories~="cottage"]');
+        $this->assertSelectorCount(2, '[data-listing]');
 
         // Pension Tannelried n'a aucune annonce publiée.
         foreach (['pension-tannelried', 'inconnu'] as $slug) {

@@ -1,0 +1,45 @@
+{# criteria (facultatif), destinations, categories #}
+{% set criteria = criteria|default(null) %}
+<section class="search-section page-width" id="recherche">
+    <form class="search-bar" id="recherche-form" action="{{ path('app_search') }}" method="get" data-search{% if criteria %}="results"{% endif %} role="search">
+        {% if criteria and criteria.category %}<input type="hidden" name="categorie" value="{{ criteria.category }}">{% endif %}
+        {% if criteria and criteria.hasMap %}
+            <input type="hidden" name="carte" value="1">
+            <input type="hidden" name="zone" value="{{ criteria.zone ? criteria.zone|join(',') }}" data-zone>
+        {% endif %}
+        <div class="search-bar__field search-bar__field--place">
+            <label for="place">{{ 'Destination'|trans }}</label>
+            <input type="text" id="place" name="destination" value="{{ criteria.destination ?? '' }}" placeholder="{{ 'Ville ou pays'|trans }}" autocomplete="off" maxlength="100" list="places">
+            <datalist id="places">
+                {% for country in destinations|map(c => c|country_name)|reduce((all, name) => all|merge({(name): name}), {})|sort %}<option value="{{ country }}"></option>{% endfor %}
+                {% for city in destinations|keys %}<option value="{{ city }}"></option>{% endfor %}
+            </datalist>
+        </div>
+        <div class="search-bar__field">
+            <label for="checkin">{{ 'Arrivée'|trans }}</label>
+            <input type="text" id="checkin" name="arrivee" value="{{ criteria.checkin ?? null ? criteria.checkin|date('d/m/Y') }}" data-checkin placeholder="{{ 'Quand ?'|trans }}" autocomplete="off" readonly>
+        </div>
+        <div class="search-bar__field">
+            <label for="checkout">{{ 'Départ'|trans }}</label>
+            <input type="text" id="checkout" name="depart" value="{{ criteria.checkout ?? null ? criteria.checkout|date('d/m/Y') }}" data-checkout placeholder="{{ 'Quand ?'|trans }}" autocomplete="off" readonly>
+        </div>
+        <div class="search-bar__field">
+            <label for="guests">{{ 'Voyageurs'|trans }}</label>
+            <select id="guests" name="voyageurs" data-guests-select>
+                {% for n in 1..constant('App\\Service\\SearchCriteria::MAX_GUESTS') %}<option value="{{ n }}"{% if n == (criteria.guests ?? 1) %} selected{% endif %}>{{ 'guests'|trans({count: n}) }}</option>{% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="search-bar__submit"><i class="las la-search" aria-hidden="true"></i><span>{{ 'Rechercher'|trans }}</span></button>
+    </form>
+</section>
+
+{% set query = criteria ? criteria.toQuery : {} %}
+{% set current = criteria.category ?? '' %}
+<nav class="category-bar" aria-label="{{ 'Filtrer par catégorie'|trans }}">
+    <div class="page-width category-bar__inner">
+        <a href="{{ path(criteria ? 'app_search' : 'app_home', query|filter((v, k) => k != 'categorie')) }}" class="category{% if not current %} is-active{% endif %}"{% if not current %} aria-current="true"{% endif %}><i class="las la-globe-europe" aria-hidden="true"></i>{{ 'Tout'|trans }}</a>
+        {% for key, category in categories %}
+            <a href="{{ path('app_search', query|merge({categorie: key})) }}" class="category{% if current == key %} is-active{% endif %}"{% if current == key %} aria-current="true"{% endif %}><i class="las {{ category.icon }}" aria-hidden="true"></i>{{ category.label }}</a>
+        {% endfor %}
+    </div>
+</nav>

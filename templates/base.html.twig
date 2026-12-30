@@ -4,17 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Worliva: {{ 'Logements et séjours'|trans }}{% endblock %}</title>
+    <meta property="og:title" content="{{ block('title') }}">
     <link rel="icon" href="{{ asset('images/logo/worliva-icone.svg') }}">
-
-    {% if app.current_route and not app.user %}
-        {% for choices in regions() %}
-            {% for choice in choices %}
-                <link rel="alternate" hreflang="{{ choice.locale }}-{{ choice.country }}" href="{{ url(app.current_route, app.current_route_parameters|merge({_country: choice.country|lower, _locale: choice.locale})) }}">
-            {% endfor %}
-        {% endfor %}
-        {# Sans "/be-fr", l'adresse mène à la région du visiteur. #}
-        <link rel="alternate" hreflang="x-default" href="{{ app.request.schemeAndHttpHost ~ app.request.baseUrl ~ app.request.pathInfo|slice(6) }}">
-    {% endif %}
+    {{ include('partials/_seo.html.twig') }}
 
     {% block stylesheets %}
         <link rel="stylesheet" href="{{ asset('css/bootstrap.min.css') }}">
@@ -35,9 +27,17 @@
             hide: 'Masquer'|trans,
             previous: 'Précédent'|trans,
             next: 'Suivant'|trans,
-            listings: plural_samples('listings'),
             calendar: calendar_names(),
         }|json_encode|raw }}</script>
+        {% if app.user %}
+            {# Favoris du compte. Sans cet élément, app.js garde les favoris dans le navigateur. #}
+            <script type="application/json" id="favorites">{{ {
+                url: path('app_favorites_save'),
+                token: csrf_token('favorite'),
+                references: favorite_references(app.user),
+                error: 'Le favori n’a pas été enregistré. Réessayez.'|trans,
+            }|json_encode|raw }}</script>
+        {% endif %}
         {# Scripts du template : "defer" garde l'ordre, app.js (module) passe en dernier. #}
         <script src="{{ asset('js/jquery-3.7.1.min.js') }}" defer></script>
         <script src="{{ asset('js/boostrap.bundle.min.js') }}" defer></script>

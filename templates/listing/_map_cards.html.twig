@@ -1,0 +1,12 @@
+<ul class="map-cards">
+    {% for listing in listings %}
+        <li><a href="{{ path('app_listing_show', {id: listing.id}) }}">
+            {% if listing.photos %}<img src="{{ asset(listing.photos|first) }}" alt="" width="96" height="96">{% endif %}
+            <span>
+                <strong>{{ listing.title }}</strong>
+                <span>{{ 'guests'|trans({count: listing.guests}) }}{% if listing.rating %} · <i class="las la-star" aria-hidden="true"></i> {{ listing.rating|local_number(2) }}{% endif %}</span>
+                <span>{{ '{price} par nuit'|trans({price: '<strong>' ~ listing.price|display_money(listing.currency) ~ '</strong>'})|raw }}</span>
+            </span>
+        </a></li>
+    {% endfor %}
+</ul>

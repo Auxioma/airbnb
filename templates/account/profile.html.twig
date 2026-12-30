@@ -40,6 +40,24 @@
                 <input type="email" id="email" name="email" value="{{ posted.email|default }}" class="common-input" autocomplete="email" required>
                 <button type="submit" class="button-dark">{{ 'Enregistrer'|trans }}</button>
             </form>
+
+            <h2 id="mot-de-passe" class="profile__password">{{ 'Mot de passe'|trans }}</h2>
+            {% for message in app.flashes('password_error') %}<p class="form-error" role="alert">{{ message|trans }}</p>{% endfor %}
+            <form method="post" action="{{ path('app_profile_password') }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('profile') }}">
+                <label for="current_password">{{ 'Mot de passe actuel'|trans }}</label>
+                <div class="password-field">
+                    <input type="password" id="current_password" name="current_password" class="common-input" autocomplete="current-password" required>
+                    <button type="button" data-toggle-password="current_password">{{ 'Afficher'|trans }}</button>
+                </div>
+                <label for="new_password">{{ 'Nouveau mot de passe'|trans }}</label>
+                <div class="password-field">
+                    <input type="password" id="new_password" name="new_password" class="common-input" autocomplete="new-password" minlength="8" aria-describedby="password-help" required>
+                    <button type="button" data-toggle-password="new_password">{{ 'Afficher'|trans }}</button>
+                </div>
+                <p class="auth__help" id="password-help">{{ '8 caractères minimum.'|trans }}</p>
+                <button type="submit" class="button-dark">{{ 'Modifier le mot de passe'|trans }}</button>
+            </form>
         </section>
     </div>
 </div>

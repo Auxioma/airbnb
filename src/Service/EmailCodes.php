@@ -38,11 +38,12 @@ final class EmailCodes
     /**
      * Le nouveau code remplace le précédent.
      *
-     * @param array{email: string, ...} $data données à garder jusqu'à la vérification
+     * @param array{email: string, ...} $data        données à garder jusqu'à la vérification
+     * @param bool                      $isDelivered false pour garder un code que personne ne reçoit, avec les mêmes limites
      *
      * @return string|null erreur à afficher
      */
-    public function send(string $key, array $data): ?string
+    public function send(string $key, array $data, bool $isDelivered = true): ?string
     {
         if (!$this->ipLimiter->create($this->requests->getCurrentRequest()->getClientIp())->consume()->isAccepted()
             || !$this->emailLimiter->create(mb_strtolower($data['email']))->consume()->isAccepted()) {
@@ -57,7 +58,9 @@ final class EmailCodes
             ->htmlTemplate('email/verification_code.html.twig')
             ->context(['lang' => $this->translator->getLocale(), 'code' => $code]);
         try {
-            $this->mailer->send($email);
+            if ($isDelivered) {
+                $this->mailer->send($email);
+            }
         } catch (TransportExceptionInterface) {
             return 'L’e-mail n’a pas pu être envoyé. Réessayez plus tard.';
         }

@@ -6,9 +6,11 @@ framework:
             - authenticate
             - logout
             - register
+            - password
             - profile
             - switch_user
             - booking
+            - favorite
             - host
             - message
             - report

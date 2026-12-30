@@ -1,0 +1,5 @@
+{# id, label, attributes (data-* de la carte) #}
+<div class="map" id="{{ id }}" role="region" aria-label="{{ label }}" data-map
+    data-tiles="{{ map_tile_url }}" data-attribution="{{ map_attribution }}"
+    data-zoom-in="{{ 'Zoom avant'|trans }}" data-zoom-out="{{ 'Zoom arrière'|trans }}" data-error="{{ 'La carte est indisponible. Réessayez.'|trans }}"
+    {%- for name, value in attributes %} data-{{ name }}="{{ value }}"{% endfor %}></div>

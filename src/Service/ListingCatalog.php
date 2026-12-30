@@ -8,6 +8,8 @@ use App\Entity\Catalog\Amenity;
 use App\Entity\Catalog\Listing;
 use App\Entity\Catalog\ListingMedia;
 use App\Entity\Catalog\PropertyAmenity;
+use App\Entity\Catalog\PropertyType;
+use App\Entity\Reference\Address;
 use App\Entity\Social\Review;
 use App\Enum\ListingStatus;
 use App\Enum\MediaStatus;
@@ -21,6 +23,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /** Annonces publiées à la nuit, préparées pour les templates du site public. */
 final class ListingCatalog
 {
+    /** Onglets des catégories, dans cet ordre (demande du 24 décembre 2026). Les rangées de l'accueil gardent toutes les catégories. */
+    private const TABS = ['apartment', 'hotel', 'house', 'pool', 'residence', 'room', 'studio'];
+
     private const TYPE_ICONS = [
         'apartment' => 'la-city',
         'house' => 'la-home',
@@ -67,12 +72,6 @@ final class ListingCatalog
     ) {
     }
 
-    /** @return list<array<string, mixed>> */
-    public function findAll(): array
-    {
-        return $this->toViews($this->findPublished());
-    }
-
     /** @return array<string, mixed>|null */
     public function find(string $reference): ?array
     {
@@ -87,8 +86,66 @@ final class ListingCatalog
         return $this->toViews($this->findPublished(owner: $owner));
     }
 
-    /** @return list<Listing> */
-    private function findPublished(?string $reference = null, ?OwnerProfile $owner = null): array
+    /**
+     * @param list<string> $references
+     *
+     * @return list<array<string, mixed>> dans l'ordre des références
+     */
+    public function findByReferences(array $references): array
+    {
+        $listings = $references ? array_column($this->toViews($this->findPublished($references)), null, 'id') : [];
+
+        return array_values(array_intersect_key(array_replace(array_flip($references), $listings), $listings));
+    }
+
+    /**
+     * @param list<string> $codes
+     *
+     * @return array<string, array{icon: string, label: string}> par code
+     */
+    public function findTypes(array $codes): array
+    {
+        $types = [];
+        foreach ($this->em->getRepository(PropertyType::class)->findBy(['code' => $codes], ['code' => 'ASC']) as $type) {
+            $types[$type->code] = $this->type($type);
+        }
+
+        return $types;
+    }
+
+    /**
+     * @param list<string> $codes
+     *
+     * @return array<string, array{icon: string, label: string}> par code
+     */
+    public function findAmenities(array $codes): array
+    {
+        $amenities = [];
+        foreach ($this->em->getRepository(Amenity::class)->findBy(['code' => $codes], ['sortOrder' => 'ASC', 'code' => 'ASC']) as $amenity) {
+            $amenities[$amenity->code] = $this->amenity($amenity);
+        }
+
+        return $amenities;
+    }
+
+    /**
+     * @param array{types: list<string>, amenities: list<string>} $choices
+     *
+     * @return array<string, array{icon: string, label: string}> onglets, par code
+     */
+    public function findTabs(array $choices): array
+    {
+        $categories = $this->findTypes(array_intersect($choices['types'], self::TABS)) + $this->findAmenities(array_intersect($choices['amenities'], self::TABS));
+
+        return array_intersect_key(array_replace(array_flip(self::TABS), $categories), $categories);
+    }
+
+    /**
+     * @param string|list<string>|null $reference
+     *
+     * @return list<Listing>
+     */
+    private function findPublished(string|array|null $reference = null, ?OwnerProfile $owner = null): array
     {
         $query = $this->em->createQueryBuilder()
             ->select('l', 't', 'p', 'type', 'a', 'city', 'country', 'currency', 'owner')
@@ -108,7 +165,7 @@ final class ListingCatalog
             ->setParameter('now', new \DateTimeImmutable(), Types::DATETIMETZ_IMMUTABLE)
             ->setParameter('period', PricePeriod::Night);
         if (null !== $reference) {
-            $query->andWhere('l.publicReference = :reference')->setParameter('reference', $reference);
+            $query->andWhere('l.publicReference IN (:reference)')->setParameter('reference', $reference);
         }
         if (null !== $owner) {
             $query->andWhere('l.ownerProfile = :owner')->setParameter('owner', $owner);
@@ -154,7 +211,7 @@ final class ListingCatalog
             $type = $property->propertyType;
             $propertyAmenities = $amenities[(string) $property->id] ?? [];
             $listingReviews = $reviews[$id] ?? [];
-            $categories = [$type->code => ['label' => $this->label($type->translations, $type->code), 'icon' => self::TYPE_ICONS[$type->code] ?? 'la-home']];
+            $categories = [$type->code => $this->type($type)];
             if (isset($propertyAmenities['pool'])) {
                 $categories['pool'] = $propertyAmenities['pool'];
             }
@@ -168,6 +225,7 @@ final class ListingCatalog
                 'host_slug' => $listing->ownerProfile->slug,
                 'city' => $property->address->city->canonicalName,
                 'country' => $property->address->country->iso2,
+                'position' => $this->position($property->address),
                 'price' => $listing->priceAmountMinor / 10 ** $listing->currency->minorUnit,
                 'currency' => $listing->currency->code,
                 'space' => $property->guestSpace?->label(),
@@ -194,10 +252,24 @@ final class ListingCatalog
         return $views;
     }
 
+    /** @return array{float, float}|null position publique, comme dans {@see ListingSearch} */
+    private function position(Address $address): ?array
+    {
+        $place = null !== $address->latitude ? $address : $address->city;
+
+        return null === $place->latitude || null === $place->longitude ? null : [round((float) $place->latitude, 2), round((float) $place->longitude, 2)];
+    }
+
     /** @return array{icon: string, label: string} */
     public function amenity(Amenity $amenity): array
     {
         return ['icon' => self::AMENITY_ICONS[$amenity->code] ?? 'la-check', 'label' => $this->label($amenity->translations, $amenity->code)];
+    }
+
+    /** @return array{icon: string, label: string} */
+    private function type(PropertyType $type): array
+    {
+        return ['icon' => self::TYPE_ICONS[$type->code] ?? 'la-home', 'label' => $this->label($type->translations, $type->code)];
     }
 
     /** Les référentiels sont en français et en anglais. Pour les autres langues, le texte français sert d'identifiant de traduction. */

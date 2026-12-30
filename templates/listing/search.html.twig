@@ -1,0 +1,94 @@
+{% extends 'base.html.twig' %}
+
+{% set count = criteria.countFilters %}
+{% set query = criteria.toQuery %}
+{% set is_indexable = total > 0 and criteria.isIndexable %}
+{% set canonical_query = page > 1 ? query|merge({page: page}) : query %}
+{% set seo_description = 'listings'|trans({count: total}) ~ (criteria.destination ? ' · ' ~ criteria.destination) ~ (listings ? ' : ' ~ listings|map(l => l.title)|slice(0, 5)|join(', ')) %}
+
+{% block title %}{{ 'Logements'|trans }}{% if criteria.destination %} · {{ criteria.destination }}{% endif %}{% if page > 1 %} · {{ 'Page {page} sur {count}'|trans({page: page, count: page_count}) }}{% endif %} | Worliva{% endblock %}
+
+{% block body_class %}page-home{% endblock %}
+
+{% block body %}
+{{ include('listing/_search_bar.html.twig') }}
+
+<section class="page-width listings">
+    {# Les champs sont liés au formulaire de recherche par l'attribut "form" : un seul envoi garde tous les choix. #}
+    <div class="results-head">
+        <h1>{{ 'listings'|trans({count: total}) }}{% if criteria.destination %} · {{ criteria.destination }}{% endif %}</h1>
+        <a href="{{ path('app_search', criteria.hasMap ? query|filter((v, k) => k not in ['carte', 'zone']) : query|merge({carte: 1})) }}" class="button-outline" rel="nofollow"><i class="las la-map" aria-hidden="true"></i> {{ criteria.hasMap ? 'Masquer la carte'|trans : 'Afficher la carte'|trans }}</a>
+        <div class="results-head__sort">
+            <label for="sort">{{ 'Trier par'|trans }}</label>
+            <select id="sort" name="tri" form="recherche-form" data-sort>
+                {% for key, label in constant('App\\Service\\SearchCriteria::SORTS') %}<option value="{{ key }}"{% if key == criteria.sort %} selected{% endif %}>{{ label|trans }}</option>{% endfor %}
+            </select>
+        </div>
+    </div>
+
+    <details class="filters"{% if count %} open{% endif %}>
+        <summary><i class="las la-sliders-h" aria-hidden="true"></i>{{ 'Filtres'|trans }}{% if count %} ({{ count }}){% endif %}</summary>
+        <div class="filters__panel">
+            <fieldset>
+                <legend>{{ 'Prix par nuit ({currency})'|trans({currency: display_currency()}) }}</legend>
+                <label>{{ 'Minimum'|trans }} <input type="number" name="prix_min" value="{{ criteria.minPrice }}" min="0" max="99999999" form="recherche-form"></label>
+                <label>{{ 'Maximum'|trans }} <input type="number" name="prix_max" value="{{ criteria.maxPrice }}" min="0" max="99999999" form="recherche-form"></label>
+            </fieldset>
+            <fieldset>
+                <legend>{{ 'Chambres'|trans }}</legend>
+                <select name="chambres" form="recherche-form" aria-label="{{ 'Chambres'|trans }}">
+                    <option value="">{{ 'Tout'|trans }}</option>
+                    {% for n in 1..constant('App\\Service\\SearchCriteria::MAX_BEDROOMS') %}<option value="{{ n }}"{% if n == criteria.bedrooms %} selected{% endif %}>{{ n }}+</option>{% endfor %}
+                </select>
+                <label class="filters__check"><input type="checkbox" name="instantanee" value="1" form="recherche-form"{% if criteria.isInstant %} checked{% endif %}> {{ 'Réservation instantanée'|trans }}</label>
+            </fieldset>
+            <fieldset class="filters__amenities">
+                <legend>{{ 'Équipements'|trans }}</legend>
+                {% for code, amenity in amenities %}
+                    <label class="filters__check"><input type="checkbox" name="equipements[]" value="{{ code }}" form="recherche-form"{% if code in criteria.amenities %} checked{% endif %}> {{ amenity.label }}</label>
+                {% endfor %}
+            </fieldset>
+            <div class="filters__actions">
+                <button type="submit" class="button-dark" form="recherche-form">{{ 'Rechercher'|trans }}</button>
+                <a href="{{ path('app_search') }}" class="text-button">{{ 'Effacer les filtres'|trans }}</a>
+            </div>
+        </div>
+    </details>
+
+    <div{% if criteria.hasMap %} class="results-split"{% endif %}>
+    {% if criteria.hasMap %}
+        <div class="results-map">
+            {{ include('partials/_map.html.twig', {id: 'carte', label: 'Carte des logements'|trans, attributes: {
+                points: path('app_search_points', query),
+                cards: path('app_search_cards'),
+                zone: criteria.zone ? criteria.zone|json_encode : '',
+            }}, with_context = false) }}
+            <button type="button" class="button-dark results-map__search" data-map-search hidden>{{ 'Rechercher dans cette zone'|trans }}</button>
+            {% if criteria.zone %}<a href="{{ path('app_search', query|filter((v, k) => k != 'zone')) }}" class="text-button" rel="nofollow">{{ 'Effacer la zone'|trans }}</a>{% endif %}
+        </div>
+    {% endif %}
+    <div>
+    {% if listings %}
+        <div class="listing-grid">
+            {% for listing in listings %}
+                {{ include('listing/_card.html.twig') }}
+            {% endfor %}
+        </div>
+        {% if page_count > 1 %}
+            <nav class="results-pages" aria-label="{{ 'Résultats'|trans }}">
+                {% if page > 1 %}<a href="{{ path('app_search', page > 2 ? query|merge({page: page - 1}) : query) }}" class="button-outline" rel="prev">{{ 'Précédent'|trans }}</a>{% endif %}
+                <span>{{ 'Page {page} sur {count}'|trans({page: page, count: page_count}) }}</span>
+                {% if page < page_count %}<a href="{{ path('app_search', query|merge({page: page + 1})) }}" class="button-outline" rel="next">{{ 'Suivant'|trans }}</a>{% endif %}
+            </nav>
+        {% endif %}
+    {% else %}
+        <div class="empty-state">
+            <h2>{{ 'Aucun logement ne correspond'|trans }}</h2>
+            <p>{{ 'Essayez une autre destination, moins de voyageurs ou une autre catégorie.'|trans }}</p>
+            <a href="{{ path('app_search') }}" class="button-outline">{{ 'Effacer les filtres'|trans }}</a>
+        </div>
+    {% endif %}
+    </div>
+    </div>
+</section>
+{% endblock %}

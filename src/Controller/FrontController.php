@@ -9,14 +9,15 @@ use App\Enum\ListingReportReason;
 use App\Enum\OrganizationRole;
 use App\Service\BookingException;
 use App\Service\BookingManager;
-use App\Service\ExchangeRates;
 use App\Service\HostBookings;
 use App\Service\HostEstablishments;
 use App\Service\ListingCatalog;
 use App\Service\ListingReports;
+use App\Service\ListingSearch;
 use App\Service\ListingStatistics;
 use App\Service\PaymentAccounts;
 use App\Service\RegistrationNumbers;
+use App\Service\SearchCriteria;
 use App\Service\StayQuote;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -37,8 +38,10 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  */
 final class FrontController extends AbstractController
 {
-    /** Onglets de l'accueil, dans cet ordre (demande du 24 décembre 2026). Les rangées gardent toutes les catégories. */
-    private const HOME_TABS = ['apartment', 'hotel', 'house', 'pool', 'residence', 'room', 'studio'];
+    /** Prix en euros de la première rangée de l'accueil. */
+    private const LOW_PRICE = 100;
+    /** Annonces par rangée de l'accueil. La page de recherche les affiche toutes. */
+    private const ROW_LENGTH = 12;
 
     private const EXPERIENCES = [
         ['title' => 'Cours de cuisine maison', 'city' => 'Rome', 'duration' => '3 h', 'price' => 65, 'unit' => 'personne', 'rating' => 4.95, 'photo' => 'cuisine'],
@@ -65,34 +68,36 @@ final class FrontController extends AbstractController
         private readonly BookingManager $bookings,
         private readonly HostEstablishments $establishments,
         private readonly HostBookings $hostBookings,
-        private readonly ExchangeRates $rates,
     ) {
     }
 
     #[Route('/', name: 'app_home', methods: ['GET'])]
-    public function home(): Response
+    public function home(Request $request, ListingSearch $search): Response
     {
-        $listings = $this->catalog->findAll();
-        $categories = array_merge(...array_column($listings, 'categories'));
-        ksort($categories);
-        $destinations = array_column($listings, 'country', 'city');
-        uksort($destinations, (new \Collator('fr'))->compare(...));
-
-        $sections = [
-            ['title' => 'À {price} ou moins par nuit', 'listings' => array_filter($listings, fn (array $l): bool => ($this->rates->convert($l['price'], $l['currency'], 'EUR') ?? \INF) <= 100)],
-        ];
-        foreach ($categories as $code => $category) {
-            $sections[] = ['title' => $category['label'], 'listings' => array_filter($listings, static fn (array $l): bool => isset($l['categories'][$code]))];
+        // Anciens liens « destination » de l'accueil.
+        if ($request->query->has('destination')) {
+            return $this->redirectToRoute('app_search', $request->query->all(), 301);
         }
 
+        $choices = $search->findChoices();
+        $sections = [
+            ['title' => 'À {price} ou moins par nuit', 'search' => $search->search(new SearchCriteria(maxPrice: self::LOW_PRICE), 'EUR', self::ROW_LENGTH)],
+        ];
+        $categories = $this->catalog->findTypes($choices['types']) + $this->catalog->findAmenities(array_intersect($choices['amenities'], ['pool']));
+        ksort($categories);
+        foreach ($categories as $code => $category) {
+            $sections[] = ['title' => $category['label'], 'category' => $code, 'search' => $search->search(new SearchCriteria(category: $code), 'EUR', self::ROW_LENGTH)];
+        }
+        // Une rangée d'une seule annonce répète une autre rangée sans aider à choisir.
+        $sections = array_filter($sections, static fn (array $s): bool => $s['search']['total'] > 1);
+        // Une annonce peut être dans plusieurs rangées : elle n'est chargée qu'une fois.
+        $listings = array_column($this->catalog->findByReferences(array_values(array_unique(array_merge(...array_map(static fn (array $s): array => $s['search']['references'], $sections))))), null, 'id');
+
         return $this->render('home/index.html.twig', [
-            'categories' => array_intersect_key(array_replace(array_flip(self::HOME_TABS), $categories), array_flip(self::HOME_TABS), $categories),
-            'countries' => array_unique(array_column($listings, 'country')),
-            'listings' => $listings,
-            'unavailable' => $this->quote->findUnavailable(array_column($listings, 'entity')),
-            'destinations' => $destinations,
-            // Une rangée d'une seule annonce répète une autre rangée sans aider à choisir.
-            'sections' => array_filter($sections, static fn (array $s): bool => \count($s['listings']) > 1),
+            'categories' => $this->catalog->findTabs($choices),
+            'destinations' => $search->findDestinations(),
+            'sections' => array_map(static fn (array $s): array => $s + ['listings' => array_intersect_key($listings, array_flip($s['search']['references']))], $sections),
+            'low_price' => self::LOW_PRICE,
             'experiences' => self::EXPERIENCES,
             'services' => self::SERVICES,
         ]);
@@ -195,7 +200,6 @@ final class FrontController extends AbstractController
             'amenities' => array_map($this->catalog->amenity(...), $establishment?->amenities->getValues() ?? []),
             'languages' => array_map(fn (string $code): string => Languages::getName($code, $request->getLocale()), $establishment->spokenLanguages ?? []),
             'listings' => $listings,
-            'unavailable' => $this->quote->findUnavailable(array_column($listings, 'entity')),
         ]);
     }
 
@@ -217,12 +221,6 @@ final class FrontController extends AbstractController
             'intro' => 'Des professionnels qui se déplacent pendant votre séjour.',
             'items' => self::SERVICES,
         ]);
-    }
-
-    #[Route('/favoris', name: 'app_favorites', methods: ['GET'])]
-    public function favorites(): Response
-    {
-        return $this->render('pages/favorites.html.twig', ['listings' => $this->catalog->findAll()]);
     }
 
     #[Route('/devenir-hote', name: 'app_host', methods: ['GET'])]

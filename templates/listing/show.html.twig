@@ -1,10 +1,26 @@
 {% extends 'base.html.twig' %}
 {% import 'booking/_format.html.twig' as format %}
 
+{% set seo_description = listing.description %}
+{% set seo_image = listing.photos|first|default %}
+
 {% block title %}{{ listing.title }}, {{ listing.city }} | Worliva{% endblock %}
 {% block body_class %}page-listing{% endblock %}
 
 {% block body %}
+{# L'adresse exacte n'est donnée qu'après la réservation : seuls la ville et le pays sont ici. #}
+<script type="application/ld+json">{{ {
+    '@context': 'https://schema.org',
+    '@type': 'Accommodation',
+    name: listing.title,
+    description: listing.description,
+    url: url('app_listing_show', {id: listing.id}),
+    image: listing.photos|slice(0, 6)|map(photo => absolute_url(asset(photo))),
+    address: {'@type': 'PostalAddress', addressLocality: listing.city, addressCountry: listing.country},
+    occupancy: {'@type': 'QuantitativeValue', maxValue: listing.guests},
+    numberOfBedrooms: listing.bedrooms,
+    amenityFeature: listing.amenities|map(a => {'@type': 'LocationFeatureSpecification', name: a.label, value: true})|reduce((all, a) => all|merge([a]), []),
+}|merge(listing.rating ? {aggregateRating: {'@type': 'AggregateRating', ratingValue: listing.rating|round(2), reviewCount: listing.reviews|length}} : {})|json_encode(constant('JSON_HEX_TAG'))|raw }}</script>
 <div class="page-width listing-page">
     <div class="listing-page__heading">
         <h1>{{ listing.title }}</h1>
@@ -52,6 +68,16 @@
                     {% for item in listing.amenities %}<li><i class="las {{ item.icon }}" aria-hidden="true"></i>{{ item.label }}</li>{% endfor %}
                 </ul>
             </section>
+
+            {% if listing.position %}
+            <section>
+                <h2>{{ 'Où se trouve le logement'|trans }}</h2>
+                <p>{{ listing.city }}, {{ listing.country|country_name }}. {{ 'La position est approximative. L’adresse exacte est donnée après la réservation.'|trans }}</p>
+                {# Le navigateur appelle le serveur de la carte seulement après ce clic. #}
+                <button type="button" class="button-outline" data-map-open="carte"><i class="las la-map" aria-hidden="true"></i> {{ 'Afficher la carte'|trans }}</button>
+                <div class="listing-map" hidden>{{ include('partials/_map.html.twig', {id: 'carte', label: 'Où se trouve le logement'|trans, attributes: {position: listing.position|json_encode}}, with_context = false) }}</div>
+            </section>
+            {% endif %}
 
             {% if listing.neighborhood %}<section><h2>{{ 'Quartier'|trans }}</h2><p class="is-text">{{ listing.neighborhood }}</p></section>{% endif %}
 

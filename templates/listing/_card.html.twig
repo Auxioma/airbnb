@@ -1,11 +1,7 @@
 {% set url = path('app_listing_show', {id: listing.id}) %}
 {# single : une seule photo, sans carrousel (rangées de l'accueil) #}
 {% set photos = listing.photos|slice(0, single|default(false) ? 1 : 4) %}
-<article class="listing-card" data-listing
-         data-categories="{{ listing.categories|keys|join(' ') }}"
-         data-place="{{ listing.city }} {{ listing.country|country_name }}"
-         data-guests="{{ listing.guests }}"{% if unavailable is defined %}
-         data-unavailable="{{ unavailable[listing.id]|default([])|json_encode }}"{% endif %}>
+<article class="listing-card" data-listing>
     <div class="listing-card__media"{% if photos|length > 1 %} data-carousel{% endif %}>
         <a href="{{ url }}" class="listing-card__track" data-carousel-track tabindex="-1" aria-hidden="true">
             {% for photo in photos %}
