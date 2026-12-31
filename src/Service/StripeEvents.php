@@ -50,10 +50,7 @@ final class StripeEvents
 
     private function apply(string $type, array $object, ?string $account): bool
     {
-        if (null === $account) {
-            return $this->applyToSubscription($type, $object);
-        }
-        if (str_starts_with($type, 'checkout.session.')) {
+        if (null !== $account && str_starts_with($type, 'checkout.session.')) {
             $payment = $this->em->getRepository(PaymentTransaction::class)->findOneBy(['provider' => $this->accounts->getProvider(), 'providerTransactionId' => $object['id']]);
             if (!$payment?->booking || !$this->isFrom($account, $payment)) {
                 return false;
@@ -68,19 +65,15 @@ final class StripeEvents
             if (!$refund || !$this->isFrom($account, $refund->paymentTransaction)) {
                 return false;
             }
-            $refund->status = match ($object['status'] ?? null) {
-                'succeeded' => RefundStatus::Succeeded,
-                'failed', 'canceled' => RefundStatus::Failed,
-                default => $refund->status,
-            };
+            $refund->status = SubscriptionRefunds::toStatus($object['status'] ?? null) ?? $refund->status;
             if (RefundStatus::Failed === $refund->status) {
-                $this->logger->critical('Le remboursement {id} a échoué : le propriétaire doit rembourser le voyageur.', ['id' => $object['id']]);
+                $this->logger->critical(null === $account ? 'Le remboursement {id} a échoué : la plateforme doit rembourser l’hôte par virement.' : 'Le remboursement {id} a échoué : le propriétaire doit rembourser le voyageur.', ['id' => $object['id']]);
             }
 
             return true;
         }
 
-        return false;
+        return null === $account && $this->applyToSubscription($type, $object);
     }
 
     /** Les événements de la plateforme ne concernent que les abonnements des propriétaires. */
@@ -100,8 +93,13 @@ final class StripeEvents
         return true;
     }
 
-    private function isFrom(string $account, PaymentTransaction $payment): bool
+    /** @param string|null $account null pour la plateforme, qui encaisse seulement les abonnements */
+    private function isFrom(?string $account, PaymentTransaction $payment): bool
     {
+        if (null === $account || !$payment->booking) {
+            return null === $account && null !== $payment->subscription;
+        }
+
         return $account === $this->accounts->find($payment->booking->ownerProfile)?->providerAccountId;
     }
 }

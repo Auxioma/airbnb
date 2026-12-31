@@ -32,9 +32,10 @@
     <h2 class="text-xl">Tableau de bord</h2>
 
     <h5 class="font-semibold text-lg dark:text-white-light mt-5 mb-3">À traiter</h5>
-    <div class="grid sm:grid-cols-2 xl:grid-cols-5 grid-cols-1 gap-6">
+    <div class="grid sm:grid-cols-2 xl:grid-cols-3 grid-cols-1 gap-6">
         {{ _self.figure('Annonces à valider', tasks.listings|local_number, null, path('app_admin_listings', {etat: 'pending_review'})) }}
         {{ _self.figure('Annonces signalées', tasks.reports|local_number, null, path('app_admin_moderation')) }}
+        {{ _self.figure('Problèmes sur des réservations', tasks.booking_reports|local_number, null, path('app_admin_moderation')) }}
         {{ _self.figure('Avis à vérifier', tasks.reviews|local_number, null, path('app_admin_reviews')) }}
         {{ _self.figure('Numéros à vérifier', tasks.registrations|local_number, null, path('app_admin_moderation')) }}
         {{ _self.figure('Demandes sur les données', tasks.privacy|local_number, null, path('app_admin_privacy')) }}
@@ -50,7 +51,7 @@
 
     <div class="grid xl:grid-cols-2 grid-cols-1 gap-6 mt-6">
         {{ include('admin/_month_chart.html.twig', {id: 'bookings', title: 'Réservations confirmées', subtitle: 'Par mois de confirmation', months: bookings, currency: false}) }}
-        {{ include('admin/_month_chart.html.twig', {id: 'revenue', title: 'Abonnements encaissés', subtitle: 'Par mois de paiement, hors taxe', months: revenue, currency: true}) }}
+        {{ include('admin/_month_chart.html.twig', {id: 'revenue', title: 'Abonnements encaissés', subtitle: 'Par mois de paiement, hors taxe et remboursements déduits', months: revenue, currency: true}) }}
     </div>
 
     <h5 class="font-semibold text-lg dark:text-white-light mt-5 mb-3">Réservations des 90 derniers jours</h5>

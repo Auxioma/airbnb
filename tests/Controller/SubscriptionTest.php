@@ -144,6 +144,105 @@ final class SubscriptionTest extends WebTestCase
         $this->assertSelectorTextContains('[data-subscription="Maison Corvelune"]', 'Essentiel');
     }
 
+    public function testAdminRefundsAnInvoiceInTwoParts(): void
+    {
+        $id = $this->startSubscription();
+        $this->loginAdmin();
+        $url = '/admin/factures/'.$this->db()->fetchOne('SELECT id FROM invoices');
+        $this->client->request('GET', '/admin/factures');
+        $this->client->click($this->client->getCrawler()->filter('[data-invoice] a')->link());
+        $this->assertSame($url, $this->client->getRequest()->getPathInfo());
+        $this->assertInputValueSame('amount', '22,80');
+        foreach ([['22,81', 'Trop'], ['0', 'Zéro'], ['-5', 'Négatif'], ['5,001', 'Précis'], ['5', ' ']] as [$amount, $reason]) {
+            $this->refund($url, $amount, $reason, 422);
+        }
+        $this->assertSame([], FakeStripe::callsTo('POST /v1/credit_notes'));
+
+        $this->refund($url, '6', 'Une semaine <b>hors ligne</b>');
+        $this->assertSame([['POST', '/v1/credit_notes', null, ['invoice' => 'in_'.$id.'_1', 'amount' => '600', 'refund_amount' => '600', 'email_type' => 'none', 'expand' => ['refunds.refund']]]], FakeStripe::callsTo('POST /v1/credit_notes'));
+        $this->assertEquals([['amount_minor' => 600, 'tax_amount_minor' => 100, 'status' => 'succeeded', 'credit_note_number' => 'CN-1']], $this->db()->fetchAllAssociative('SELECT r.amount_minor, r.tax_amount_minor, r.status, r.credit_note_number FROM refunds r JOIN payment_transactions p ON p.id = r.payment_transaction_id JOIN invoices i ON i.id = p.invoice_id'));
+        $this->assertEquals(['moderator' => 'admin', 'amount' => 600, 'reason' => 'Une semaine <b>hors ligne</b>', 'credit_note' => 'CN-1'], json_decode($this->db()->fetchOne("SELECT metadata FROM audit_logs WHERE action = 'subscription.refunded'"), true));
+        // Sans la case cochée, l'abonnement continue.
+        $this->assertSame('active', $this->db()->fetchOne('SELECT status FROM subscriptions'));
+        $this->assertSame(['Remboursement de votre abonnement'], $this->receivedSubjects());
+        $body = html_entity_decode($this->getMailerMessage()->getHtmlBody());
+        $this->assertStringContainsString("remboursons 6\u{A0}€", $body);
+        $this->assertStringContainsString('hors ligne', $body);
+
+        $this->client->request('GET', '/admin/factures/export');
+        $this->assertMatchesRegularExpression('/^CN-1;[^;]+;;Avoir;.*;-5,00;-1,00;-6,00;EUR;SUB_CS_0-1$/m', $this->client->getResponse()->getContent());
+        $this->client->request('GET', $url);
+        $this->assertInputValueSame('amount', '16,80');
+        $this->refund($url, '16,81', 'Trop', 422);
+        $this->refund($url, '16.80', 'Le reste');
+        $this->client->followRedirect();
+        $this->assertSelectorCount(2, '[data-refund]');
+        $this->assertSelectorNotExists('[name="amount"]');
+        $this->refund($url, '1', 'Encore', 422);
+        $this->assertCount(2, FakeStripe::callsTo('POST /v1/credit_notes'));
+
+        $this->loginOwner();
+        $this->client->request('GET', '/fr-fr/hote/abonnement');
+        $this->assertAnySelectorTextContains('.payout', 'Avoir CN-1');
+        $creditNote = '/fr-fr/hote/abonnement/avoir/'.$this->db()->fetchOne("SELECT id FROM refunds WHERE credit_note_number = 'CN-1'");
+        $this->client->request('GET', $creditNote);
+        $this->assertResponseRedirects('https://pay.stripe.com/credit_notes/cn_1');
+        $this->loginOwner('hote01@hote.hote');
+        $this->client->request('GET', $creditNote);
+        $this->assertResponseStatusCodeSame(404);
+    }
+
+    public function testRefundCanStopTheSubscription(): void
+    {
+        $id = $this->startSubscription();
+        $this->loginAdmin();
+        $url = '/admin/factures/'.$this->db()->fetchOne('SELECT id FROM invoices');
+        $this->client->request('GET', '/admin/offres');
+        // Une coupure ne change rien : l'administrateur peut recommencer.
+        FakeStripe::$offline = true;
+        $this->refund($url, '22,80', 'Fermeture', stop: true);
+        $this->assertSame(['published', 'published'], $this->statuses());
+        $this->assertEquals(0, $this->db()->fetchOne('SELECT COUNT(*) FROM refunds'));
+
+        $this->client->followRedirect();
+        $this->assertSelectorTextContains('[role="alert"]', 'Recommencez avec le même montant.');
+        FakeStripe::$offline = false;
+        $this->refund($url, '22,80', 'Fermeture', stop: true);
+        $this->client->followRedirect();
+        $this->assertSelectorTextContains('[role="status"]', 'L’abonnement est arrêté');
+        $this->assertCount(2, FakeStripe::callsTo('DELETE /v1/subscriptions/'.$id));
+        $this->assertSame('cancelled', $this->db()->fetchOne('SELECT status FROM subscriptions'));
+        $this->assertSame(['archived', 'archived'], $this->statuses());
+        $this->assertEquals(1, $this->db()->fetchOne("SELECT COUNT(*) FROM refunds WHERE status = 'succeeded' AND amount_minor = 2280"));
+    }
+
+    public function testPlatformWebhookUpdatesTheRefund(): void
+    {
+        $this->startSubscription();
+        $this->loginAdmin();
+        $url = '/admin/factures/'.$this->db()->fetchOne('SELECT id FROM invoices');
+        FakeStripe::$refundStatus = 'pending';
+        $this->refund($url, '22,80', 'Fermeture');
+        $this->assertSame('pending', $this->db()->fetchOne('SELECT status FROM refunds'));
+        $this->webhook('evt_1', 'refund.failed', ['id' => 're_cn_1', 'status' => 'failed']);
+        $this->assertSame('failed', $this->db()->fetchOne('SELECT status FROM refunds'));
+        $this->client->request('GET', $url);
+        $this->assertSelectorTextContains('[data-refund]', 'Remboursez l’hôte par virement.');
+        // L'avoir est déjà émis : la somme n'est pas remboursée une seconde fois.
+        $this->assertSelectorNotExists('[name="amount"]');
+    }
+
+    public function testDemoInvoiceCannotBeRefunded(): void
+    {
+        $this->db()->executeStatement("INSERT INTO invoices (id, customer_user_id, currency_id, public_number, subtotal_minor, tax_total_minor, total_minor, status, issued_at, paid_at, billing_address_snapshot, created_at) SELECT gen_random_uuid(), u.id, c.id, 'TEST-1', 100, 0, 100, 'paid', NOW(), NOW(), '{}', NOW() FROM users u, currencies c WHERE u.email = 'hote02@hote.hote' AND c.code = 'EUR'");
+        $this->loginAdmin();
+        $url = '/admin/factures/'.$this->db()->fetchOne("SELECT id FROM invoices WHERE public_number = 'TEST-1'");
+        $this->client->request('GET', $url);
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorNotExists('[name="amount"]');
+        $this->refund($url, '1', 'Test', 422);
+    }
+
     public function testUnpaidSubscriptionSuspendsTheListingsAfterTheGracePeriod(): void
     {
         $id = $this->startSubscription();
@@ -326,6 +425,12 @@ final class SubscriptionTest extends WebTestCase
     {
         $this->client->request('POST', '/fr-fr/hote/annonces/'.$listing.'/'.$action, ['_csrf_token' => 'csrf-token']);
         $this->assertResponseStatusCodeSame(303);
+    }
+
+    private function refund(string $url, string $amount, string $reason, int $status = 303, bool $stop = false): void
+    {
+        $this->client->request('POST', $url, ['_csrf_token' => 'csrf-token', 'amount' => $amount, 'reason' => $reason] + ($stop ? ['stop' => '1'] : []));
+        $this->assertResponseStatusCodeSame($status);
     }
 
     private function subscriptionEvent(string $eventId, string $id): void

@@ -177,6 +177,12 @@ final class StripeClient
         $this->request('POST', '/v1/subscriptions/'.rawurlencode($id), ['body' => ['cancel_at_period_end' => $cancel ? 'true' : 'false']]);
     }
 
+    /** Arrêt immédiat, sans prorata : un remboursement se fait à part. */
+    public function cancelSubscription(string $id): void
+    {
+        $this->request('DELETE', '/v1/subscriptions/'.rawurlencode($id), []);
+    }
+
     /** @return list<array<string, mixed>> les dernières factures d'un abonnement */
     public function getInvoices(string $subscription): array
     {
@@ -187,6 +193,25 @@ final class StripeClient
     public function getInvoiceUrl(string $id): ?string
     {
         return $this->request('GET', '/v1/invoices/'.rawurlencode($id), [])['hosted_invoice_url'] ?? null;
+    }
+
+    /**
+     * Émet un avoir et rembourse la même somme, prise sur le solde de la plateforme.
+     *
+     * @see https://docs.stripe.com/api/credit_notes/create
+     *
+     * @return array{id: string, number: string, total: int, total_excluding_tax: ?int, refunds: list<array{refund: array{id: string, status: string}}>}
+     */
+    public function refundInvoice(string $invoice, int $amountMinor, string $idempotencyKey): array
+    {
+        // Le site envoie son propre e-mail, dans la langue de l'hôte.
+        return $this->request('POST', '/v1/credit_notes', ['body' => ['invoice' => $invoice, 'amount' => $amountMinor, 'refund_amount' => $amountMinor, 'email_type' => 'none', 'expand' => ['refunds.refund']]], idempotencyKey: $idempotencyKey);
+    }
+
+    /** Fichier PDF de l'avoir. */
+    public function getCreditNoteUrl(string $id): ?string
+    {
+        return $this->request('GET', '/v1/credit_notes/'.rawurlencode($id), [])['pdf'] ?? null;
     }
 
     /** @return array{status: string, payment_status: string, url: ?string, payment_intent: ?array{id: string, status: string}, subscription: ?string} */

@@ -1,0 +1,66 @@
+{% extends 'admin/components/layout/default.html.twig' %}
+{% import 'booking/_format.html.twig' as format %}
+
+{% set unit = 10 ** invoice.currency.minorUnit %}
+{% set refund_statuses = {pending: 'En cours', succeeded: 'Remboursé', failed: 'Échoué'} %}
+
+{% block content %}
+<div>
+    <ul class="flex space-x-2 rtl:space-x-reverse">
+        <li><a href="{{ path('app_admin_invoices', {mois: invoice.issuedAt|date('Y-m')}) }}" class="text-primary hover:underline">Factures</a></li>
+        <li class="before:content-['/'] ltr:before:mr-1 rtl:before:ml-1"><span>{{ invoice.publicNumber }}</span></li>
+    </ul>
+    {{ include('admin/components/_messages.html.twig') }}
+
+    <div class="panel mt-5">
+        <h2 class="text-xl mb-5">Facture {{ invoice.publicNumber }}</h2>
+        <dl class="grid sm:grid-cols-2 grid-cols-1 gap-4">
+            <div><dt class="text-white-dark">Client</dt><dd>{{ invoice.billingAddressSnapshot.name ?? '' }}</dd></div>
+            <div><dt class="text-white-dark">Émise le</dt><dd>{{ format.date(invoice.issuedAt) }}</dd></div>
+            <div><dt class="text-white-dark">Montant TTC</dt><dd>{{ (invoice.totalMinor / unit)|money(invoice.currency.code) }}, dont taxe {{ (invoice.taxTotalMinor / unit)|money(invoice.currency.code) }}</dd></div>
+            <div><dt class="text-white-dark">État</dt><dd>{{ statuses[invoice.status.value] }}</dd></div>
+        </dl>
+    </div>
+
+    {% if refunds %}
+    <div class="panel mt-5">
+        <h5 class="font-semibold text-lg dark:text-white-light mb-5">Remboursements</h5>
+        <div class="table-responsive"><table>
+            <thead><tr><th>Avoir</th><th>Date</th><th>Montant</th><th>Motif</th><th>État</th></tr></thead>
+            <tbody>
+            {% for refund in refunds %}
+                <tr data-refund="{{ refund.creditNoteNumber }}">
+                    <td>{{ refund.creditNoteNumber }}</td>
+                    <td>{{ format.date(refund.createdAt) }}</td>
+                    <td>{{ (refund.amountMinor / unit)|money(invoice.currency.code) }}</td>
+                    <td>{{ refund.reason }}</td>
+                    <td>{{ refund_statuses[refund.status.value] }}{% if refund.status.value == 'failed' %}<div class="text-danger">L’argent est revenu sur le compte de la plateforme. Remboursez l’hôte par virement.</div>{% endif %}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table></div>
+    </div>
+    {% endif %}
+
+    {% if remaining %}
+    <div class="panel mt-5">
+        <h5 class="font-semibold text-lg dark:text-white-light mb-1">Rembourser l’abonnement</h5>
+        <p class="mb-5 text-white-dark">L’argent est pris sur le compte Stripe de la plateforme. Stripe émet un avoir. L’hôte est prévenu par e-mail. Cette action est définitive.</p>
+        <form class="space-y-5" method="post">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('admin_invoice') }}">
+            <div class="grid sm:grid-cols-2 grid-cols-1 gap-4">
+                <label>Montant TTC ({{ invoice.currency.code }})
+                    <input type="text" name="amount" class="form-input mt-1" inputmode="decimal" value="{{ data.amount }}" required>
+                    <span class="text-white-dark">Au maximum {{ (remaining / unit)|money(invoice.currency.code) }}</span>
+                </label>
+                <label>Motif, envoyé à l’hôte
+                    <input type="text" name="reason" class="form-input mt-1" maxlength="255" value="{{ data.reason }}" required>
+                </label>
+            </div>
+            {% if stoppable %}<label class="flex items-center gap-2"><input type="checkbox" name="stop" value="1" class="form-checkbox"{% if data.stop %} checked{% endif %}> Arrêter aussi l’abonnement maintenant : les annonces de l’hôte ne sont plus en ligne</label>{% endif %}
+            <button type="submit" class="btn btn-danger">Rembourser</button>
+        </form>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

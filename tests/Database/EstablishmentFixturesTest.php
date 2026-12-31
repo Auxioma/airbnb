@@ -45,7 +45,8 @@ final class EstablishmentFixturesTest extends KernelTestCase
         // Unités de terrain.
         'properties.living_area_unit=acre',
         'properties.living_area_unit=hectare',
-        // Identifiant de Stripe.
+        // Identifiants de Stripe.
+        'refunds.provider_credit_note_id',
         'subscriptions.provider_checkout_id',
         'user_contact_methods.value_encrypted',
         // Aucun compte de démonstration n'est administrateur : son mot de passe serait public.

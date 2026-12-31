@@ -17,12 +17,14 @@ final class FakeStripe
     public static array $invoices = [];
     public static bool $offline = false;
     public static string $capability = 'active';
+    public static string $refundStatus = 'succeeded';
 
     public static function reset(): void
     {
         self::$sessions = self::$calls = self::$subscriptions = self::$invoices = [];
         self::$offline = false;
         self::$capability = 'active';
+        self::$refundStatus = 'succeeded';
     }
 
     public static function pay(string $id): void
@@ -88,6 +90,9 @@ final class FakeStripe
         }
         if (str_starts_with($path, '/v1/subscriptions/')) {
             $id = explode('/', $path)[3];
+            if ('DELETE' === $method) {
+                self::$subscriptions[$id]['status'] = 'canceled';
+            }
             if (isset($body['cancel_at_period_end'])) {
                 self::$subscriptions[$id]['cancel_at_period_end'] = 'true' === $body['cancel_at_period_end'];
             }
@@ -105,6 +110,14 @@ final class FakeStripe
         }
         if (str_starts_with($path, '/v1/invoices/')) {
             return self::json(['hosted_invoice_url' => 'https://invoice.stripe.com/'.explode('/', $path)[3]]);
+        }
+        if ('/v1/credit_notes' === $path) {
+            $number = \count(self::callsTo('POST /v1/credit_notes'));
+
+            return self::json(['id' => 'cn_'.$number, 'number' => 'CN-'.$number, 'total' => (int) $body['amount'], 'total_excluding_tax' => intdiv($body['amount'] * 5, 6), 'refunds' => [['refund' => ['id' => 're_cn_'.$number, 'status' => self::$refundStatus]]]]);
+        }
+        if (str_starts_with($path, '/v1/credit_notes/')) {
+            return self::json(['pdf' => 'https://pay.stripe.com/credit_notes/'.explode('/', $path)[3]]);
         }
         if ('/v1/refunds' === $path) {
             return self::json(['id' => 're_'.$body['payment_intent'], 'status' => 'succeeded']);

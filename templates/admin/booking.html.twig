@@ -49,6 +49,13 @@
         {% endfor %}
     </div>
 
+    {% if reports %}
+    <div class="panel mt-5">
+        <h5 class="font-semibold text-lg dark:text-white-light mb-5">Problèmes signalés par le voyageur</h5>
+        {% for report in reports %}{{ include('admin/_booking_report.html.twig') }}{% endfor %}
+    </div>
+    {% endif %}
+
     <div class="panel mt-5">
         <h5 class="font-semibold text-lg dark:text-white-light mb-5">Montants et paiements</h5>
         <div class="table-responsive"><table>

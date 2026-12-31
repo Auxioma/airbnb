@@ -7,6 +7,7 @@ use App\Payment\PaymentException;
 use App\Service\BookingDirectory;
 use App\Service\BookingException;
 use App\Service\BookingManager;
+use App\Service\BookingReports;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -44,11 +45,11 @@ final class BookingsController extends AbstractController
     }
 
     #[Route('/{reference}', name: '', methods: ['GET'])]
-    public function show(string $reference): Response
+    public function show(string $reference, BookingReports $reports): Response
     {
         $booking = $this->directory->find($reference) ?? throw $this->createNotFoundException('Réservation introuvable.');
 
-        return $this->render('admin/booking.html.twig', ['booking' => $booking] + $this->directory->getDetails($booking));
+        return $this->render('admin/booking.html.twig', ['booking' => $booking, 'reports' => $reports->findAll($booking)] + $this->directory->getDetails($booking));
     }
 
     #[Route('/{reference}/annuler', name: '_cancel', methods: ['POST'])]

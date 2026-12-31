@@ -22,6 +22,7 @@ final class AdminDashboard
             SELECT
                 (SELECT COUNT(*) FROM listings WHERE status = 'pending_review' AND deleted_at IS NULL) AS listings,
                 (SELECT COUNT(*) FROM listing_reports WHERE status = 'open') AS reports,
+                (SELECT COUNT(*) FROM booking_reports WHERE status = 'open') AS booking_reports,
                 (SELECT COUNT(*) FROM reviews r WHERE r.status = 'pending' OR EXISTS (SELECT 1 FROM review_reports p WHERE p.review_id = r.id AND p.status = 'open')) AS reviews,
                 (SELECT COUNT(*) FROM registration_numbers r JOIN properties p ON p.id = r.property_id WHERE r.status = 'declared' AND p.deleted_at IS NULL) AS registrations,
                 (SELECT COUNT(*) FROM privacy_requests WHERE status = 'open') AS privacy
@@ -75,10 +76,10 @@ final class AdminDashboard
         return $this->byMonth("SELECT to_char(confirmed_at, 'YYYY-MM'), COUNT(*) FROM bookings WHERE confirmed_at >= :start GROUP BY 1");
     }
 
-    /** @return list<array{date: \DateTimeImmutable, value: float}> abonnements encaissés hors taxe, en euros, sur douze mois */
+    /** @return list<array{date: \DateTimeImmutable, value: float}> abonnements encaissés hors taxe, sans les sommes remboursées, en euros, sur douze mois */
     public function getRevenue(): array
     {
-        return $this->byMonth("SELECT to_char(i.paid_at, 'YYYY-MM'), SUM(i.subtotal_minor) / 100.0 FROM invoices i JOIN currencies c ON c.id = i.currency_id AND c.code = 'EUR' WHERE i.status = 'paid' AND i.subscription_id IS NOT NULL AND i.paid_at >= :start GROUP BY 1");
+        return $this->byMonth("SELECT to_char(i.paid_at, 'YYYY-MM'), SUM(i.subtotal_minor - COALESCE((SELECT SUM(r.amount_minor - COALESCE(r.tax_amount_minor, 0)) FROM refunds r JOIN payment_transactions p ON p.id = r.payment_transaction_id WHERE p.invoice_id = i.id AND r.status <> 'failed'), 0)) / 100.0 FROM invoices i JOIN currencies c ON c.id = i.currency_id AND c.code = 'EUR' WHERE i.status = 'paid' AND i.subscription_id IS NOT NULL AND i.paid_at >= :start GROUP BY 1");
     }
 
     /** @return list<array{date: \DateTimeImmutable, value: float}> */

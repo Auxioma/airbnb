@@ -67,6 +67,13 @@
                     <a href="{{ path('app_host_subscription_invoice', {invoice: invoice.id}) }}" class="button-small" aria-label="{{ label }}, {{ invoice.publicNumber }}">{{ label }}</a>
                 {% endif %}
             </div>
+            {% for refund in owner.refunds[invoice.id.toRfc4122()] ?? [] %}
+                {% set number = 'Avoir {number}'|trans({number: refund.creditNoteNumber}) %}
+                <div class="payout">
+                    <p><strong>{{ number }}</strong> · {{ format.date(refund.createdAt) }} · {{ (-refund.amountMinor / 10 ** invoice.currency.minorUnit)|money(invoice.currency.code) }}</p>
+                    {% if refund.providerCreditNoteId %}<a href="{{ path('app_host_subscription_credit_note', {refund: refund.id}) }}" class="button-small" aria-label="{{ 'Télécharger'|trans }}, {{ number }}">{{ 'Télécharger'|trans }}</a>{% endif %}
+                </div>
+            {% endfor %}
         {% endfor %}
     {% endif %}
 </section>

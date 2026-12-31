@@ -286,7 +286,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .reviews__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 36px clamp(32px, 7vw, 96px); margin-top: 28px; }
 .reviews__rules { max-width: 70ch; color: var(--muted); font-size: .9rem; }
 .review-response { margin: 12px 0; padding: 12px 16px; border-left: 3px solid var(--line); background: var(--soft); }
-.trip-review { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); }
+.trip-review, .trip-report { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); }
 .rating-choice { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
 .rating-choice legend { margin-bottom: 4px; font-size: 1rem; }
 .rating-choice label { padding: 8px 14px; border: 1px solid var(--line); border-radius: 24px; cursor: pointer; }

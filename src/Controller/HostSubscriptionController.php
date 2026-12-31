@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\Account\OwnerProfile;
 use App\Entity\Account\User;
 use App\Entity\Billing\Invoice;
+use App\Entity\Billing\Refund;
 use App\Entity\Billing\SubscriptionPlan;
 use App\Enum\OrganizationRole;
 use App\Payment\PaymentException;
@@ -12,6 +13,7 @@ use App\Service\HostBookings;
 use App\Service\ListingCatalog;
 use App\Service\Promotions;
 use App\Service\SubscriptionException;
+use App\Service\SubscriptionRefunds;
 use App\Service\Subscriptions;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -35,6 +37,7 @@ final class HostSubscriptionController extends AbstractController
         private readonly HostBookings $hosts,
         private readonly ListingCatalog $catalog,
         private readonly Promotions $promotions,
+        private readonly SubscriptionRefunds $refunds,
         private readonly LoggerInterface $logger,
     ) {
     }
@@ -51,6 +54,7 @@ final class HostSubscriptionController extends AbstractController
                 $this->logger->error($e->getMessage());
             }
             $subscription = $this->subscriptions->findCurrent($owner);
+            $invoices = $this->subscriptions->findInvoices($owner);
             $owners[] = [
                 'profile' => $owner,
                 'subscription' => $subscription,
@@ -58,7 +62,8 @@ final class HostSubscriptionController extends AbstractController
                 'managed' => $subscription && $this->subscriptions->isManaged($subscription),
                 'used' => $subscription ? $this->subscriptions->countListings($subscription) : 0,
                 'can_try' => $this->subscriptions->canTry($owner),
-                'invoices' => $this->subscriptions->findInvoices($owner),
+                'invoices' => $invoices,
+                'refunds' => $this->refunds->findByInvoice($invoices),
             ];
         }
 
@@ -115,6 +120,26 @@ final class HostSubscriptionController extends AbstractController
         $this->checkOwner($owner, $user);
         try {
             if ($url = $this->subscriptions->getInvoiceUrl($invoice)) {
+                return $this->redirect($url);
+            }
+        } catch (PaymentException $e) {
+            $this->logger->error($e->getMessage());
+        }
+        $this->addFlash('error', self::PAYMENT_ERROR);
+
+        return $this->redirectToRoute('app_host_subscriptions');
+    }
+
+    #[Route('/avoir/{refund}', name: '_credit_note', methods: ['GET'])]
+    public function creditNote(Refund $refund, #[CurrentUser] User $user): Response
+    {
+        $owner = $refund->paymentTransaction->subscription?->ownerProfile;
+        if (!$owner || !$refund->providerCreditNoteId) {
+            throw $this->createNotFoundException('Avoir introuvable.');
+        }
+        $this->checkOwner($owner, $user);
+        try {
+            if ($url = $this->refunds->getCreditNoteUrl($refund)) {
                 return $this->redirect($url);
             }
         } catch (PaymentException $e) {

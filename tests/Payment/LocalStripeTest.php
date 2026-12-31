@@ -79,6 +79,11 @@ final class LocalStripeTest extends TestCase
             $this->assertSame([1520, $next], [$stripe->getInvoices($id)[0]['total'], $stripe->getNextAmount($id)]);
         }
 
+        $creditNote = $stripe->refundInvoice($stripe->getInvoices($id)[0]['id'], 500, 'refund-1');
+        $this->assertSame([500, 'succeeded'], [$creditNote['total'], $creditNote['refunds'][0]['refund']['status']]);
+        $stripe->cancelSubscription($id);
+        $this->assertSame('canceled', $stripe->getSubscription($id)['status']);
+
         $trial = $subscribe(14);
         $this->assertSame('trialing', $stripe->getSubscription($trial)['status']);
         $this->assertSame([], $stripe->getInvoices($trial));

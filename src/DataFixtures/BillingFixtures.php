@@ -9,6 +9,7 @@ use App\Entity\Billing\InvoiceLine;
 use App\Entity\Billing\OwnerPaymentAccount;
 use App\Entity\Billing\PaymentProvider;
 use App\Entity\Billing\PaymentTransaction;
+use App\Entity\Billing\Refund;
 use App\Entity\Billing\Subscription;
 use App\Entity\Billing\SubscriptionPlan;
 use App\Entity\Billing\SubscriptionPlanTranslation;
@@ -25,6 +26,7 @@ use App\Enum\JobStatus;
 use App\Enum\PaymentPurpose;
 use App\Enum\PaymentStatus;
 use App\Enum\PricePeriod;
+use App\Enum\RefundStatus;
 use App\Enum\SubscriptionStatus;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Common\DataFixtures\DependentFixtureInterface;
@@ -161,6 +163,17 @@ final class BillingFixtures extends Fixture implements DependentFixtureInterface
             $payment->providerTransactionId = 'demo_subscription_'.$number;
             $payment->idempotencyKey = 'demo-subscription-'.$number;
             $manager->persist($payment);
+
+            $refund = new Refund();
+            $refund->paymentTransaction = $payment;
+            $refund->amountMinor = 600;
+            $refund->taxAmountMinor = 100;
+            $refund->reason = 'Une annonce est restée hors ligne pendant une semaine.';
+            $refund->status = RefundStatus::Succeeded;
+            $refund->providerRefundId = 'demo_subscription_refund_'.$number;
+            $refund->creditNoteNumber = \sprintf('DEMO-A-%04d', $number);
+            $refund->idempotencyKey = 'demo-subscription-refund-'.$number;
+            $manager->persist($refund);
         }
     }
 

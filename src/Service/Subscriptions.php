@@ -149,11 +149,25 @@ final class Subscriptions
     /** L'abonnement s'arrête à la fin de la période payée, ou reprend avant cette date. */
     public function setCancelled(Subscription $subscription, bool $cancelled): void
     {
-        if (!$this->isManaged($subscription) || !\in_array($subscription->status, [...self::OPEN, Status::Suspended], true)) {
+        if (!$this->isStoppable($subscription)) {
             return;
         }
         $this->stripe->setCancelAtPeriodEnd($subscription->providerSubscriptionId, $cancelled);
         $this->synchronise($subscription);
+    }
+
+    /** L'abonnement s'arrête tout de suite et ses annonces ne sont plus couvertes. */
+    public function stop(Subscription $subscription): void
+    {
+        if ($this->isStoppable($subscription)) {
+            $this->stripe->cancelSubscription($subscription->providerSubscriptionId);
+            $this->synchronise($subscription);
+        }
+    }
+
+    public function isStoppable(Subscription $subscription): bool
+    {
+        return $this->isManaged($subscription) && \in_array($subscription->status, [...self::OPEN, Status::Suspended], true);
     }
 
     /** Les abonnements de démonstration n'existent pas chez Stripe. */

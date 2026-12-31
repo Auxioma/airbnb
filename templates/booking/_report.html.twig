@@ -1,0 +1,29 @@
+{% set error = app.flashes('report_error')|first %}
+<section class="trip-report" id="signaler">
+    {% if report %}
+        <h2>{{ report.reason.label|trans }}</h2>
+        <p>{{ report.details|nl2br }}</p>
+        {% if report.status.value == 'open' %}<p class="form-success" role="status">{{ 'Merci. Un modérateur va examiner votre signalement.'|trans }}</p>
+        {% else %}<p><strong>{{ 'Réponse de notre équipe'|trans }}</strong><br>{{ report.answer|nl2br }}</p>{% endif %}
+    {% endif %}
+    {% if not report or report.status.value != 'open' %}
+    <details class="listing-report"{% if error %} open{% endif %}>
+        <summary><i class="las la-flag" aria-hidden="true"></i> {{ 'Signaler un problème'|trans }}</summary>
+        <p>{{ 'Notre équipe lit votre signalement et vous répond par e-mail. L’hôte ne le voit pas.'|trans }}</p>
+        {% if error %}<p class="form-error" role="alert">{{ error|trans }}</p>{% endif %}
+        <form class="listing-report__form" action="{{ path('app_trip_report', {reference: trip.reference}) }}" method="post">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('booking') }}">
+            <label>{{ 'Motif'|trans }}
+                <select name="reason" class="common-input" required>
+                    <option value=""></option>
+                    {% for reason in enum_cases('App\\Enum\\BookingReportReason') %}<option value="{{ reason.value }}">{{ reason.label|trans }}</option>{% endfor %}
+                </select>
+            </label>
+            <label>{{ 'Décrivez le problème'|trans }}
+                <textarea name="details" class="common-input" rows="4" minlength="10" maxlength="2000" required>{{ app.flashes('report_details')|first }}</textarea>
+            </label>
+            <button type="submit" class="button-dark">{{ 'Envoyer le signalement'|trans }}</button>
+        </form>
+    </details>
+    {% endif %}
+</section>

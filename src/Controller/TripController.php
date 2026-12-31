@@ -4,15 +4,20 @@ namespace App\Controller;
 
 use App\Entity\Account\User;
 use App\Entity\Booking\Booking;
+use App\Enum\BookingReportReason;
 use App\Payment\PaymentException;
 use App\Service\BookingException;
 use App\Service\BookingManager;
+use App\Service\BookingReports;
 use App\Service\GuestTrips;
 use App\Service\Reviews;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
@@ -34,7 +39,7 @@ final class TripController extends AbstractController
     }
 
     #[Route('', name: 'app_trip', methods: ['GET'])]
-    public function show(string $reference, Reviews $reviews, #[CurrentUser] User $user): Response
+    public function show(string $reference, Reviews $reviews, BookingReports $reports, #[CurrentUser] User $user): Response
     {
         $booking = $this->findBooking($user, $reference);
         try {
@@ -44,7 +49,13 @@ final class TripController extends AbstractController
             $this->logger->error($e->getMessage());
         }
 
-        return $this->render('booking/trip.html.twig', ['trip' => $this->trips->toViews([$booking])[0], 'review' => $reviews->find($booking), 'deadline' => $reviews->getDeadline($booking)]);
+        return $this->render('booking/trip.html.twig', [
+            'trip' => $this->trips->toViews([$booking])[0],
+            'review' => $reviews->find($booking),
+            'deadline' => $reviews->getDeadline($booking),
+            'reportable' => $reports->isReportable($booking),
+            'report' => $reports->findAll($booking)[0] ?? null,
+        ]);
     }
 
     #[Route('/avis', name: 'app_trip_review', methods: ['POST'])]
@@ -63,6 +74,31 @@ final class TripController extends AbstractController
         $reviews->submit($booking, $rating, $body, $request->getLocale());
 
         return $this->redirectToRoute('app_trip', ['reference' => $reference], 303);
+    }
+
+    #[Route('/signaler', name: 'app_trip_report', methods: ['POST'])]
+    #[IsCsrfTokenValid('booking', tokenKey: '_csrf_token')]
+    public function report(string $reference, Request $request, BookingReports $reports, #[CurrentUser] User $user, #[Target('report.limiter')] RateLimiterFactoryInterface $limiter): Response
+    {
+        $booking = $this->findBooking($user, $reference);
+        if (!$reports->isReportable($booking)) {
+            throw $this->createNotFoundException('Cette réservation n’a jamais été confirmée.');
+        }
+        $reason = BookingReportReason::tryFrom($request->request->getString('reason'));
+        $details = trim($request->request->getString('details'));
+        if (!$reason || mb_strlen($details) < 10 || mb_strlen($details) > 2000) {
+            $this->addFlash('report_error', 'Choisissez un motif et expliquez le problème en 10 à 2000 caractères.');
+            $this->addFlash('report_details', mb_substr($details, 0, 2000));
+
+            return $this->redirectToRoute('app_trip', ['reference' => $reference, '_fragment' => 'signaler'], 303);
+        }
+        $limit = $limiter->create($user->getUserIdentifier())->consume();
+        if (!$limit->isAccepted()) {
+            throw new TooManyRequestsHttpException($limit->getRetryAfter()->getTimestamp() - time());
+        }
+        $reports->create($booking, $reason, $details);
+
+        return $this->redirectToRoute('app_trip', ['reference' => $reference, '_fragment' => 'signaler'], 303);
     }
 
     #[Route('/payer', name: 'app_trip_pay', methods: ['POST'])]

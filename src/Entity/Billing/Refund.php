@@ -21,6 +21,10 @@ class Refund extends AbstractEntity
     #[ORM\Column(type: 'bigint')]
     public int $amountMinor;
 
+    /** Part de la taxe dans le montant, connue pour un abonnement. */
+    #[ORM\Column(type: 'bigint', nullable: true)]
+    public ?int $taxAmountMinor = null;
+
     #[ORM\Column(length: 255, nullable: true)]
     public ?string $reason = null;
 
@@ -29,6 +33,13 @@ class Refund extends AbstractEntity
 
     #[ORM\Column(length: 180, nullable: true)]
     public ?string $providerRefundId = null;
+
+    /** Avoir qui corrige la facture d'un abonnement. */
+    #[ORM\Column(length: 50, nullable: true)]
+    public ?string $creditNoteNumber = null;
+
+    #[ORM\Column(length: 180, nullable: true)]
+    public ?string $providerCreditNoteId = null;
 
     #[ORM\Column(length: 120, unique: true)]
     public string $idempotencyKey;

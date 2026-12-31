@@ -107,13 +107,16 @@ final class LocalStripe implements HttpClientInterface
         return $subscription['amount'] - ($applies ? (int) round($subscription['amount'] * $coupon['percent_off'] / 100) : 0);
     }
 
-    private function respondSubscription(string $id, array $body): MockResponse
+    private function respondSubscription(string $id, array $body, bool $cancel): MockResponse
     {
         if (!$subscription = $this->findSession($id)) {
             return self::json(['error' => ['message' => 'No such subscription']], 404);
         }
         if (isset($body['cancel_at_period_end'])) {
             $subscription['cancel_at_period_end'] = 'true' === $body['cancel_at_period_end'];
+        }
+        if ($cancel) {
+            $subscription = ['status' => 'canceled', 'canceled_at' => time()] + $subscription;
         }
         while ('canceled' !== $subscription['status'] && ($end = $subscription['items']['data'][0]['current_period_end']) <= time()) {
             $subscription = $subscription['cancel_at_period_end']
@@ -143,7 +146,7 @@ final class LocalStripe implements HttpClientInterface
             return self::json(['configuration' => ['merchant' => ['capabilities' => ['card_payments' => ['status' => 'active']]]]]);
         }
         if (str_starts_with($path, '/v1/subscriptions/')) {
-            return $this->respondSubscription(explode('/', $path)[3], $body);
+            return $this->respondSubscription(explode('/', $path)[3], $body, 'DELETE' === $method);
         }
         if ('/v1/coupons' === $path) {
             $coupon = $this->save(['id' => 'coupon_local_'.bin2hex(random_bytes(6)), 'percent_off' => (int) $body['percent_off'], 'duration' => $body['duration']]);
@@ -160,6 +163,16 @@ final class LocalStripe implements HttpClientInterface
         }
         if (str_starts_with($path, '/v1/invoices/')) {
             return self::json(['hosted_invoice_url' => $this->urls->generate('app_dev_payment', ['id' => str_replace('in_', 'cs_', preg_replace('/_\d+$/', '', explode('/', $path)[3]))])]);
+        }
+        if ('/v1/credit_notes' === $path) {
+            $id = bin2hex(random_bytes(6));
+            $total = (int) $body['amount'];
+
+            return self::json(['id' => 'cn_local_'.$id, 'number' => 'LOCAL-CN-'.strtoupper($id), 'total' => $total, 'total_excluding_tax' => $total, 'refunds' => [['refund' => ['id' => 're_local_'.$id, 'status' => 'succeeded']]]]);
+        }
+        if (str_starts_with($path, '/v1/credit_notes/')) {
+            // Le faux Stripe ne crée pas de PDF.
+            return self::json(['pdf' => null]);
         }
         if ('/v1/refunds' === $path) {
             return self::json(['id' => 're_'.$body['payment_intent'], 'status' => 'succeeded']);

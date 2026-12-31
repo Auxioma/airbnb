@@ -2,18 +2,24 @@
 
 namespace App\Controller\Admin;
 
+use App\Entity\Billing\Invoice;
 use App\Entity\Billing\SubscriptionPlan;
 use App\Enum\BillingInterval;
 use App\Enum\SubscriptionStatus;
+use App\Payment\PaymentException;
 use App\Payment\StripeClient;
 use App\Service\BillingAdministration;
 use App\Service\ListingPhotos;
+use App\Service\SubscriptionRefunds;
+use App\Service\Subscriptions;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 
 /** Offres, abonnements et factures (section 11.3 du cahier des charges). */
@@ -24,7 +30,7 @@ final class BillingController extends AbstractController
 
     private const INVOICE_STATUSES = ['draft' => 'Brouillon', 'issued' => 'À payer', 'paid' => 'Payée', 'void' => 'Annulée'];
 
-    public function __construct(private readonly BillingAdministration $billing, private readonly ClockInterface $clock)
+    public function __construct(private readonly BillingAdministration $billing, private readonly ClockInterface $clock, private readonly SubscriptionRefunds $refunds)
     {
     }
 
@@ -75,7 +81,57 @@ final class BillingController extends AbstractController
     {
         $month = $this->readMonth($request);
 
-        return $this->render('admin/invoices.html.twig', ['month' => $month, 'invoices' => $this->billing->findInvoices($month), 'statuses' => self::INVOICE_STATUSES]);
+        $invoices = $this->billing->findInvoices($month);
+
+        return $this->render('admin/invoices.html.twig', ['month' => $month, 'invoices' => $invoices, 'refunds' => $this->refunds->findByInvoice($invoices), 'statuses' => self::INVOICE_STATUSES]);
+    }
+
+    #[Route('/factures/{invoice}', name: 'invoice', requirements: ['invoice' => Requirement::UUID], methods: ['GET', 'POST'])]
+    #[IsCsrfTokenValid('admin_invoice', tokenKey: '_csrf_token', methods: ['POST'])]
+    public function invoice(Invoice $invoice, Request $request, Subscriptions $subscriptions, LoggerInterface $logger): Response
+    {
+        if (!$invoice->issuedAt) {
+            throw $this->createNotFoundException('Cette facture n’est pas émise.');
+        }
+        $unit = 10 ** $invoice->currency->minorUnit;
+        $remaining = $this->refunds->getRemaining($invoice);
+        $isStoppable = $invoice->subscription && $subscriptions->isStoppable($invoice->subscription);
+        $data = ['amount' => number_format($remaining / $unit, $invoice->currency->minorUnit, ',', ''), 'reason' => '', 'stop' => false];
+        if ($isInvalid = $request->isMethod('POST')) {
+            $data = [
+                'amount' => mb_substr(trim($request->request->getString('amount')), 0, 20),
+                'reason' => mb_substr(trim($request->request->getString('reason')), 0, 255),
+                'stop' => $request->request->getBoolean('stop'),
+            ];
+            $amount = preg_match('/^\d{1,7}([.,]\d{1,2})?$/D', $data['amount']) ? (int) round((float) str_replace(',', '.', $data['amount']) * $unit) : 0;
+            if ($amount < 1 || $amount > $remaining || '' === $data['reason']) {
+                $this->addFlash('error', 'Indiquez un motif et un montant qui ne dépasse pas la somme encore remboursable.');
+            } else {
+                $isStopped = false;
+                try {
+                    // L'arrêt passe en premier : s'il échoue, rien n'est remboursé et tout peut être refait.
+                    if ($data['stop'] && $isStoppable) {
+                        $subscriptions->stop($invoice->subscription);
+                        $isStopped = true;
+                    }
+                    if ($this->refunds->refund($invoice, $amount, $data['reason'], $this->getUser()->getUserIdentifier())) {
+                        $this->addFlash('success', $isStopped ? 'L’abonnement est arrêté et le remboursement est enregistré.' : 'Le remboursement est enregistré.');
+                    } else {
+                        $this->addFlash('error', 'Le montant dépasse la somme encore remboursable. Rien n’a été remboursé.');
+                    }
+                } catch (PaymentException $e) {
+                    $logger->error($e->getMessage());
+                    $this->addFlash('error', $isStopped ? 'L’abonnement est arrêté, mais Stripe n’a pas confirmé le remboursement. Recommencez avec le même montant.' : 'Stripe n’a pas confirmé l’opération. Recommencez avec le même montant.');
+                }
+
+                return $this->redirectToRoute('app_admin_invoice', ['invoice' => $invoice->id], 303);
+            }
+        }
+
+        return $this->render('admin/invoice.html.twig', [
+            'invoice' => $invoice, 'statuses' => self::INVOICE_STATUSES, 'data' => $data, 'remaining' => $remaining, 'stoppable' => $isStoppable,
+            'refunds' => $this->refunds->findByInvoice([$invoice])[(string) $invoice->id] ?? [],
+        ], new Response(status: $isInvalid ? 422 : 200));
     }
 
     /** Export comptable. */
@@ -85,15 +141,23 @@ final class BillingController extends AbstractController
         $month = $this->readMonth($request);
         $file = fopen('php://temp', 'r+');
         $write = static fn (array $row) => fputcsv($file, $row, ';', escape: '');
-        $write(['Numéro', 'Émise le', 'Payée le', 'État', 'Client', 'Adresse', 'Code postal', 'Ville', 'Pays', 'Montant HT', 'Taxe', 'Montant TTC', 'Devise']);
-        foreach ($this->billing->findInvoices($month) as $invoice) {
+        $write(['Numéro', 'Émise le', 'Payée le', 'État', 'Client', 'Adresse', 'Code postal', 'Ville', 'Pays', 'Montant HT', 'Taxe', 'Montant TTC', 'Devise', 'Facture corrigée']);
+        $toCells = static function (Invoice $invoice, int $total, int $tax): array {
             $address = $invoice->billingAddressSnapshot;
             $amount = static fn (int $minor): string => number_format($minor / 10 ** $invoice->currency->minorUnit, $invoice->currency->minorUnit, ',', '');
-            $write([
-                $invoice->publicNumber, $invoice->issuedAt->format('d/m/Y'), $invoice->paidAt?->format('d/m/Y'), self::INVOICE_STATUSES[$invoice->status->value],
+
+            return [
                 ...array_map(self::escapeCell(...), [$address['name'] ?? '', $address['line1'] ?? '', $address['postalCode'] ?? '', $address['city'] ?? '', $address['country'] ?? '']),
-                $amount($invoice->subtotalMinor), $amount($invoice->taxTotalMinor), $amount($invoice->totalMinor), $invoice->currency->code,
-            ]);
+                $amount($total - $tax), $amount($tax), $amount($total), $invoice->currency->code,
+            ];
+        };
+        foreach ($this->billing->findInvoices($month) as $invoice) {
+            $write([$invoice->publicNumber, $invoice->issuedAt->format('d/m/Y'), $invoice->paidAt?->format('d/m/Y'), self::INVOICE_STATUSES[$invoice->status->value], ...$toCells($invoice, $invoice->totalMinor, $invoice->taxTotalMinor), '']);
+        }
+        // Un avoir a des montants négatifs, dans le mois de son émission.
+        foreach ($this->refunds->findCreditNotes($month) as $refund) {
+            $invoice = $refund->paymentTransaction->invoice;
+            $write([$refund->creditNoteNumber, $refund->createdAt->format('d/m/Y'), '', 'Avoir', ...$toCells($invoice, -$refund->amountMinor, -($refund->taxAmountMinor ?? 0)), $invoice->publicNumber]);
         }
         rewind($file);
 

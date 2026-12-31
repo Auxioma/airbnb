@@ -2,13 +2,13 @@
 
 namespace App\Enum;
 
-/** États du signalement d'une annonce. */
+/** États du signalement d'une annonce, d'un avis ou d'une réservation. */
 enum ReportStatus: string
 {
     /** En attente de la décision du modérateur. */
     case Open = 'open';
-    /** Le modérateur retire l'annonce. */
+    /** Le modérateur confirme le problème. Il retire l'annonce ou l'avis. */
     case Upheld = 'upheld';
-    /** Le modérateur laisse l'annonce en ligne. */
+    /** Le modérateur classe le signalement sans suite. */
     case Dismissed = 'dismissed';
 }

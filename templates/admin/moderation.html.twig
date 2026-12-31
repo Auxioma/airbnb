@@ -17,6 +17,12 @@
     </div>
 
     <div class="panel mt-5">
+        <h5 class="font-semibold text-lg dark:text-white-light mb-1">Problèmes sur des réservations ({{ booking_reports|length }})</h5>
+        <p class="mb-5 text-white-dark">Le voyageur reçoit votre réponse par e-mail. L’hôte ne voit pas le signalement.</p>
+        {% for report in booking_reports %}{{ include('admin/_booking_report.html.twig') }}{% else %}<p>Aucun problème signalé.</p>{% endfor %}
+    </div>
+
+    <div class="panel mt-5">
         <h5 class="font-semibold text-lg dark:text-white-light mb-1">Numéros d’enregistrement à vérifier</h5>
         <p class="mb-5 text-white-dark">Comparez le numéro avec celui de la mairie ou du téléservice du pays. Un numéro refusé n’est plus affiché sur l’annonce.</p>
         <div class="table-responsive">

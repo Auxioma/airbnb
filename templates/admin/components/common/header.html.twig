@@ -138,7 +138,7 @@
                         <li><div class="flex items-center px-4 py-2 justify-between font-semibold hover:!bg-transparent"><h4 class="text-lg">À traiter</h4>{% if task_count %}<span class="badge bg-primary/80">{{ task_count }}</span>{% endif %}</div></li>
                         {% for key, count in tasks %}
                             <li><a href="{{ {listings: path('app_admin_listings', {etat: 'pending_review'}), privacy: path('app_admin_privacy'), reviews: path('app_admin_reviews')}[key] ?? path('app_admin_moderation') }}" class="flex items-center justify-between px-4 py-3">
-                                <span>{{ {listings: 'Annonces à valider', reports: 'Annonces signalées', reviews: 'Avis à vérifier', registrations: 'Numéros d’enregistrement à vérifier', privacy: 'Demandes sur les données personnelles'}[key] }}</span><strong>{{ count }}</strong>
+                                <span>{{ {listings: 'Annonces à valider', reports: 'Annonces signalées', booking_reports: 'Problèmes sur des réservations', reviews: 'Avis à vérifier', registrations: 'Numéros d’enregistrement à vérifier', privacy: 'Demandes sur les données personnelles'}[key] }}</span><strong>{{ count }}</strong>
                             </a></li>
                         {% else %}<li><p class="px-4 py-5">Rien à traiter.</p></li>{% endfor %}
                     </ul>
